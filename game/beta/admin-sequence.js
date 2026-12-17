@@ -15,8 +15,8 @@
  window.algarBetaNativeDialogueCatalog=()=>[...catalog(),...Object.entries(blocks).map(([id,b])=>({id,label:b.label}))];
  window.algarBetaNativeDialogueRows=id=>blocks[id]?blocks[id].rows.map((r,i)=>({slot:String(i),sceneId:13,speaker:'irel',text:betaL(...r),thought:true,side:'right',pose:'',hideAfter:false})):rows(id);
  let visited=false,attempted=false,inspected=false,rings=0,ringTime=0;
- window.algarAdminBellCount=()=>{try{return Math.max(2,Math.min(10,Number(localStorage.getItem('algar.beta.adminBellCount'))||3));}catch{return 3;}};
- window.algarAdminSetBellCount=n=>{try{localStorage.setItem('algar.beta.adminBellCount',String(Math.max(2,Math.min(10,Math.round(Number(n)||3)))));}catch{}};
+ window.algarAdminBellCount=()=>{try{return Math.max(2,Math.min(10,Number(window.algarNativeSettings?.get('adminBellCount')??localStorage.getItem('algar.beta.adminBellCount'))||3));}catch{return 3;}};
+ window.algarAdminSetBellCount=n=>{const val=Math.max(2,Math.min(10,Math.round(Number(n)||3)));try{if(window.algarNativeSettings)window.algarNativeSettings.set('adminBellCount',val);else localStorage.setItem('algar.beta.adminBellCount',String(val));}catch{}};
  const LOCKED_DOOR_ART='assets/locations/directorate-door-close.webp';
  const camera=()=>{for(const el of [bg,betaDoorLayer]){el.style.setProperty('transform-origin','0 0','important');el.style.setProperty('transform','translate(-141%,-60%) scale(2.45)','important');}};
  const clearCamera=()=>{delete betaDoorLayer.dataset.closeArt;for(const el of [bg,betaDoorLayer]){el.style.removeProperty('transform');el.style.removeProperty('transform-origin');}};
