@@ -1,9 +1,16 @@
 {
   "format": "algar-beta-publication-v1",
-  "revision": "095caa02-6b65-4c2a-9098-1651a9cc1077",
-  "date": "2026-12-17T16:34:27.231Z",
-  "project": "game/beta/published/project-5ae91c7ac6f6c12b7ec0ea5ce75ccc70cab4417e5b899f4cf14fcbd6382ba0ea.json",
+  "revision": "3c5e76f2-208a-44ec-acd1-e8ae843c7913",
+  "date": "2026-12-17T21:05:23.995Z",
+  "project": "game/beta/published/project-627252d70dede1ade2b97a94db548fe60eeaa58a4ec15925439592f76337ab7c.json",
   "backgrounds": [
+    {
+      "key": "native:assets/locations/admin-ru.webp",
+      "name": "02181FA5-4C40-4170-9BAD-CE29BE266319.png",
+      "width": 1671,
+      "height": 941,
+      "path": "game/beta/published/art/3a9e94d2db3a46784b45b3c866d60e80444df0c1eaf4f22d14470ef5350f7971.png"
+    },
     {
       "key": "native:room:common:assets/locations/committee-common.webp",
       "name": "IMG_6623.jpeg",
@@ -24,13 +31,6 @@
       "width": 1672,
       "height": 941,
       "path": "game/beta/published/art/cff6a62f98c10350497f956dc5ac2d3994f63fca1d673fae6a98b683cd9ac45b.jpg"
-    },
-    {
-      "key": "native:assets/locations/admin-ru.webp",
-      "name": "02181FA5-4C40-4170-9BAD-CE29BE266319.png",
-      "width": 1671,
-      "height": 941,
-      "path": "game/beta/published/art/3a9e94d2db3a46784b45b3c866d60e80444df0c1eaf4f22d14470ef5350f7971.png"
     }
   ]
 }
