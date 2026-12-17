@@ -134,10 +134,10 @@ function betaOffice(page=0){stopEffects();cleanNav();busy=false;mode='beta-offic
 function betaRenderOffice(){const [who,kp,ip,ru,en,es]=ALGAR_KELT_DIALOGUES[betaKeltPage];betaActors.hidden=false;betaActors.dataset.kelt=kp;const ksrc='assets/characters/kelt/'+kp+'.webp',isrc='assets/characters/irel/'+ip+'.webp';if(betaKelt.getAttribute('src')!==ksrc)betaKelt.src=ksrc;window.algarCharacterManager?.showStandardIrel(betaIrel);betaIrel.classList.toggle('quiet',who!=='irel');betaKelt.classList.toggle('quiet',who!=='kelt');betaLine(who,ru,en,es);}
 function betaOfficeEnd(){stopEffects();cleanNav();mode='beta-office-end';setScene(17);busy=false;betaKeltFinished=true;betaActors.hidden=false;betaActors.dataset.kelt='welcome';betaKelt.src='assets/characters/kelt/welcome.webp';window.algarCharacterManager?.showStandardIrel(betaIrel);betaKelt.classList.remove('quiet');betaIrel.classList.remove('quiet');nav.hidden=false;marker('betaLeave',50,86,180,betaCorridor);}
 const betaBaseGo=go;go=function(){if(!prologueActive||busy||!journalModal.hidden)return;
- if(mode==='katrin'&&katrinPage===katrinDialogue.length-1){betaDirectorAccess=true;betaProp.hidden=true;showAdmin();syncInventoryVisibility();return;}
+ if(mode==='katrin'&&katrinPage===katrinDialogue.length-1){betaDirectorAccess=true;betaProp.hidden=true;showAdmin();syncInventoryVisibility();window.algarBetaDialogueCompleted?.('native:katrin');return;}
  if(mode==='beta-knock'){betaOffice();return;}
  if(mode==='beta-after-office'){betaCorridor();return;}
- if(mode==='beta-office'){if(++betaKeltPage<ALGAR_KELT_DIALOGUES.length)betaRenderOffice();else betaOfficeEnd();return;}
+ if(mode==='beta-office'){if(++betaKeltPage<ALGAR_KELT_DIALOGUES.length)betaRenderOffice();else{betaOfficeEnd();window.algarBetaDialogueCompleted?.('native:beta-office');}return;}
  return betaBaseGo();};
 const betaBaseStart=start;start=function(...args){if(!prologueActive){betaDirectorAccess=false;selectedInventoryItem='';itemUseNotice.hidden=true;testLinkor=null;rewardShown=false;rewardOverlay.hidden=true;betaDirectorOpened=false;betaKeltFinished=false;betaActors.hidden=true;betaDoorLayer.hidden=true;betaProp.hidden=true;}return betaBaseStart.apply(this,args);};
 const betaBaseLeave=leave;leave=function(...args){betaActors.hidden=true;betaIrel.removeAttribute('src');betaKelt.removeAttribute('src');betaDoorLayer.hidden=true;betaProp.hidden=true;return betaBaseLeave.apply(this,args);};

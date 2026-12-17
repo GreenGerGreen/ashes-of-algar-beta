@@ -1287,7 +1287,7 @@ window.algarBetaEditorBridge={
  if(['eye','chat','hand'].includes(kind))return {className:'p-look',html:'<span class="look-mark" aria-hidden="true"><span class="look-diamond">'+pointSvg(kind)+'</span></span>'};
  return null;
  },
- interactionFlags:()=>({guardDenied,noteDiscovered,noteRead,guardLeft:!corridorOccupied,directorAccess:betaDirectorAccess,directorOpened:betaDirectorOpened,keltFinished:betaKeltFinished,chairSeated}),
+ interactionFlags:()=>({guardDenied,noteDiscovered,noteRead,guardLeft:!corridorOccupied,directorAccess:betaDirectorAccess,directorOpened:betaDirectorOpened,keltFinished:betaKeltFinished,chairSeated,...(window.algarAdminFlags?.()||{})}),
  hiddenInteractionControls:()=>!customRoom&&[8,9,10,11].includes(scene)?[...(lightSwitch.hidden?['p-switch']:[]),...(chairBtn.hidden&&!chairSeated?['p-chair']:[])]:[],
  entrySceneKey:()=>customRoom||(scene>0?'native:'+scene+(scene===2&&!corridorOccupied?':empty':''):''),
  scene:()=>({id:customRoom||String(scene)+(committeeCurrent?':'+committeeCurrent:''),mode, busy, room:committeeCurrent, dialogue:dialog.dataset.side||''}),
