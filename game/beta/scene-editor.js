@@ -758,7 +758,7 @@ const eventKey=(kind,scope,id)=>JSON.stringify([kind,scope,id]);
 const eventScope=()=>entrySceneIdentity()||chainScope();
 function eventSatisfied(condition,events=interactionEvents,flags=bridge()?.interactionFlags?.()||{}){
  if(!condition)return true;
- try{const [kind,scope,id]=JSON.parse(condition);return kind==='world'?!!window.algarWorldEvents?.done(id):kind==='story'?flags[id]===true:events.has(eventKey(kind,scope,id));}catch{return false;}
+ try{const [kind,scope,id]=JSON.parse(condition);return kind==='item'?(window.algarInventory?.items?.()||[]).some(x=>x.id===id):kind==='world'?!!window.algarWorldEvents?.done(id):kind==='story'?flags[id]===true:events.has(eventKey(kind,scope,id));}catch{return false;}
 }
 function markInteractionEvent(kind,scope,id){
  if(active||root.hidden||!scope||!id)return;
@@ -786,6 +786,7 @@ function interactionOptions(e,p){
   for(const [id,label] of [['guardDenied','Получен отказ Алана'],['noteDiscovered','Записка обнаружена'],['noteRead','Записка прочитана'],['guardLeft','Алан покинул пост'],['directorAccess','Получен допуск у Катрин'],['directorOpened','Открыт проход к дирекции'],['keltFinished','Разговор с Вэраном завершён'],['chairSeated','Ирэль села на стул']])add(eventKey('story','story',id),'Сюжет: '+label);
  }
  for(const other of elements())if(other instanceof HTMLButtonElement&&other!==e&&!item(key(other))?.deleted&&!other.hasAttribute('data-ae-deleted'))add(eventKey('action',physical,key(other)),'После взаимодействия: '+title(other));
+ for(const x of window.algarInventory?.catalog?.()||[])add(eventKey('item','story',x.id),'Есть предмет: '+x.name);
  for(const [id,name] of window.algarWorldEvents?.options()||[])add(eventKey('world','story',id),'После события: '+name);
  if(p.appearAfter&&!options.some(x=>x[0]===p.appearAfter))add(p.appearAfter,'Сохранённое событие');
  return options;
