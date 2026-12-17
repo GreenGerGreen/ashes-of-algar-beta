@@ -733,6 +733,7 @@ function syncEntryGate(){
 }
 window.algarBetaSyncEntryGate=syncEntryGate;
 function tickEntryDialogues(){
+ if(window.algarSceneMedia?.busy())return;
  syncEntryGate();
  if(root.hidden||!bridge()||bridge()?.dialoguePreviewActive?.())return;
  const identity=entrySceneIdentity();if(!identity||entryVisit?.identity!==identity)return;
@@ -1872,6 +1873,6 @@ new MutationObserver(records=>{syncEntryGate();if(records.some(r=>!(r.type==='ch
 window.algarBetaEditorWalkSpeed=()=>1;
 // Apply saved transforms before the first painted frame of the initial guard scene.
 window.algarBetaPrepareSceneControls=()=>{if(frame){cancelAnimationFrame(frame);frame=0;}refresh();schedule();};
-document.addEventListener('algar-story-ready',schedule);window.addEventListener('resize',schedule);document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
+window.addEventListener('algar:world-media-finished',schedule);document.addEventListener('algar-story-ready',schedule);window.addEventListener('resize',schedule);document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
 schedule();
 })();

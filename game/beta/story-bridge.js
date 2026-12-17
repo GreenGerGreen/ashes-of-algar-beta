@@ -210,3 +210,5 @@ window.algarStoryJump = function(target) {
   }
   return starting;
 };
+
+window.algarMediaScore={get:()=>scoreRequested,set:id=>{if(['menu','hall','guard','room'].includes(id))scoreSet(id)},volume:()=>Math.max(0,Math.min(1,volume/100))};
