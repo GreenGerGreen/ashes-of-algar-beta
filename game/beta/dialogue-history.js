@@ -187,7 +187,7 @@
  guardLook=function(key,...args){
   const id='inspection:'+key,record=window.algarBetaNativeInspectionGroup?.(id);
   if(!record||!['alan','crest'].includes(key))return priorInspection.call(this,key,...args);
-  if(!prologueActive||mode!=='guard'||busy||editorDialogue||(key==='crest'&&!guardDenied))return;
+  if(!prologueActive||mode!=='guard'||busy||editorDialogue||(key==='crest'&&nativeRule('crestRequiresDenial')&&!guardDenied))return;
   const scope=window.algarBetaDialogueScope?.(),origin=nav.querySelector('[data-look="'+key+'"]'),bounds=origin?.getBoundingClientRect(),t=token;
   nativeDepth++;try{priorInspection.call(this,key,...args);}finally{nativeDepth--;}
   if(mode!=='guard-look'||inspectionKey!==key)return;
