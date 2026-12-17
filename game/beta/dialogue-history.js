@@ -49,13 +49,14 @@
   if(mode==='katrin'||mode==='beta-office'||mode==='beta-knock'||mode==='beta-after-office'||mode==='note-reaction'||mode==='light'||mode==='seated')return mode;
   return '';
  }
+ window.algarWithStoryLanguage=(language,fn)=>{if(!['ru','en','es'].includes(language))return;const old=lang;try{lang=language;return fn()}finally{lang=old}};
  window.algarBetaNativeDialogueCatalog=()=>{
   const all=[
    ['katrin','Катрин — разговор в приёмной'],['beta-office','Вэран — разговор в кабинете'],['beta-knock','Вэран — ответ за дверью'],['beta-after-office','Мысль после разговора с Вэраном'],
    ['interrogation-story','Допрос — сюжетный разговор'],['light','Реакция на переключатель света'],['seated','Начало допроса за столом'],['note-reaction','Мысль после чтения записки'],
    ['inspection:alan','Осмотр Алана'],['inspection:crest','Осмотр герба'],['inspection:note','Осмотр записки'],
    ['hall:commonHallLine','Мысль у общего зала'],['hall:adminLineBefore','Мысль у входа в административный отдел'],['hall:commonLine','Мысль в холле'],
-   ['admin:reception','Мысль у регистрации'],['admin:deputy','Мысль у кабинета руководителя'],['admin:records','Мысль у архива'],['admin:registration','Мысль у стойки регистрации'],['admin:katrin-repeat','Мысль при повторном обращении к Катрин']
+   ['admin:reception','Мысль у регистрации'],['admin:deputy','Мысль у кабинета руководителя'],['admin:records','Мысль у архива'],['admin:registration','Мысль у стойки регистрации'],['admin:katrin-repeat','Мысль при повторном обращении к Катрин'],['document:alan-note','Документ: записка Алана'],['document:director-task','Журнал: задача разговора с Вэраном']
   ];
   for(const id of Object.keys(committeePins)){if(vestibuleAliases.has(id))continue;if(['admin','interrogation'].includes(id))all.push(['committee-locked:'+id,'Закрытая сцена: '+committeeName(id)]);if(!committeeReady(id))all.push(['committee-unrendered:'+id,'Недоступная сцена: '+committeeName(id)]);}
   return all.map(([id,label])=>({id,label}));
@@ -73,6 +74,8 @@
  }
  function nativeDefaultRow(id,row){const beat=nativeBeat(id,row.slot).find(x=>x.speaker===row.speaker);return beat?{...row,pose:beat.pose,side:beat.side,...(beat.actorX!=null?{actorX:beat.actorX}:{})}:row;}
  function nativeRows(id){
+  if(id==='document:alan-note')return [nativeRow('title','irel',noteWords[lang].title,true,'right',2),nativeRow('body','irel',noteWords[lang].message,true,'right',2)];
+  if(id==='document:director-task')return simple('irel',localized('Найти административный корпус и поговорить с Вэраном Кельтом','Find the administrative department and speak with Veran Kelt','Encontrar el departamento administrativo y hablar con Veran Kelt'),true,'right',1);
   if(id==='interrogation-story')return script.flatMap((r,i)=>r[0]!==3&&r[1]?[nativeDefaultRow(id,nativeRow(i,r[1],localized(r[3],r[4],r[5]),false,r[1]==='el'?'right':'left',r[0]))]:[]);
   if(id==='katrin')return katrinDialogue.map((r,i)=>nativeDefaultRow(id,nativeRow(i,r[0],localized(r[2],r[3],r[4]),false,r[0]==='katrin'?'left':'right',14)));
   if(id==='beta-office')return ALGAR_KELT_DIALOGUES.map((r,i)=>nativeDefaultRow(id,nativeRow(i,r[0],localized(r[3],r[4],r[5]),false,r[0]==='irel'?'left':'right',17)));
@@ -156,6 +159,7 @@
   const group=window.algarBetaNativeConversationGroup?.(id);if(group){applyNativeConversation(id,slot,group);return;}
   const record=window.algarBetaNativeDialogueOverride?.(id,slot);
   if(!record||!Array.isArray(record.lines))return;
+  if(record.nativeOriginal){line.textContent=record.lines[0]?.text??'';return;}
   const rows=playableDialogueLines(record.lines),stamp=++nativeSerial,t=token,oldMode=mode,oldScene=scene,scope=window.algarBetaDialogueScope?.(),waitsForAction=next.hidden;
   if(rows.length===1&&nativeCompatible(record,rows[0],original)){line.textContent=rows[0].text;return;}
   if(root.classList.contains('algar-editor-active')){if(rows[0])line.textContent=rows[0].text;return;}

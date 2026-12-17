@@ -155,5 +155,5 @@ async function updateSyncStatus(){const node=document.getElementById('ae-sync-st
 setInterval(updateSyncStatus,2500);
 window.algarBetaPublication={open,status:async()=>{const saved=localStorage.getItem(SYNC);return !!saved&&saved===await syncDigest(nav().project(),await backgrounds().listRecords());}};
 async function freshStart(){try{const initial=localValues();if(initial.some(([k,v])=>hasLocalProjectValue(k,v))||(await backgrounds().listRecords()).length>0)return;const m=await publicManifest();if(!m)return;const loaded=await loadFiles(m,()=>{});if(localValues().some(([k,v])=>v!==initial.find(x=>x[0]===k)[1])||(await backgrounds().listRecords()).length||!document.getElementById('prologue').hidden)return;await apply(m,loaded);}catch(e){console.warn('Published BETA project not loaded:',e.message);}}
-freshStart();
+freshStart().finally(()=>{const seed=()=>window.algarSeedDialogueRecords?.();if(window.algarWithStoryLanguage)seed();else document.addEventListener('algar-story-ready',seed,{once:true});});
 })();
