@@ -750,6 +750,7 @@ function moodApply(state,delta,angry){
  const count=state.angry+(angry===true?1:0),quarrel=count>=3;
  return {value:quarrel?Math.min(value,20):value,angry:quarrel?0:count,quarrel};
 }
+window.algarMoodTest={get:id=>({...moodGet(isInteractionTest(customRoom)?interactionTestMood:moodState,id)}),set:(id,value,angry=0,quarrel=false)=>{const store=isInteractionTest(customRoom)?interactionTestMood:moodState;store.set(id,{value:Math.max(0,Math.min(100,Number(value)||0)),angry:Math.max(0,Math.min(2,Math.round(Number(angry)||0))),quarrel:!!quarrel});},clear:()=>{moodState.clear();interactionTestMood.clear();moodChoiceMemory.clear();interactionTestMemory.clear();}};
 window.algarBetaMoodTravel=fn=>{moodKeep++;try{return fn();}finally{moodKeep--;}};
 const moodPriorStart=start;start=function(...args){if(!prologueActive&&!moodKeep){moodState.clear();moodChoiceMemory.clear();}return moodPriorStart.apply(this,args);};
 const moodPanel=document.createElement('section');
