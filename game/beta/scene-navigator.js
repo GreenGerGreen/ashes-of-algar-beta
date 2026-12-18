@@ -51,6 +51,7 @@ function groupFor(id){
  const base=k.startsWith('custom:interaction-test')?defaults[3]:k.startsWith('custom:')?defaults[2]:k.startsWith('story:')&&!Object.values(roomStory).includes(k)&&!k.startsWith('story:floor:')?defaults[1]:k.startsWith('runtime:')?loose:defaults[0];
  return f.members[k]||f.base[base]||base;
 }
+function destinationGroup(id){const f=folders(),k=physicalId(id);if(isTestDestination(k))return f.members[k]||f.base[defaults[3]]||defaults[3];return f.members[k]||f.members[sceneId(id)]||f.base[defaults[0]]||defaults[0];}function isTestDestination(id){return id.startsWith('custom:interaction-test');}
 function titleFor(id){const k=sceneId(id),titles=folders().titles;return Object.hasOwn(titles,k)?titles[k]:'';}
 function groupSelect(value,label,all=false){
  const sel=el('select');sel.setAttribute('aria-label',label);
@@ -367,7 +368,7 @@ managerStyle.textContent+=`
 #algar-scene-group button[type=submit]{background:#edce98;font-weight:600}
 #algar-all-scenes .scene-entry{flex-wrap:wrap}
 `;
-window.algarSceneCatalog={moveCurrent:()=>{const row=allScenes().find(r=>r.id===currentSceneId());if(row)chooseGroup(row);},groupFor,titleFor,setTitle,create:done=>chooseGroup(null,done),open:()=>window.algarSceneNavigator.open('story'),archived,archive:archiveScene,current:currentSceneId,rows:allScenes,canonical:sceneId,capture};
+window.algarSceneCatalog={moveCurrent:()=>{const row=allScenes().find(r=>r.id===currentSceneId());if(row)chooseGroup(row);},groupFor,destinationGroup,physical:physicalId,titleFor,setTitle,create:done=>chooseGroup(null,done),open:()=>window.algarSceneNavigator.open('story'),archived,archive:archiveScene,current:currentSceneId,rows:allScenes,canonical:sceneId,capture};
 try{normalizeVestibule(db);save()}catch(err){console.error('Navigator initialization',err)}
 new MutationObserver(()=>{if(panel.hidden&&panel.childNodes.length)panel.replaceChildren();}).observe(panel,{attributes:true,attributeFilter:['hidden']});
 window.algarSceneNavigator={openEvents(id){worldSelected=id;eventSelected='';this.open('events')},open(view){if(typeof view==='string')worldView=view;panel.hidden=false;panel.style.display='flex';panel.style.visibility='visible';panel.style.pointerEvents='auto';try{capture()}catch(err){console.error('Navigator capture',err)}draw()},project,validProject,applyPublished:p=>{if(!validProject(p))throw Error('Неверный проект');restore({...p,characterLibrary:p.characterLibrary??null});},redraw:()=>{if(!panel.hidden)draw();drawCatalog();}};setInterval(()=>{if(!document.hidden&&!root.hidden&&api()&&!api().current().busy)capture()},8000);
