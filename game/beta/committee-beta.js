@@ -666,7 +666,7 @@ function editorVisibleRoster(s,row,common){
 // A checked line dismisses only its own speaker when the player advances.
 function editorCompleteLine(s){
  const row=s.rows[s.index];
- if(!row||row.stageEffect)return;
+ if(!row||row.stageEffect||row.rowType==='frame')return;
  if(row.rowType==='call'&&row.hideAfter){
   if(s.pair?.projection.speaker===row.speaker)s.pair=null;
  }else if(s.pair?.host.speaker===row.speaker)return;
@@ -876,7 +876,7 @@ function upgradeGuardMoodRows(rows){
  copy[0].choices=guardExtraChoices(0,copy[1]);copy[3].choices=guardExtraChoices(3,copy[4]);
  return copy.filter((_,i)=>i!==1&&i!==4);
 }
-function dialogueRowPlayable(r){return !!r&&(r.magicOnly?true:r.rowType==='choices'?!!r.choices?.some(o=>o.text?.trim()):!!r.text?.trim()||!!r.choices?.some(o=>o.text?.trim()));}
+function dialogueRowPlayable(r){return !!r&&(r.rowType==='frame'?!!r.dialogueFrame:r.magicOnly?true:r.rowType==='choices'?!!r.choices?.some(o=>o.text?.trim()):!!r.text?.trim()||!!r.choices?.some(o=>o.text?.trim()));}
 function separateChoiceRows(rows){
  const out=[];
  for(const r of rows||[]){
@@ -993,17 +993,17 @@ function openGuardReplyChoice(s){
 }
 
 function syncDialogueFrame(s){
- let selected='';for(let i=0;i<=s.index;i++){if(s.rows[i]?.dialogueFrame)selected=s.rows[i].dialogueFrame;}
+ let selected='',transition='fade';for(let i=0;i<=s.index;i++){if(s.rows[i]?.dialogueFrame){selected=s.rows[i].dialogueFrame;transition=s.rows[i].dialogueFrameTransition||'fade';}}
  const art=selected&&selected!=='@main'?window.algarWorldFrames?.get(selected)?.art:'';
  if(s.frameArt===art)return;s.frameArt=art;
- if(!art){s.frameOverlay?.remove();s.frameOverlay=null;return;}
+ if(!art){const old=s.frameOverlay;s.frameOverlay=null;if(old&&transition!=='instant'&&editorMotionEnabled()){old.style.opacity='0';setTimeout(()=>old.remove(),300);}else old?.remove();return;}
  const world=document.getElementById('p-world');if(!world)return;
  const node=s.frameOverlay||document.createElement('img');s.frameOverlay=node;node.alt='';node.setAttribute('aria-hidden','true');node.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:5;opacity:0;transition:opacity .28s ease';
- node.onload=()=>{if(editorDialogue===s&&s.frameOverlay===node)node.style.opacity='1';};node.onerror=()=>{if(s.frameOverlay===node){node.remove();s.frameOverlay=null;}};
+ node.style.transition=transition==='instant'||!editorMotionEnabled()?'none':'opacity .28s ease';node.onload=()=>{if(editorDialogue===s&&s.frameOverlay===node)node.style.opacity='1';};node.onerror=()=>{if(s.frameOverlay===node){node.remove();s.frameOverlay=null;}};
  if(!node.isConnected)world.append(node);node.src=art;if(node.complete&&node.naturalWidth)node.style.opacity='1';
 }
 function editorDialogueLine(){
- const s=editorDialogue;if(!s||s.finishing)return;syncDialogueFrame(s);if(!s.layout&&!s.rows[s.index]?.stageEffect&&s.beforeLine&&s.preparedIndex!==s.index){s.preparedIndex=s.index;s.beforeLine(s,s.rows[s.index]);}if(!s.layout&&!s.guardChoiceWaiting&&s.rows[s.index]?.rowType==='choices'&&s.rows[s.index].choices?.some(o=>o.text?.trim())){openGuardReplyChoice(s);return;}const row=s.guardChoiceWaiting&&s.choiceRow?s.choiceRow:s.rows[s.index],common=!!s.layout?.common;
+ const s=editorDialogue;if(!s||s.finishing)return;syncDialogueFrame(s);if(!s.layout&&s.rows[s.index]?.rowType==='frame'){if(s.frameStageIndex!==s.index){s.frameStageIndex=s.index;dialog.hidden=true;next.disabled=true;s.stageTimer=setTimeout(()=>{if(editorDialogue===s&&s.rows[s.index]?.rowType==='frame')editorAdvanceDialogue();},s.rows[s.index].dialogueFrameTransition==='instant'||!editorMotionEnabled()?20:320);}return;}if(!s.layout&&!s.rows[s.index]?.stageEffect&&s.beforeLine&&s.preparedIndex!==s.index){s.preparedIndex=s.index;s.beforeLine(s,s.rows[s.index]);}if(!s.layout&&!s.guardChoiceWaiting&&s.rows[s.index]?.rowType==='choices'&&s.rows[s.index].choices?.some(o=>o.text?.trim())){openGuardReplyChoice(s);return;}const row=s.guardChoiceWaiting&&s.choiceRow?s.choiceRow:s.rows[s.index],common=!!s.layout?.common;
  if(row.stageEffect){
   if(s.callGlowNode)s.callGlowNode.hidden=true;
   dialog.hidden=true;next.disabled=true;
@@ -1050,7 +1050,7 @@ function editorAdvanceDialogue(){
  const outgoing=s.rows[s.index],incoming=s.rows[s.index+1],linked=!!(outgoing?.choiceSpoken&&incoming?.choiceResponse&&outgoing.speaker!==incoming.speaker);
  // The consumed choice is an empty control row, not a history line.
  if(outgoing===s.moodThrough)hideMood(s);
- if(outgoing?.rowType!=='choices')window.algarBetaSyncDialogueHistory?.();
+ if(outgoing?.rowType!=='choices'&&outgoing?.rowType!=='frame')window.algarBetaSyncDialogueHistory?.();
  const responseContext=linked?snapshotChoiceContext(s,outgoing):null;
  if(responseContext&&s.directChoiceOrigin)responseContext.bounds=s.directChoiceOrigin.bounds;
  if(s.responseContext){closeGuardReplyChoice();s.responseContext=null;}
