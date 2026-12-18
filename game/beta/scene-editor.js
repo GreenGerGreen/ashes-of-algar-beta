@@ -1,6 +1,7 @@
 /* BETA-04: local visual editor. No writes to game saves or repository. */
 (()=>{
 'use strict';
+document.getElementById('stage')?.classList.remove('ae-docked','ae-expanded','ae-workspace','ae-workspace-expanded');document.getElementById('ae-dock-bar')?.remove();document.getElementById('ae-workspace-bar')?.remove();
 const root=document.getElementById('prologue'),nav=document.getElementById('p-nav'),bg=document.getElementById('p-bg');
 if(!root||!nav||!bg)return;
 const STORAGE='algar.beta.sceneEditor.v2',FORMAT='algar-beta-scene-editor-v2';
