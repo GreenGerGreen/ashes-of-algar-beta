@@ -1177,7 +1177,7 @@ function ensureGuardFinalQuestions(rows,defaults=defaultGuardChoices()){
 function playGuardStory(phase,lastOnly=false){
  if(!prologueActive||editorDialogue)return false;
  const chainScope=window.algarBetaDialogueScope?.();
- const record=window.algarBetaGuardDialogue?.(phase,lang),raw=playableDialogueLines(record?.lines||guardStoryRows(phase)),all=phase==='first'&&!raw.some(r=>r.rowType==='choices')?ensureGuardFinalQuestions(raw):raw,rows=lastOnly?all.slice(-1):all;
+ const record=window.algarBetaGuardDialogue?.(phase,lang),raw=playableDialogueLines(record?.lines||guardStoryRows(phase)),all=phase==='first'&&!record?.guardEdited&&!raw.some(r=>r.rowType==='choices')?ensureGuardFinalQuestions(raw):raw,rows=lastOnly?all.slice(-1):all;
  if(!rows.length){busy=false;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);return true;}
  setScene(3);mode='guard-custom';idx=phase==='first'?0:guardRefusalIndex;nav.hidden=true;door.hidden=true;releaseAlan();irelGuard.hidden=true;irelGuard.removeAttribute('src');busy=false;
  const started=editorDialogueStart(rows,null,null,{...guardSettings(record),moodScope:'native:guard-'+phase,onEnd:(completed,target)=>{if(!completed||!prologueActive)return;if(phase==='first')guardDenied=true;stopEffects();setScene(2);showGuard();if(target)window.algarBetaRunChoice?.(target,chainScope,new Set());else window.algarBetaDialogueCompleted?.('native:guard-'+phase,chainScope);}});
