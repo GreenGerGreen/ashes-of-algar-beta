@@ -232,7 +232,7 @@ const collapseSections=[panel.querySelector('#ae-scenes-column'),panel.querySele
  for(const section of collapseSections){const heading=section.firstElementChild,b=document.createElement('button');b.type='button';b.className='ae-collapse';b.setAttribute('aria-label','Свернуть или раскрыть блок');heading.append(b);b.onclick=()=>{collapseBlock(section,!section.classList.contains('ae-collapsed'));try{localStorage.setItem('algar.collapse.'+section.id,String(section.classList.contains('ae-collapsed')));}catch{}};let closed=false;try{closed=localStorage.getItem('algar.collapse.'+section.id)==='true';}catch{}collapseBlock(section,closed);}
  style.textContent+='#algar-editor-panel .ae-collapsed>*:not(:first-child){display:none!important}#algar-editor-panel .ae-collapse{float:right;width:28px;min-height:24px;padding:0}#algar-editor-panel .ae-collapsed{align-self:start}#algar-editor-panel.all-collapsed{width:min(360px,65%)}#algar-editor-panel:has(#ae-scenes-column.ae-collapsed):has(#ae-buttons-column.ae-collapsed):not(.all-collapsed){width:min(510px,70%)}';
  const handle=panel.querySelector('#ae-handle');let panelDrag=null;
-function positionPanel(x,y){if(active)return;const r=root.getBoundingClientRect(),p=panel.getBoundingClientRect();panel.style.right='auto';panel.style.left=clamp(x,0,Math.max(0,r.width-p.width))+'px';panel.style.top=clamp(y,0,Math.max(0,r.height-p.height))+'px';}
+function positionPanel(x,y){const r=root.getBoundingClientRect(),p=panel.getBoundingClientRect();panel.style.right='auto';panel.style.left=clamp(x,0,Math.max(0,r.width-p.width))+'px';panel.style.top=clamp(y,0,Math.max(0,r.height-p.height))+'px';}
 handle.addEventListener('pointerdown',e=>{if(e.button>0)return;const p=panel.getBoundingClientRect(),r=root.getBoundingClientRect();panelDrag={id:e.pointerId,x:e.clientX,y:e.clientY,left:p.left-r.left,top:p.top-r.top};handle.setPointerCapture(e.pointerId);e.preventDefault();});
 handle.addEventListener('pointermove',e=>{if(panelDrag?.id===e.pointerId)positionPanel(panelDrag.left+e.clientX-panelDrag.x,panelDrag.top+e.clientY-panelDrag.y);});
 for(const event of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(event,()=>{if(panelDrag){try{localStorage.setItem('algar.editor.position',JSON.stringify({x:parseFloat(panel.style.left),y:parseFloat(panel.style.top)}));}catch{}}panelDrag=null;});
@@ -1553,24 +1553,8 @@ function renderFields(){
  buttons();
 }
 function select(k){selected=k;refresh(false);renderFields();}
-const wsStage=document.getElementById('stage'),wsBar=document.createElement('div');wsBar.id='ae-dock-bar';wsBar.hidden=true;wsBar.innerHTML='<button data-tab="scene">Сцена</button><button data-tab="buttons">Кнопки</button><button data-tab="all">Все инструменты</button><button data-tab="expand">Развернуть сцену</button><button data-tab="close">×</button>';wsStage.append(wsBar);const wsStyle=document.createElement('style');wsStyle.textContent=`
-#stage.ae-docked>#prologue{inset:auto!important;top:0!important;left:19%!important;width:62%!important;height:62%!important;transform:none!important;overflow:hidden!important;container-type:size}
-#stage.ae-docked.ae-expanded>#prologue{left:5%!important;width:90%!important;height:90%!important}
-#stage.ae-docked>#algar-editor-panel{position:absolute!important;inset:67% 1% 5.5% 1%!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;z-index:19000!important}
-#stage.ae-docked #ae-handle{display:none!important}
-#stage.ae-docked #ae-scroll{flex:1;min-height:0}
-#stage.ae-docked #ae-columns{flex:1;height:100%;align-items:stretch}
-#stage.ae-docked #ae-columns>.ae-section{overflow:auto;max-height:100%}
-#stage.ae-docked #algar-editor-panel[data-tab=scene] #ae-buttons-column,#stage.ae-docked #algar-editor-panel[data-tab=buttons] #ae-scenes-column{display:none!important}
-#stage.ae-docked.ae-expanded>#algar-editor-panel{display:none!important}
-#stage>#ae-dock-bar{position:absolute;top:62%;left:1%;right:1%;height:4.5%;display:flex;gap:4px;z-index:19001}
-#stage.ae-expanded>#ae-dock-bar{top:90%}
-#stage>#ae-dock-bar[hidden]{display:none!important}
-#ae-dock-bar button{flex:1;min-width:0;background:#40372c;color:#f4d8a4;border:1px solid #ad8c57;border-radius:4px;font:600 clamp(10px,1.2cqw,15px) system-ui}
-#stage.ae-docked #prologue :is(#p-back,#committee-map-button,#p-journal-button,#algar-inventory-button,#algar-editor-toggle,#committee-location){visibility:hidden!important;pointer-events:none!important}
-`;document.head.append(wsStyle);wsBar.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const k=b.dataset.tab;if(k==='close'){mode(false);return;}if(k==='expand'){const on=wsStage.classList.toggle('ae-expanded');b.textContent=on?'Показать инструменты':'Развернуть сцену';}else{panel.dataset.tab=k;wsStage.classList.remove('ae-expanded');wsBar.querySelector('[data-tab=expand]').textContent='Развернуть сцену';}lastSignature='';requestAnimationFrame(()=>{if(active){refresh();renderFields();}});};
 function mode(on){
- if(!on){dialogueWindow.hidden=true;newButtonKey='';}active=on;root.classList.toggle('algar-editor-active',on);panel.hidden=!on;wsStage.classList.toggle('ae-docked',on);wsStage.classList.remove('ae-expanded');wsBar.hidden=!on;if(on){wsStage.append(panel);panel.dataset.tab='all';wsBar.querySelector('[data-tab=expand]').textContent='Развернуть сцену';}else root.append(panel);syncGrid();toggle.textContent='⚙ Редактор';toggle.style.visibility=on?'hidden':'';
+ if(!on){dialogueWindow.hidden=true;newButtonKey='';}active=on;root.classList.toggle('algar-editor-active',on);panel.hidden=!on;syncGrid();toggle.textContent='⚙ Редактор';toggle.style.visibility=on?'hidden':'';
  if(on){lastSignature='';refresh();if(!panel.style.left){try{const p=JSON.parse(localStorage.getItem('algar.editor.position'));if(Number.isFinite(p?.x)&&Number.isFinite(p?.y))positionPanel(p.x,p.y);}catch{}}if(panel.style.left)positionPanel(parseFloat(panel.style.left),parseFloat(panel.style.top));}else{selected='';drag=pinch=null;touches.clear();refresh(false);if(dirty)persist();schedule();}
 }
 const artLayer=document.createElement('div');artLayer.id='ae-art-layers';artLayer.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden';document.getElementById('p-world').append(artLayer);let artSignature='';
