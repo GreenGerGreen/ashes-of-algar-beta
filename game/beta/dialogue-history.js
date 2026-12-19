@@ -117,8 +117,8 @@
    if(t!==token||!prologueActive)return;
    let kind='';try{kind=JSON.parse(target||'[]')[0];}catch{}
    if(kind&&kind!=='finish'){window.algarBetaRunChoice?.(target,scope);return;}
-   if(id==='katrin'){katrinPage=katrinDialogue.length-1;betaDirectorAccess=true;betaProp.hidden=true;showAdmin();window.algarBetaDialogueCompleted?.('native:katrin');return;}
-   if(id==='beta-office'){betaKeltPage=ALGAR_KELT_DIALOGUES.length-1;betaOfficeEnd();window.algarBetaDialogueCompleted?.('native:beta-office');return;}
+   if(id==='katrin'){katrinPage=katrinDialogue.length-1;if(!record.flowDelegated)betaDirectorAccess=true;betaProp.hidden=true;showAdmin();window.algarBetaDialogueCompleted?.('native:katrin');return;}
+   if(id==='beta-office'){betaKeltPage=ALGAR_KELT_DIALOGUES.length-1;const old=betaKeltFinished;betaOfficeEnd();if(record.flowDelegated)betaKeltFinished=old;window.algarBetaDialogueCompleted?.('native:beta-office');return;}
    if(id==='interrogation-story'){
     nativeDepth++;try{show(script.length-1);}finally{nativeDepth--;}
     if(last?.text?.trim()){line.textContent=last.text;dialog.dataset.speaker=last.speaker;dialog.dataset.side=last.side;name.textContent=window.algarBetaEditorBridge?.characters().find(c=>c.id===last.speaker)?.name||last.speaker;dialog.classList.toggle('thought-mode',!!last.thought);}
@@ -156,7 +156,7 @@
   if(!prologueActive||root.hidden||dialog.hidden||editorDialogue)return;
   const id=nativeId(),slot=nativeSlot(id),original=nativeRows(id).find(r=>r.slot===slot);
   if(!original)return;
-  const delegated=window.algarFlowNativeStart?.(id,slot);const group=window.algarBetaNativeConversationGroup?.(id);if(group||delegated&&['katrin','beta-office'].includes(id)){applyNativeConversation(id,slot,delegated?{...(group||{}),lines:[]}:group);return;}
+  const delegated=window.algarFlowNativeStart?.(id,slot);const group=window.algarBetaNativeConversationGroup?.(id);if(group||delegated&&['katrin','beta-office'].includes(id)){applyNativeConversation(id,slot,delegated?{...(group||{}),lines:[],flowDelegated:true}:group);return;}
   const record=delegated?{lines:[]}:window.algarBetaNativeDialogueOverride?.(id,slot);
   if(!record||!Array.isArray(record.lines))return;
   if(record.nativeOriginal){line.textContent=record.lines[0]?.text??'';return;}
