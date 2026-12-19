@@ -40,7 +40,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();let p=pos(e),i=lanes.fi
 addEventListener('keydown',e=>{if(e.key==='Escape'){close();return}if(e.code==='Space'){e.preventDefault();focusLens();return}let i=lanes.findIndex(l=>l.key===e.key.toLowerCase());if(i>=0&&!e.repeat){e.preventDefault();audio();gate(i)}});document.addEventListener('visibilitychange',()=>{last=0});
 function advance(dt){
  const p=phases[stage];elapsed+=dt;collectorPulse=Math.max(0,collectorPulse-dt*1.65);wastePulse=wastePulse.map(n=>Math.max(0,n-dt*2));
- const targetFill=Math.min(1,fillCount/(Object.values(p.need).reduce((a,b)=>a+b,0)+MAX_ERRORS));visualFill+=(targetFill-visualFill)*(1-Math.exp(-dt*3.1));if(Math.abs(targetFill-visualFill)<.0002)visualFill=targetFill;
+ const targetFill=Math.min(1,fillCount/Object.values(p.need).reduce((a,b)=>a+b,0));visualFill+=(targetFill-visualFill)*(1-Math.exp(-dt*3.1));if(Math.abs(targetFill-visualFill)<.0002)visualFill=targetFill;
  const dirtTarget=fillCount?Math.min(.75,contamination/fillCount):0;visualDirt+=(dirtTarget-visualDirt)*(1-Math.exp(-dt*3));liquidSlosh*=Math.exp(-dt*3.3);
  const was=flowing;flowing=elapsed>8&&(elapsed-8)%15<5;if(flowing&&!was&&!stopIntake){note('Поток усиливается');tone(240,.24,.025)}
  if(!stopIntake&&!pendingResult){acc+=dt;if(acc>=nextSpawn){acc=0;spawn()}}
