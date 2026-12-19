@@ -167,7 +167,9 @@ function awakenFinal(){if(phase!==2||finalActive||secured.size<2)return;
  cam={from:view.slice(),to:targetView(i,true),start:performance.now(),duration:1250,lock:true};note('Активировался красный кристалл');
 }
 let W=0,H=0,S=1,CX=0,CY=0,phase=0,board=[],orientations=[],historyMoves=[],moveCount=0,view=I.slice(),gesture=null,move=null,cam=null,last=0,opening=0,openTarget=0,win=false,sound=true,audio=null,doneSent=false,notice='',noticeUntil=0,ui='',detail=null,celebrateAt=0;
-try{detail=window.createAlgarSlidingRenderer?.(canvas)||null}catch(e){console.warn('Art renderer unavailable',e)}if(!detail){try{detail=window.createAlgarSlidingFallback?.(canvas)||null}catch(e){console.warn('Sliding renderer fallback',e)}}
+let triedLegacy=false;
+function makeLegacyRenderer(){if(triedLegacy)return null;triedLegacy=true;try{return window.createAlgarSlidingFallback?.(canvas)||null}catch(e){console.warn('Legacy renderer unavailable',e);return null}}
+try{detail=window.createAlgarSlidingRenderer?.(canvas)||null}catch(e){console.warn('Art renderer unavailable',e)}if(!detail)detail=makeLegacyRenderer();
 function buildBoard(pos){let b=Array(slots.length).fill(-1);pos.slice(0,-1).forEach((p,i)=>b[p]=i+1);b[pos[pos.length-1]]=0;let id=4;for(let i=0;i<slots.length;i++)if(b[i]===-1)b[i]=id++;return b}
 function targets(){let p=levels[phase].targets.slice(0,phase===2?2:undefined);if(phase===2&&finalActive)p.push(finalGoal);return p.map((slot,i)=>({slot,kind:i+1,done:board[slot]===i+1}))}
 function complete(){return (phase!==2||finalActive)&&targets().every(x=>x.done)}
@@ -243,7 +245,19 @@ if(complete()&&!move){let h=hole();if(visible(h))glowAt(pointFor(h,.9),S*.35,'#9
 }
 const nestedCache=new Map();function innerLayer(){if(phase>=2)return null;let i=phase+1;if(nestedCache.has(i))return nestedCache.get(i);let l=levels[i],b=buildInnerBoard(l),ss=l.geometry.slots;let inner={slots:ss,tiles:b.flatMap((id,i)=>id?[{matrix:ss[i].matrix,normal:ss[i].normal,slot:i,id,kind:kind(id),fixed:l.fixed.includes(i)}]:[]),targets:l.targets.slice(0,i===2?2:undefined).map((slot,i)=>({slot,kind:i+1,done:false})),hole:b.indexOf(0)};nestedCache.set(i,inner);return inner}
 function buildInnerBoard(l){let b=Array(l.geometry.slots.length).fill(-1);l.pos.slice(0,-1).forEach((p,i)=>b[p]=i+1);b[l.pos[l.pos.length-1]]=0;let id=4;for(let i=0;i<b.length;i++)if(b[i]===-1)b[i]=id++;return b}
-function draw(t){ctx.clearRect(0,0,W,H);let tileList=tiles(t),ok=false;if(detail){try{ok=detail.render({W,H,S,CX,CY,view,renderScale,slots,tiles:tileList,targets:targets(),opening,time:t,phase,holeIndex:hole(),inner:innerLayer(),assembly:assemblyAt?{layers:savedLayers,progress:clamp((t-assemblyAt)/7100,0,1),settled:assembled}:null,complete:complete()&&!move})}catch(e){console.warn('Sliding renderer fallback',e)}if(!ok){detail.canvas?.remove();detail=null}}if(!ok){ctx.save();if(opening>0)ctx.globalAlpha=1-slideProgress(clamp((opening-.06)/.84,0,1));if(assemblyAt&&savedLayers[0]){let prev=slots;slots=savedLayers[0].slots;fallback(savedLayers[0].tiles);slots=prev}else fallback(tileList);ctx.restore()}if(!zoomAt&&!assemblyAt)overlay(t)}
+function draw(t){
+ ctx.clearRect(0,0,W,H);let tileList=tiles(t),ok=false;
+ const args={W,H,S,CX,CY,view,renderScale,slots,tiles:tileList,targets:targets(),opening,time:t,phase,holeIndex:hole(),inner:innerLayer(),assembly:assemblyAt?{layers:savedLayers,progress:clamp((t-assemblyAt)/7100,0,1),settled:assembled}:null,complete:complete()&&!move};
+ // Try the previous WebGL renderer in the same frame if the new one fails.
+ for(let attempt=0;detail&&attempt<2;attempt++){
+  try{ok=detail.render(args)}catch(e){console.warn('Resonator render error',e)}
+  if(ok)break;
+  if(detail.dispose)detail.dispose();else detail.canvas?.remove();
+  detail=makeLegacyRenderer();
+ }
+ if(!ok){ctx.save();if(opening>0)ctx.globalAlpha=1-slideProgress(clamp((opening-.06)/.84,0,1));if(assemblyAt&&savedLayers[0]){let prev=slots;slots=savedLayers[0].slots;fallback(savedLayers[0].tiles);slots=prev}else fallback(tileList);ctx.restore()}
+ if(!zoomAt&&!assemblyAt)overlay(t)
+}
 function size(){renderDirty=true;let r=canvas.getBoundingClientRect();W=r.width;H=r.height;let d=Math.min(devicePixelRatio||1,1.35);canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);CX=W*.5;CY=H*.5;S=Math.max(24,Math.min(W*.31,H*.362))/(1+opening*.28)}
 function beep(type){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume();let t=audio.currentTime,fs=type==='win'?[220,330,440,660]:type==='lock'?[350,560]:type==='fixed'?[70]:type==='repel'?[250,125,80]:type==='seat'?[165,245]:[105,140];fs.forEach((f,i)=>{let o=audio.createOscillator(),g=audio.createGain(),a=t+i*.055;o.type=type==='move'?'triangle':'sine';o.frequency.setValueAtTime(f,a);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(.035,a+.01);g.gain.exponentialRampToValueAtTime(.0001,a+(type==='win'?.65:type==='move'?.28:.12));o.connect(g);g.connect(audio.destination);o.start(a);o.stop(a+(type==='win'?.7:type==='move'?.31:.15))})}catch{}}
 function note(s){notice=s;noticeUntil=performance.now()+2400}
