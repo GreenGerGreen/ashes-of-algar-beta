@@ -7,11 +7,11 @@ canvas{filter:saturate(1.02)}#status,#right{padding:1.1cqw;border-top:1px solid 
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cv=$('scope'),W=1600,H=900,cx=800,cy=450,R=398;let ctx=cv.getContext('2d'),renderScale=1;const painted=Object.create(null);let paintedReady=false;
-const types={blood:{name:'Клетка крови',c:'#b85b6b'},arc:{name:'Магическая частица',c:'#76e4d3'},foreign:{name:'Чужеродная частица',c:'#c7a2ef'},anomaly:{name:'Аномалия',c:'#f0cf86'},white:{name:'Лейкоцит',c:'#e6e2d6'},platelet:{name:'Тромбоцит',c:'#e6a184'},toxin:{name:'Токсичная примесь',c:'#d6e87a'},healing:{name:'Целебный остаток',c:'#9bd58f'}};
+const types={blood:{name:'Клетка крови',c:'#b85b6b'},arc:{name:'Активный энарин',c:'#76e4d3'},foreign:{name:'Чужеродное соединение',c:'#c7a2ef'},anomaly:{name:'Нестабильный энарин',c:'#f0cf86'},white:{name:'Лейкоцит',c:'#e6e2d6'},platelet:{name:'Тромбоцит',c:'#e6a184'},toxin:{name:'Продукт распада энарина',c:'#bc8a65'},healing:{name:'Связанный энарин',c:'#55c99a'},depleted:{name:'Истощённый энарин',c:'#8eabbc'}};
 const phases=[
-{name:'I. Первичный отбор',hint:'Собери голубовато-зелёные кристаллы. Следи за пульсацией: во время усиления потока частицы ускоряются даже внутри трубок.',need:{arc:9},duration:85,spawn:1.06,speed:4.18,junk:['blood','white','platelet']},
-{name:'II. Последовательность',hint:'Собирай голубовато-зелёную и фиолетовую частицы строго по очереди. Следующий образец указан справа.',need:{arc:7,foreign:7},duration:110,spawn:.88,speed:3.72,junk:['blood','white','platelet','toxin','healing']},
-{name:'III. Спектральный анализ',hint:'Собери фиолетовые частицы и золотые аномалии. Фокусировка на 5 секунд раскрывает скрытые аномалии; затем линза восстанавливается 4 секунды.',need:{foreign:7,anomaly:7},duration:120,spawn:.79,speed:3.36,junk:['blood','white','platelet','toxin','healing','arc']}
+{name:'I. Первичный отбор',hint:'Собери активный энарин — голубовато-зелёные носители заряда татуировки. Следи за пульсацией: во время усиления потока частицы ускоряются даже внутри трубок.',need:{arc:9},duration:85,spawn:1.06,speed:4.18,junk:['blood','white','platelet','depleted']},
+{name:'II. Последовательность',hint:'Собирай активный энарин и чужеродные соединения строго по очереди. Следующий образец указан справа.',need:{arc:7,foreign:7},duration:110,spawn:.88,speed:3.72,junk:['blood','white','platelet','toxin','healing','depleted']},
+{name:'III. Спектральный анализ',hint:'Собери чужеродные соединения и нестабильный энарин. Фокусировка на 5 секунд раскрывает его золотистую структуру; затем линза восстанавливается 4 секунды.',need:{foreign:7,anomaly:7},duration:120,spawn:.79,speed:3.36,junk:['blood','white','platelet','toxin','healing','arc','depleted']}
 ];
 const lanes=[{x:614,y:350,s:-1,key:'q'},{x:614,y:550,s:-1,key:'a'},{x:986,y:350,s:1,key:'e'},{x:986,y:550,s:1,key:'d'}];
 let hudAt=0;let stage=0,mode='intro',particles=[],counts={},contamination=0,elapsed=0,acc=0,last=0,active=-1,sound=null,noticeUntil=0,complete=false,finalCounts={},lastLane=-1,flashTimes=[0,0,0,0],outcomes=[];
@@ -30,7 +30,7 @@ function note(s){$('flash').textContent=s;noticeUntil=elapsed+1.6}
 function spawn(){const p=phases[stage],pending=Object.keys(p.need).filter(k=>remaining(k)>0);let options=[0,1,2,3].filter(i=>i!==lastLane);let lane=options[Math.floor(Math.random()*options.length)];lastLane=lane;
 let targetOdds=stage===0?.69:stage===1?.79:.72,k;if(pending.length&&Math.random()<targetOdds){let wanted=nextKind();k=wanted&&pending.includes(wanted)&&Math.random()<.77?wanted:pending[Math.floor(Math.random()*pending.length)]}else{k=p.junk[Math.floor(Math.random()*p.junk.length)]}
 const travel=Math.max(p.speed*(flowing?.86:1)*(.87+Math.random()*.26),lastArrival-elapsed+(flowing?.55:.76));lastArrival=elapsed+travel;particles.push({lane,k,t:0,speed:travel,a:Math.random()*6.28,done:false,exitAge:0});nextSpawn=p.spawn*(flowing?.72:1)*(.84+Math.random()*.36)+(Math.random()<.12?.35:0);}
-function finish(ok){resetGate();mode='result';if(ok){outcomes[stage]={...counts};for(const k in counts)finalCounts[k]=(finalCounts[k]||0)+counts[k];if(stage<phases.length-1){modal('Образцы готовы','Материал успешно выделен. Офелия подготавливает следующую пробу.','Следующий этап',()=>{stage++;prep()})}else{complete=true;modal('Исследование завершено','Все три пробы собраны. Офелия может приступать к изучению магических следов.','Повторить анализ',restart,true)}}else{modal('Некорректный анализ',contamination>MAX_ERRORS?'В общий резервуар попала четвёртая посторонняя частица. Проба загрязнена. Офелия подготовила новый образец.':'Образец исчерпан. Необходимые частицы собраны не полностью.','Повторить этап',prep)}}
+function finish(ok){resetGate();mode='result';if(ok){outcomes[stage]={...counts};for(const k in counts)finalCounts[k]=(finalCounts[k]||0)+counts[k];if(stage<phases.length-1){modal('Образцы готовы','Материал успешно выделен. Офелия подготавливает следующую пробу.','Следующий этап',()=>{stage++;prep()})}else{complete=true;modal('Исследование завершено','Все три пробы собраны. Офелия может определить состояние накопительных татуировок по следам энарина в крови.','Повторить анализ',restart,true)}}else{modal('Некорректный анализ',contamination>MAX_ERRORS?'В общий резервуар попала четвёртая посторонняя частица. Проба загрязнена. Офелия подготовила новый образец.':'Образец исчерпан. Необходимые частицы собраны не полностью.','Повторить этап',prep)}}
 function restart(){complete=false;stage=0;finalCounts={};outcomes=[];prep()}
 function close(){resetGate();mode='closed';if(parent!==window)parent.postMessage({type:'algar-hemograph-close',completed:complete,results:complete?{...finalCounts}:null},location.origin);else if(history.length>1)history.back();else location.href='index.html'}
 $('close').onclick=close;$('leave').onclick=close;
@@ -91,13 +91,18 @@ function spriteArt(kind,variant=0){const c=document.createElement('canvas');c.wi
   p.save();poly(contour,null);p.clip();for(let i=0;i<95;i++){let a=rand()*6.283,r=rand()*21;disc(Math.cos(a)*r,Math.sin(a)*r,.12+rand()*.32,i%3?'#ffd3c92a':'#5e223244')}p.restore();
   p.beginPath();p.ellipse(-1.3,-1.7,12.3,11.4,0,0,6.283);p.fillStyle=radial(-1,-1,13,[[0,'#55202e'],[.50,'#682334'],[.83,'#a34a59'],[1,'#bd606a00']]);p.fill();
   p.lineCap='round';for(const [r,a,b,col,w] of [[19,3.55,5.25,'#ffc2bc9e',1.25],[17.6,3.7,4.7,'#ffe1cb40',.75],[12,.15,2.7,'#44132899',1.15],[13,3.25,4.85,'#ee899276',.85],[21,.25,1.9,'#ee9a9470',.7]]){p.beginPath();p.ellipse(0,0,r,r*.97,0,a,b);p.strokeStyle=col;p.lineWidth=w;p.stroke()}
- }else if(kind==='arc'){
-  const outline=[[-6,-25],[9,-19],[21,-5],[15,17],[2,25],[-15,15],[-21,-4]],hub=[0,-2];
-  disc(0,0,33,radial(0,0,33,[[0,'#75ffdb50'],[.47,'#27c4a83b'],[1,'#56e7c600']]));
-  poly(outline,'#12645f','#b7fff0b0',.85);const shades=['#c5fff0','#4bd9c1','#1c807e','#246d96','#49bce8','#6be5c9','#adffe2'];
-  outline.forEach((v,i)=>{let next=outline[(i+1)%outline.length];const g=p.createLinearGradient(hub[0],hub[1],v[0],v[1]);g.addColorStop(0,shades[(i+2)%shades.length]);g.addColorStop(1,shades[i]);poly([hub,v,next],g,'#c6fff236',.4)});
-  poly([[-6,-25],[0,-2],[2,25],[7,4]],'#effff642','#eaffea60',.45);poly([[-11,-8],[-1,-13],[9,-5],[3,12],[-4,7]],radial(0,0,14,[[0,'#eafff3'],[.40,'#8ceccc'],[1,'#42d7bb00']]));
-  p.lineWidth=1;p.strokeStyle='#edfff1cc';p.beginPath();p.moveTo(-6,-24);p.lineTo(-21,-4);p.lineTo(-15,15);p.stroke();
+ }else if(kind==='arc'||kind==='depleted'){
+  const charged=kind==='arc',core=charged?'#b9fff0':'#b4c6cf',rim=charged?'#48d5bba0':'#7994a5a0',dark=charged?'#1a6769':'#485b6d';
+  // A soft colloidal carrier with interlinked internal filaments, not a mineral.
+  const contour=Array.from({length:72},(_,i)=>{const a=i*Math.PI/36,r=20+2.2*Math.sin(a*3+.4)+1.4*Math.cos(a*5);return [r*Math.cos(a),r*Math.sin(a)]});
+  disc(0,0,30,radial(0,0,30,[[0,charged?'#46e5c344':'#8198ac22'],[1,'#5897a000']]));
+  poly(contour,radial(-4,-5,24,[[0,core],[.36,charged?'#318f91':'#718697'],[.76,dark],[1,charged?'#60cabf55':'#a1b4c355']]),rim,.9);
+  p.save();poly(contour,null);p.clip();
+  const nodes=[[-12,-5],[-5,-13],[7,-10],[13,1],[6,12],[-7,10],[0,0]];
+  p.lineCap='round';for(let i=0;i<6;i++){const a=nodes[i],b=nodes[(i+1)%6];p.beginPath();p.moveTo(...a);p.quadraticCurveTo(a[0]*.4+b[0]*.4,a[1]*.6+b[1]*.6,...b);p.strokeStyle=charged?'#75f9e2a0':'#b1c7d080';p.lineWidth=1.6;p.stroke();p.beginPath();p.moveTo(...a);p.quadraticCurveTo(a[0]*.2,a[1]*.6,0,0);p.strokeStyle=rim;p.lineWidth=.85;p.stroke()}
+  for(const [x,y] of nodes)disc(x,y,2.1,radial(x,y,3,[[0,core],[1,dark]]),rim,.45);
+  for(let i=0;i<32;i++){const a=rand()*6.283,rr=rand()*18;disc(Math.cos(a)*rr,Math.sin(a)*rr,.25+rand()*.45,charged?'#d5fff05b':'#d7e0e535')}
+  p.restore();p.beginPath();p.ellipse(-1,-1,18,17,.15,3.55,5.1);p.strokeStyle=charged?'#d3fff2a0':'#c6d3db85';p.lineWidth=.8;p.stroke();
  }else if(kind==='foreign'){
   const outline=Array.from({length:56},(_,i)=>{let a=i*6.283/56,r=19+2.2*Math.sin(a*5+.9)+1.4*Math.cos(a*9+variant);return [r*Math.cos(a),r*Math.sin(a)]});
   disc(0,0,31,radial(0,0,31,[[0,'#bc91ee36'],[.65,'#9464d22b'],[1,'#a87eee00']]));
@@ -110,7 +115,7 @@ function spriteArt(kind,variant=0){const c=document.createElement('canvas');c.wi
   // amber-green needle toxin, and soft green healing droplet.
   if(kind==='white'){const pts=Array.from({length:64},(_,i)=>{let a=i*6.283/64,r=21+1.5*Math.sin(a*5+variant)+.6*Math.cos(a*11);return [r*Math.cos(a),r*Math.sin(a)]});poly(pts,radial(-4,-4,25,[[0,'#f9eee2'],[.48,'#d7cbd3'],[.83,'#b1acb9'],[1,'#6c6d88']]),'#f2e7d9bb',.8);for(let i=0;i<3;i++){let a=i*2.094-.4;disc(Math.cos(a)*7,Math.sin(a)*7,7.2,radial(-1,-1,9,[[0,'#9380a8'],[.7,'#64567f'],[1,'#463c61']]),'#b4a1bf88',.55)}for(let i=0;i<44;i++){let a=rand()*6.283,r=12+rand()*7;disc(Math.cos(a)*r,Math.sin(a)*r,.3+rand()*.55,'#fff9e998')}}
   else if(kind==='platelet'){for(const [x,y,r] of [[-8,-4,10],[6,-8,8],[6,7,10],[-5,10,7]]){disc(x,y,r,radial(x-2,y-2,r,[[0,'#ffe0bb'],[.45,'#d49a81'],[1,'#754557']]),'#f0bba390',.75);disc(x-1,y-1,r*.35,'#9b5465')}for(let i=0;i<13;i++)disc((rand()-.5)*18,(rand()-.5)*19,.5,'#ffefcc96')}
-  else if(kind==='toxin'){for(let i=0;i<5;i++){p.save();p.rotate(i*1.256+.15);poly([[0,-25],[5,-9],[3,12],[-4,12],[-6,-9]],radial(-1,-8,24,[[0,'#ecf8c5'],[.35,'#b9d36d'],[1,'#53643d']]),'#d5e7a3a0',.7);p.restore()}disc(0,0,7,radial(0,0,8,[[0,'#f1ffd0'],[1,'#697d3c']]))}
+  else if(kind==='toxin'){for(const [x,y,r] of [[-8,-6,9],[7,-9,7],[9,5,10],[-5,10,8],[-1,0,11]]){disc(x,y,r,radial(x-2,y-2,r,[[0,'#deb794'],[.45,'#9b694c'],[1,'#4c3434']]),'#c4916d88',.55)}for(let i=0;i<28;i++)disc((rand()-.5)*24,(rand()-.5)*23,.4+rand()*.75,'#dfac7955')}
   else {const pts=[[-3,-24],[10,-12],[18,1],[13,16],[0,23],[-14,15],[-19,2],[-12,-11]];poly(pts,radial(-5,-5,25,[[0,'#dcffd0'],[.38,'#8bd29a'],[.75,'#367c66'],[1,'#244a45']]),'#d4ffd2aa',.85);p.strokeStyle='#c8ffe39e';p.lineWidth=1.4;p.beginPath();p.moveTo(-2,-18);p.bezierCurveTo(-14,-4,11,3,2,18);p.stroke();for(let i=0;i<6;i++)disc((rand()-.5)*16,(rand()-.5)*20,.8+rand(), '#d6ffd299')}
  }else{
   disc(0,0,34,radial(0,0,34,[[0,'#fce2a765'],[.5,'#cfa96230'],[1,'#f2bd6d00']]));
@@ -119,9 +124,9 @@ function spriteArt(kind,variant=0){const c=document.createElement('canvas');c.wi
   for(let i=0;i<8;i++){let a=i*6.283/8;const point=(r,k)=>[Math.cos(k)*r,Math.sin(k)*r];poly([point(8,a),point(17,a+.2),point(21,a),point(17,a-.2)],'#ffe6ad55','#fff0c790',.55);disc(...point(13,a),1.2,'#fff5ce')}
   poly([[0,-10],[8,0],[0,10],[-8,0]],radial(0,0,12,[[0,'#fffdf1'],[.5,'#dcefd2'],[1,'#d7ad5c']]),'#fff7cf',1.1);disc(-2,-3,1.5,'#fffefa');
  }return c}
-function specimen(kind,variant=0){if(paintedReady&&painted[kind])return painted[kind];const key=kind+':'+variant;return spriteBank[key]||(spriteBank[key]=spriteArt(kind,variant))}
+function specimen(kind,variant=0){if(paintedReady&&painted[kind]&&kind!=='arc')return painted[kind];const key=kind+':'+variant;return spriteBank[key]||(spriteBank[key]=spriteArt(kind,variant))}
 function blood(x,y,r,a,alpha=1){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.globalAlpha*=alpha;const flatten=paintedReady?.86+.12*Math.sin(a*.82+.6):.67+.16*Math.sin(a*.82+.6);ctx.scale(1+.045*Math.sin(a*1.1),flatten);const img=specimen('blood',Math.abs(Math.floor(x*.03+y*.04))%4);const d=r*(paintedReady?2.16:3.64);ctx.drawImage(img,-d/2,-d/2,d,d);ctx.restore()}
-function particle(k,x,y,r,a,hidden=false,reveal=null){if(k==='blood'){blood(x,y,r,a);return}const blend=k==='anomaly'?(reveal===null?(hidden?0:1):reveal):1;if(blend<.999){blood(x,y,r,a,1-blend);if(blend<=.001)return}ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.globalAlpha*=blend;const wobble=1+.045*Math.sin(a*2.7);ctx.scale(wobble,1-.045*Math.sin(a*2.7));const d=r*(paintedReady&&painted[k]?2.28:3.75);if(paintedReady&&k!=='white'&&k!=='platelet'){const halo=ctx.createRadialGradient(0,0,r*.18,0,0,r*1.45);halo.addColorStop(0,types[k].c+'35');halo.addColorStop(.6,types[k].c+'20');halo.addColorStop(1,types[k].c+'00');circle(0,0,r*1.45,halo)}ctx.drawImage(specimen(k),-d/2,-d/2,d,d);ctx.restore()}
+function particle(k,x,y,r,a,hidden=false,reveal=null){if(k==='blood'){blood(x,y,r,a);return}const blend=k==='anomaly'?(reveal===null?(hidden?0:1):reveal):1;if(blend<.999){blood(x,y,r,a,1-blend);if(blend<=.001)return}ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.globalAlpha*=blend;const wobble=1+.045*Math.sin(a*2.7);ctx.scale(wobble,1-.045*Math.sin(a*2.7));const d=r*(paintedReady&&painted[k]&&k!=='arc'?2.28:3.75);if(paintedReady&&k!=='white'&&k!=='platelet'){const halo=ctx.createRadialGradient(0,0,r*.18,0,0,r*1.45);halo.addColorStop(0,types[k].c+'35');halo.addColorStop(.6,types[k].c+'20');halo.addColorStop(1,types[k].c+'00');circle(0,0,r*1.45,halo)}ctx.drawImage(specimen(k),-d/2,-d/2,d,d);ctx.restore()}
 function junction(l){return{x:l.x+l.s*70,y:l.y}}
 function quadAt(a,b,c,u){const v=1-u;return{x:v*v*a.x+2*v*u*b.x+u*u*c.x,y:v*v*a.y+2*v*u*b.y+u*u*c.y}}
 function cubicAt(a,b,c,d,u){const v=1-u;return{x:v*v*v*a.x+3*v*v*u*b.x+3*v*u*u*c.x+u*u*u*d.x,y:v*v*v*a.y+3*v*v*u*b.y+3*v*u*u*c.y+u*u*u*d.y}}
