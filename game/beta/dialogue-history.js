@@ -53,7 +53,7 @@
  window.algarBetaNativeDialogueCatalog=()=>{
   const all=[
    ['katrin','Катрин — разговор в приёмной'],['beta-office','Вэран — разговор в кабинете'],['beta-knock','Вэран — ответ за дверью'],['beta-after-office','Мысль после разговора с Вэраном'],
-   ['interrogation-story','Допрос — сюжетный разговор'],['light','Реакция на переключатель света'],['seated','Начало допроса за столом'],['note-reaction','Мысль после чтения записки'],
+   ['interrogation-story','Разговор с Элом в комнате допросов'],['light','Реакция на переключатель света'],['seated','Начало допроса за столом'],['note-reaction','Мысль после чтения записки'],
    ['inspection:alan','Осмотр Алана'],['inspection:crest','Осмотр герба'],['inspection:note','Осмотр записки'],
    ['hall:commonHallLine','Мысль у общего зала'],['hall:adminLineBefore','Мысль у входа в административный отдел'],['hall:commonLine','Мысль в холле'],
    ['admin:reception','Мысль у регистрации'],['admin:deputy','Мысль у кабинета руководителя'],['admin:records','Мысль у архива'],['admin:registration','Мысль у стойки регистрации'],['admin:katrin-repeat','Мысль при повторном обращении к Катрин'],['document:alan-note','Документ: записка Алана'],['document:director-task','Журнал: задача разговора с Вэраном']
@@ -100,7 +100,7 @@
  function nativeCompatible(record,row,original){
   return record.lines.length===1&&row.speaker===original.speaker&&!!row.thought===!!original.thought&&row.side===original.side&&row.rowType!=='call'&&row.rowType!=='magic'&&!row.pose&&!row.hideAfter&&!row.choices?.some(o=>o.text?.trim())&&![row.actorX,row.actorY,row.actorFloor,row.actorSize].some(Number.isFinite)&&!row.actorOffsetY&&!row.windowX&&!row.windowY&&(row.windowScale==null||row.windowScale===100)&&(record.dialogueScale==null||record.dialogueScale===100)&&!record.dialogueX&&!record.dialogueY;
  }
- let nativeDepth=0,nativeSerial=0;
+ let nativeDepth=0,nativeSerial=0,pendingNote=null;
  // An edited continuous native conversation is played as one editor session.
  // Keep the original numbered checkpoints for camera/scene changes and completion.
  function groupedRowsForStart(record,source,slot){
@@ -109,6 +109,8 @@
   if(slot===first)return playableDialogueLines(rows);
   return playableDialogueLines(rows.filter(r=>Number(r.nativeSlot)>=Number(slot)));
  }
+ window.algarManagedInterrogationSettings=()=>{const source=nativeRows('interrogation-story'),bySlot=new Map(source.map(r=>[r.slot,r]));return {extraRoster:[...new Map(source.flatMap(r=>nativeBeat('interrogation-story',r.slot)).map(r=>[r.speaker,r])).values()],beforeLine:(session,row)=>{const original=bySlot.get(row.nativeSlot);if(!original)return;if(scene!==original.sceneId)setScene(original.sceneId);}};};
+ window.algarFinishManagedNote=(slot,preserve)=>{const pending=pendingNote;if(!pending||pending.token!==token||pending.slot!==slot)return;pendingNote=null;if(!preserve||mode!=='guard'||slot==='read'||noteRead)return;const page=Number(slot)+1;if(page<inspectWords[lang].noteText.length){inspectionKey='note';inspectionPage=page;mode='guard-look';nav.hidden=true;renderInspection();}};
  function applyNativeConversation(id,slot,record){
   const source=nativeRows(id),stamp=++nativeSerial,t=token,oldMode=mode,scope=window.algarBetaDialogueScope?.();
   const rows=groupedRowsForStart(record,source,slot),bySlot=new Map(source.map(r=>[r.slot,r]));
@@ -120,6 +122,7 @@
    if(id==='katrin'){katrinPage=katrinDialogue.length-1;if(!record.flowDelegated)betaDirectorAccess=true;betaProp.hidden=true;showAdmin();window.algarBetaDialogueCompleted?.('native:katrin');return;}
    if(id==='beta-office'){betaKeltPage=ALGAR_KELT_DIALOGUES.length-1;const old=betaKeltFinished;betaOfficeEnd();if(record.flowDelegated)betaKeltFinished=old;window.algarBetaDialogueCompleted?.('native:beta-office');return;}
    if(id==='interrogation-story'){
+    if(record.flowDelegated){const key={5:'entry',6:'dark',7:'room',8:'switch-dark'}[scene]||'room';window.algarBetaEditorBridge?.authoredRoomState?.('story:'+key);return;}
     nativeDepth++;try{show(script.length-1);}finally{nativeDepth--;}
     if(last?.text?.trim()){line.textContent=last.text;dialog.dataset.speaker=last.speaker;dialog.dataset.side=last.side;name.textContent=window.algarBetaEditorBridge?.characters().find(c=>c.id===last.speaker)?.name||last.speaker;dialog.classList.toggle('thought-mode',!!last.thought);}
     else dialog.hidden=true;
@@ -156,7 +159,7 @@
   if(!prologueActive||root.hidden||dialog.hidden||editorDialogue)return;
   const id=nativeId(),slot=nativeSlot(id),original=nativeRows(id).find(r=>r.slot===slot);
   if(!original)return;
-  const delegated=window.algarFlowNativeStart?.(id,slot);const group=window.algarBetaNativeConversationGroup?.(id);if(group||delegated&&['katrin','beta-office'].includes(id)){applyNativeConversation(id,slot,delegated?{...(group||{}),lines:[],flowDelegated:true}:group);return;}
+  const delegated=window.algarFlowNativeStart?.(id,slot);const group=window.algarBetaNativeConversationGroup?.(id);if(group||delegated&&['katrin','beta-office','interrogation-story'].includes(id)){applyNativeConversation(id,slot,delegated?{...(group||{}),lines:[],flowDelegated:true}:group);return;}
   const record=delegated?{lines:[]}:window.algarBetaNativeDialogueOverride?.(id,slot);
   if(!record||!Array.isArray(record.lines))return;
   if(record.nativeOriginal){line.textContent=record.lines[0]?.text??'';return;}
@@ -167,7 +170,7 @@
   // a replacement slot. Completion returns to the original progression.
   queueMicrotask(()=>{
    if(stamp!==nativeSerial||t!==token||!prologueActive||root.hidden||dialog.hidden||editorDialogue||mode!==oldMode||scene!==oldScene||nativeId()!==id||nativeSlot(id)!==slot||root.classList.contains('algar-editor-active'))return;
-   if(!rows.length){if(waitsForAction){dialog.hidden=true;return;}go();return;}
+   if(!rows.length){if(delegated&&id==='inspection:note'){pendingNote={token:t,slot};inspectionKey=null;showGuard();return;}if(waitsForAction){dialog.hidden=true;return;}go();return;}
    root.classList.add('ae-native-edit-play');
    const started=editorDialogueStart(rows,null,null,{scale:record.dialogueScale??100,x:record.dialogueX??0,y:record.dialogueY??0,presentation:record.dialoguePresentation==='history'?'history':'classic',moodScope:'native:'+id+'|'+slot,onEnd:(completed,target)=>{
     root.classList.remove('ae-native-edit-play');if(!completed||t!==token||!prologueActive)return;
