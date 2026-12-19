@@ -156,8 +156,8 @@
   if(!prologueActive||root.hidden||dialog.hidden||editorDialogue)return;
   const id=nativeId(),slot=nativeSlot(id),original=nativeRows(id).find(r=>r.slot===slot);
   if(!original)return;
-  const group=window.algarBetaNativeConversationGroup?.(id);if(group){applyNativeConversation(id,slot,group);return;}
-  const record=window.algarBetaNativeDialogueOverride?.(id,slot);
+  const delegated=window.algarFlowNativeStart?.(id,slot);const group=window.algarBetaNativeConversationGroup?.(id);if(group||delegated&&['katrin','beta-office'].includes(id)){applyNativeConversation(id,slot,delegated?{...(group||{}),lines:[]}:group);return;}
+  const record=delegated?{lines:[]}:window.algarBetaNativeDialogueOverride?.(id,slot);
   if(!record||!Array.isArray(record.lines))return;
   if(record.nativeOriginal){line.textContent=record.lines[0]?.text??'';return;}
   const rows=playableDialogueLines(record.lines),stamp=++nativeSerial,t=token,oldMode=mode,oldScene=scene,scope=window.algarBetaDialogueScope?.(),waitsForAction=next.hidden;
@@ -185,7 +185,7 @@
  // thoughts. The notebook keeps its distinct read/not-read alternatives.
  const priorInspection=guardLook;
  guardLook=function(key,...args){
-  const id='inspection:'+key,record=window.algarBetaNativeInspectionGroup?.(id);
+  const id='inspection:'+key,delegated=['alan','crest'].includes(key)&&window.algarFlowNativeStart?.(id,'all'),record=delegated?{lines:[]}:window.algarBetaNativeInspectionGroup?.(id);
   if(!record||!['alan','crest'].includes(key))return priorInspection.call(this,key,...args);
   if(!prologueActive||mode!=='guard'||busy||editorDialogue||(key==='crest'&&nativeRule('crestRequiresDenial')&&!guardDenied))return;
   const scope=window.algarBetaDialogueScope?.(),origin=nav.querySelector('[data-look="'+key+'"]'),bounds=origin?.getBoundingClientRect(),t=token;
