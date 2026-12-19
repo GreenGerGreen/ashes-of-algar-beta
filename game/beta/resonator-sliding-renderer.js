@@ -5,12 +5,12 @@ const canvas=document.createElement('canvas');canvas.className='resonator-render
 const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,preserveDrawingBuffer:false});
 if(!gl)return null;
 const vert='attribute vec3 aP,aN;attribute vec2 aUV;attribute float aMat;uniform mat3 uView,uModel;uniform vec3 uOffset;uniform vec2 uSize,uCenter;uniform float uScale;varying vec3 vP,vN,vLocal;varying vec2 vUV;varying float vMat;void main(){vLocal=aP;vUV=aUV;vMat=aMat;vP=uView*(uModel*aP+uOffset);vN=uView*uModel*aN;float w=3.9-vP.z;gl_Position=vec4(vP.x*uScale*7.8/uSize.x+uCenter.x*w,vP.y*uScale*7.8/uSize.y+uCenter.y*w,-vP.z,w);}';
-const frag='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vP,vN,vLocal;varying vec2 vUV;varying float vMat;uniform float uLit,uTime,uOpacity;uniform vec4 uRuneX[5],uRuneY[5];float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}float sdSeg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}float rune(vec2 p,float k){float d=10.;if(k<.5){d=min(sdSeg(p,vec2(0.,-.95),vec2(0.,.95)),min(sdSeg(p,vec2(-.65,.42),vec2(0.,.94)),sdSeg(p,vec2(0.,.94),vec2(.65,.42))));d=min(d,sdSeg(p,vec2(-.58,-.34),vec2(.58,-.34)));}else if(k<1.5){d=min(min(sdSeg(p,vec2(-.65,-.75),vec2(-.65,.75)),sdSeg(p,vec2(-.65,.75),vec2(.55,.14))),sdSeg(p,vec2(.55,.14),vec2(-.65,-.24)));d=min(d,sdSeg(p,vec2(-.2,-.12),vec2(.65,-.82)));}else if(k<2.5){d=min(min(sdSeg(p,vec2(0.,.95),vec2(-.68,0.)),sdSeg(p,vec2(-.68,0.),vec2(0.,-.95))),min(sdSeg(p,vec2(0.,-.95),vec2(.68,0.)),sdSeg(p,vec2(.68,0.),vec2(0.,.95))));d=min(d,sdSeg(p,vec2(-.68,0.),vec2(.68,0.)));}else if(k<3.5){d=min(sdSeg(p,vec2(-.66,-.83),vec2(.66,.83)),sdSeg(p,vec2(-.66,.83),vec2(.66,-.83)));d=min(d,sdSeg(p,vec2(0.,-.98),vec2(0.,.98)));}else{d=min(min(sdSeg(p,vec2(-.65,.84),vec2(-.65,-.84)),sdSeg(p,vec2(-.65,-.84),vec2(.65,-.84))),min(sdSeg(p,vec2(.65,-.84),vec2(.65,.18)),sdSeg(p,vec2(.65,.18),vec2(-.65,.18))));d=min(d,sdSeg(p,vec2(-.2,.84),vec2(.65,.84)));}return d;}void main(){vec3 n=normalize(vN),eye=normalize(vec3(0,0,3.9)-vP);if(dot(n,eye)<0.)n=-n;vec3 key=normalize(vec3(-.48,.78,1.)),rim=normalize(vec3(.8,.3,-.6));float nd=max(0.,dot(n,key)),rr=max(0.,dot(n,rim)),fr=pow(1.-max(0.,dot(n,eye)),3.);float grit=noise(vLocal.xy*58.+vLocal.z*41.),pat=noise(vLocal.xy*12.+vLocal.z*17.),fine=noise(vLocal.xy*92.+vLocal.z*63.);float alpha=1.;float age=noise(vLocal.xy*27.+vLocal.z*19.),pore=noise(vLocal.xy*62.+vLocal.z*41.);float oxid=smoothstep(.55,.82,age*.72+pat*.28);float brushed=noise(vec2(vLocal.x*36.+vLocal.y*15.,vLocal.y*78.+vLocal.z*47.));float pits=smoothstep(.78,.97,pore);float spec=pow(max(0.,dot(reflect(-key,n),eye)),24.);float strip=pow(max(0.,1.-abs(reflect(-eye,n).y-.45)*2.5),5.);vec3 c;vec3 darkMetal=vec3(.17,.18,.18),warmMetal=vec3(.24,.22,.185),edgeMetal=vec3(.36,.34,.29);float light=.38+.84*nd+.20*rr;float grain=.988+.012*grit+.005*fine+.007*brushed-.010*pits;float broad=pow(max(0.,dot(reflect(-key,n),eye)),7.);if(vMat<.5||vMat>=15.){bool engraved=vMat>=15.;bool locked=engraved&&(abs(vMat-16.)<.25||abs(vMat-18.)<.25);vec3 base=mix(darkMetal,vec3(.20,.205,.20),pat*.22);base=mix(base,vec3(.12,.16,.15),oxid*.10);if(locked)base=mix(base,vec3(.20,.115,.08),smoothstep(.42,.79,age)*.40);c=base*light*grain+vec3(.45,.48,.47)*(broad*.095+spec*.085+fr*.045);}else if(vMat<1.5){vec3 base=mix(warmMetal,edgeMetal,.25+.13*pat);c=base*light*grain+vec3(.48,.46,.39)*(broad*.15+spec*.29+fr*.12);}else if(vMat<2.5){c=mix(vec3(.033,.039,.037),vec3(.073,.075,.065),pat)*(.55+.55*nd)+vec3(.08,.095,.086)*fr*.10;}else if(vMat<3.5){float h=clamp(vUV.y,0.,1.);vec3 gem=mix(vec3(.04,.77,.39),vec3(.08,.40,.88),h);float facet=.55+.65*nd+.32*rr;float inner=noise(vUV*vec2(13.,20.));float crack=pow(max(0.,1.-abs(noise(vUV*vec2(9.,13.))-.5)*8.),10.);c=gem*facet*(.43+.58*uLit)+vec3(.45,.91,.92)*(spec*.85+fr*.42+crack*.21+inner*.10)*(.65+.35*uLit);}else if(vMat<4.5){c=mix(vec3(.025,.16,.17),vec3(.39,1.,.79),uLit)*(.8+.2*sin(uTime*2.+vUV.x*9.));}else if(vMat<5.5){c=mix(vec3(.17,.15,.115),vec3(.32,.28,.21),.35+.65*nd)*(.92+.08*brushed)+vec3(.30,.26,.18)*spec*.18;}else if(vMat<6.5){c=mix(vec3(.035,.12,.15),vec3(.18,.84,.70),uLit)*(.75+.25*sin(uTime*3.+vUV.x*12.));}else if(vMat<7.5){vec3 rust=mix(darkMetal,vec3(.23,.12,.075),smoothstep(.42,.79,age)*.55);c=rust*light*grain+vec3(.28,.28,.24)*(broad*.08+spec*.10);}else if(vMat<8.5){c=mix(vec3(.10,.19,.24),vec3(.015,.64,1.),uLit)*(.65+.35*nd)+vec3(.45,.75,.9)*spec;}else if(vMat<9.5){c=mix(vec3(.18,.22,.11),vec3(.55,1.,.035),uLit)*(.65+.35*nd)+vec3(.75,.9,.4)*spec;}else if(vMat<10.5){c=mix(vec3(.28,.035,.045),vec3(1.,.12,.085),uLit)*(.65+.35*nd)+vec3(1.,.65,.55)*spec;}else if(vMat<11.5){float wave=.70+.30*sin(uTime*8.+vLocal.x*15.+vLocal.y*18.);c=mix(vec3(.035,.15,.24),vec3(.24,1.,.76),.5+.5*sin(uTime*3.+vLocal.y*7.))*uLit*wave*1.42;}else{vec3 gem=vMat<12.5?vec3(.06,.68,1.):vMat<13.5?vec3(.59,1.,.08):vec3(1.,.12,.10);float clarity=pow(max(0.,dot(n,eye)),.65);float reflectance=pow(1.-max(0.,dot(n,eye)),3.);float inner=noise(vLocal.xy*93.+vec2(vLocal.z*31.));float caustic=pow(max(0.,1.-abs(noise(vLocal.xy*48.)-.5)*8.),5.);float gloss=pow(max(0.,dot(reflect(-key,n),eye)),80.);c=gem*(.14+.43*uLit+.16*inner+.19*caustic)+vec3(.88,.96,1.)*(gloss*.8+reflectance*.42+strip*.10)+gem*spec*.19;alpha=clamp(.24+.52*reflectance+.17*spec+.12*caustic,.24,.93);}if(vMat<1.5||abs(vMat-7.)<.25||vMat>=15.){float cut=0.,inlay=0.;for(int j=0;j<5;j++){vec4 rx=uRuneX[j],ry=uRuneY[j];if(ry.w>.001){vec2 p=vec2(dot(vLocal,rx.xyz)/.235,dot(vLocal,ry.xyz)/.122);if(abs(p.x)<1.17&&abs(p.y)<1.17&&vLocal.z>.7){float variant=mod(rx.w,5.);float notch=mod(floor(rx.w/5.),7.)/6.;float d=rune(p,variant);d=min(d,sdSeg(p,vec2(-.83,0.),vec2(.83,0.)));float y=-.69+.38*notch;d=min(d,sdSeg(p,vec2(-.75,y),vec2(-.57,y+.12)));d=min(d,sdSeg(p,vec2(.57,-y-.12),vec2(.75,-y)));cut=max(cut,(1.-smoothstep(.043,.082,d))*ry.w);inlay=max(inlay,(1.-smoothstep(.016,.040,d))*ry.w);}}}c=mix(c,c*.34,cut*.86);c+=vec3(.105,.099,.075)*inlay*(.52+.48*nd);}c+=vec3(.025,.075,.065)*uLit*max(0.,1.-length(vP)*.6);gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.88)),alpha*uOpacity);}';
+const frag="#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vP,vN,vLocal;varying vec2 vUV;varying float vMat;\nuniform float uLit,uTime,uOpacity;\nfloat hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\nfloat noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}\nvec3 environment(vec3 r,float rough){\n float a=max(0.,dot(r,normalize(vec3(-.62,.76,.62))));\n float b=max(0.,dot(r,normalize(vec3(.82,.18,.55))));\n float k=max(0.,dot(r,normalize(vec3(.15,-.82,.38))));\n float n=mix(38.,6.,rough);\n // Broad warm studio lights and cool reflected magic; no painted specular map.\n return vec3(.11,.12,.13)+vec3(1.0,.84,.64)*pow(a,n*.52)*.85\n +vec3(.32,.65,.76)*pow(b,n*.8)*.72+vec3(.52,.25,.12)*pow(k,n*.45)*.34\n +vec3(.15,.16,.17)*(.5+.5*r.y);\n}\nvoid main(){\n vec3 n=normalize(vN),eye=normalize(vec3(0.,0.,3.9)-vP);\n if(dot(n,eye)<0.)n=-n;\n vec3 key=normalize(vec3(-.55,.78,.85)),fill=normalize(vec3(.75,-.18,.52));\n float nd=max(0.,dot(n,key)),nf=max(0.,dot(n,fill)),nv=max(0.,dot(n,eye));\n float fres=pow(1.-nv,4.),alpha=1.;vec3 r=reflect(-eye,n),c;\n vec2 p=vLocal.xy;float radius=length(p);\n float brush=noise(vec2(p.x*19.+p.y*11.,radius*125.+p.y*12.));\n float wear=noise(p*19.+vec2(vLocal.z*12.));\n float smallWear=smoothstep(.86,.97,wear)*.055;\n float satin=.965+.045*brush+smallWear;\n if(vMat<2.5||abs(vMat-5.)<.25||abs(vMat-7.)<.25||vMat>=15.){\n  bool copper=vMat<.5||vMat>=15.;\n  bool fixed=abs(vMat-7.)<.25;\n  bool dark=abs(vMat-2.)<.25;\n  bool trim=abs(vMat-5.)<.25;\n  vec3 metal=copper?vec3(.73,.38,.20):fixed?vec3(.41,.235,.13):dark?vec3(.083,.090,.094):trim?vec3(.62,.44,.22):vec3(.91,.67,.34);\n  float rough=copper?.57:fixed?.64:dark?.84:trim?.45:.31;\n  vec3 refl=environment(r,rough);\n  vec3 diffuse=metal*(.14+.26*nd+.08*nf);\n  vec3 F=metal+(vec3(1.)-metal)*fres*.54;\n  c=(diffuse+F*refl*.79)*satin;\n  if(dark)c*=.58;\n  // The gold bevel responds to the actual normal and reflects the same lights.\n  if(!copper&&!fixed&&!dark&&!trim)c+=vec3(.18,.12,.055)*pow(max(0.,dot(reflect(-key,n),eye)),24.);\n }else if(vMat<3.5){\n  vec3 gem=mix(vec3(.025,.75,.49),vec3(.055,.38,.98),clamp(vUV.y,0.,1.));\n  float inner=noise(vUV*vec2(9.,14.));float facet=.42+.68*nd;\n  c=gem*(.22+.60*uLit)*facet+vec3(.54,.91,1.)*(fres*.30+pow(max(0.,dot(reflect(-key,n),eye)),48.)*.75)+gem*inner*.18;\n }else if(vMat<4.5||abs(vMat-6.)<.25||abs(vMat-11.)<.25){\n  float wave=.81+.19*sin(uTime*3.4+vLocal.y*11.+vLocal.x*8.);\n  float power=clamp(uLit,0.,1.);\n  c=mix(vec3(.012,.065,.078),vec3(.11,.95,.79),power)*wave;\n  if(vMat<4.5)c*=1.22;\n }else if(vMat<11.5){\n  vec3 gem=vMat<8.5?vec3(.018,.58,1.):vMat<9.5?vec3(.24,.96,.12):vec3(1.,.075,.09);\n  c=gem*(.16+.86*uLit)*(.63+.37*nd)+vec3(.85,.96,1.)*pow(max(0.,dot(reflect(-key,n),eye)),38.)*.36;\n }else{\n  vec3 gem=vMat<12.5?vec3(.045,.65,1.):vMat<13.5?vec3(.31,1.,.13):vec3(1.,.09,.12);\n  float inner=noise(p*44.+vec2(vLocal.z*27.));\n  float gloss=pow(max(0.,dot(reflect(-key,n),eye)),75.);\n  c=gem*(.14+.42*uLit+.15*inner)+environment(r,.21)*(.27+.5*fres)+vec3(.88,.96,1.)*gloss*.85;\n  alpha=clamp(.24+.54*fres+.22*gloss,.24,.93);\n }\n // Soft filmic rolloff: no clipped painted-looking highlights.\n c=c/(vec3(1.)+c*.35);\n gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.74)),alpha*uOpacity);\n}";
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 let program;try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vert));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));}catch(e){console.warn('Resonator renderer:',e);return null}
 host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.style.zIndex='1';
 gl.useProgram(program);
-const A={},U={};['aP','aN','aUV','aMat'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uLit','uTime','uOpacity','uRuneX[0]','uRuneY[0]'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
+const A={},U={};['aP','aN','aUV','aMat'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uLit','uTime','uOpacity'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
 const T=Math.PI*2,I=[1,0,0,0,1,0,0,0,1],Z=[0,0,0],v=(x,y,z)=>[x,y,z],add=(a,b)=>a.map((n,i)=>n+b[i]),sub=(a,b)=>a.map((n,i)=>n-b[i]),mul=(a,n)=>a.map(x=>x*n),cross=(a,b)=>v(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]),unit=a=>mul(a,1/(Math.hypot(...a)||1));
 const ringP=(axis,r,a,h=0)=>axis===0?v(r*Math.cos(a),r*Math.sin(a),h):axis===1?v(h,r*Math.cos(a),r*Math.sin(a)):v(r*Math.sin(a),h,r*Math.cos(a));
 const offset0=.70;
@@ -54,18 +54,18 @@ function boss(b,a,r,size=.019,base=1.078){
 }
 function makePlate(c,kind=0,fixed=false){
  let b=builder(),metal=fixed?7:0;
- polygonProfile(b,c,[[.048,1.025,2],[.048,1.050,metal],[.066,1.069,1],[.105,1.082,1],[.145,1.082,0],[.174,1.060,2],[.213,1.060,1],[.242,1.080,metal],[.28,1.080,metal]]);
- sectorSurface(b,c,1.080,.28,15+(fixed?1:0)+(c.length===3?2:0),.112);
+ polygonProfile(b,c,[[.056,.996,2],[.056,1.035,5],[.056,1.061,metal],[.075,1.080,1],[.108,1.094,1],[.15,1.094,1],[.177,1.080,5],[.192,1.078,metal],[.28,1.080,metal]]);
+ sectorSurface(b,c,1.080,.28,metal,.112);
  // The circular central relief is cut into the same curved plate.
  if(!kind){
  for(let j=0;j<32;j++){let a=j*T/32,d=(j+1)*T/32;
- const pr=[[.112,1.080,1],[.099,1.066,2],[.084,1.066,1],[.068,1.077,metal],[0,1.077,metal]];
+ const pr=[[.112,1.080,metal],[.099,1.080,metal],[.084,1.080,metal],[0,1.080,metal]];
  for(let k=0;k<pr.length-1;k++){let p=pr[k],q=pr[k+1];b.quad(P(a,p[0],p[1]),P(d,p[0],p[1]),P(d,q[0],q[1]),P(a,q[0],q[1]),p[2])}}
  }
  for(let k=0;k<c.length;k++){
  let corner=c[k],a=Math.atan2(corner[1],corner[0]),r=Math.acos(corner[2]),r0=r*.48;
  // Larger runes cut into the curved face by the engraved material.
-  boss(b,a,r*.75,.018,1.078);
+  boss(b,a,r*.75,.012,1.080);
  // Short ribs terminate before the edge; fixed plates have an extra clamp.
  if(fixed){
  const x=a,r1=r*.60,span=.075;
@@ -77,9 +77,9 @@ function makePlate(c,kind=0,fixed=false){
  return b.finish()
 }
 function makeSocket(c){
- let b=builder();sectorSurface(b,c,.85,.025,2);
+ let b=builder();sectorSurface(b,c,.85,.24,2,.22);
  polygonProfile(b,c,[[.018,.855,2],[.018,.967,0],[.038,1.005,1],[.076,1.015,1],[.109,.978,2],[.155,.978,0],[.196,.914,2],[.24,.914,2]]);
- outline(b,c,.124,.982,6,.004);
+ outline(b,c,.124,.982,6,.006);outline(b,c,.006,1.025,6,.005);
  for(let corner of c){let a=Math.atan2(corner[1],corner[0]),r=Math.acos(corner[2]);b.curve(f=>P(a,.075+(r*.68-.075)*f,.925),12,.006,6);boss(b,a,r*.58,.014,.919)}
  return b.finish()
 }
@@ -105,34 +105,11 @@ function medallion(kind){
 }
 const gems=[null,medallion(1),medallion(2),medallion(3)];
 function goalMesh(c,kind){let b=builder(),mat=kind===3?10:kind===2?9:8;outline(b,c,.027,1.107,1,.012);outline(b,c,.062,1.114,mat,.006);outline(b,c,.105,1.103,5,.004);for(let corner of c){let a=Math.atan2(corner[1],corner[0]),r=Math.acos(corner[2])*.81;b.tube([P(a-.10,r-.045,1.114),P(a,r+.025,1.12),P(a+.10,r-.045,1.114)],.005,1);b.curve(f=>P(a+.038*Math.cos(f*T),r+.015*Math.sin(f*T),1.121),10,.0036,mat)}return b.finish()}
-let meshes=new Map();function meshSet(slots){let key=slots.length;if(meshes.has(key))return meshes.get(key);let c=slots[0].corners,m={plates:[makePlate(c),makePlate(c,1),makePlate(c,2),makePlate(c,3),makePlate(c,0,true)],socket:makeSocket(c),seams:(()=>{let b=builder();outline(b,c,0,1.066,11,.013);return b.finish()})(),goals:[null,goalMesh(c,1),goalMesh(c,2),goalMesh(c,3)]};meshes.set(key,m);return m}
+let meshes=new Map();function meshSet(slots){let key=slots.length;if(meshes.has(key))return meshes.get(key);let c=slots[0].corners,m={plates:[makePlate(c),makePlate(c,1),makePlate(c,2),makePlate(c,3),makePlate(c,0,true)],socket:makeSocket(c),seams:(()=>{let b=builder();outline(b,c,0,1.045,11,.008);return b.finish()})(),goals:[null,goalMesh(c,1),goalMesh(c,2),goalMesh(c,3)]};meshes.set(key,m);return m}
 const center=builder();crystal(center,Z,v(1,0,0),v(0,1,0),v(0,0,1),.24,.55,.24);const coreMesh=center.finish();
 const coil=builder();for(let j=0;j<2;j++)coil.curve(f=>v(.32*Math.cos(f*T*2+j*Math.PI),-.48+f*.96,.32*Math.sin(f*T*2+j*Math.PI)),48,.008,4);const coilMesh=coil.finish();
-const zeroRunes=new Float32Array(20);let activeRunes=false;
-function draw(m,matrix=I,offset=Z,lit=0,opacity=1,runes=null){if(runes||activeRunes){gl.uniform4fv(U['uRuneX[0]'],runes?.x||zeroRunes);gl.uniform4fv(U['uRuneY[0]'],runes?.y||zeroRunes);activeRunes=!!runes;}gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.vertexAttribPointer(A.aP,3,gl.FLOAT,false,36,0);gl.vertexAttribPointer(A.aN,3,gl.FLOAT,false,36,12);gl.vertexAttribPointer(A.aUV,2,gl.FLOAT,false,36,24);gl.vertexAttribPointer(A.aMat,1,gl.FLOAT,false,36,32);for(let k of Object.keys(A))gl.enableVertexAttribArray(A[k]);gl.uniformMatrix3fv(U.uModel,false,matrix);gl.uniform3fv(U.uOffset,offset);gl.uniform1f(U.uLit,lit);gl.uniform1f(U.uOpacity,opacity);gl.drawArrays(gl.TRIANGLES,0,m.n)}
-// An edge has one canonical coordinate system for both of its plates.
-// Transform the shared axes into each tile's own local space, so camera motion
-// and sliding never make an engraving drift across its metal.
-const edgeCache=new WeakMap();
-function sharedEdges(ss){let cached=edgeCache.get(ss);if(cached)return cached;
- const dot3=(a,b)=>a.reduce((z,x,i)=>z+x*b[i],0),world=(m,p)=>[m[0]*p[0]+m[3]*p[1]+m[6]*p[2],m[1]*p[0]+m[4]*p[1]+m[7]*p[2],m[2]*p[0]+m[5]*p[1]+m[8]*p[2]];
- const corners=ss.map(s=>s.corners.map(c=>world(s.matrix,c))),edges=ss.map(()=>[]);
- for(let i=0;i<ss.length;i++)for(let j=i+1;j<ss.length;j++){let common=corners[i].filter(a=>corners[j].some(b=>dot3(a,b)>.999999));if(common.length!==2)continue;
- const mid=unit(add(common[0],common[1])),x=unit(sub(ss[j].normal,ss[i].normal)),y=unit(cross(mid,x));
- edges[i].push({other:j,x,y,lo:i,hi:j});edges[j].push({other:i,x,y,lo:i,hi:j});
- }
- edgeCache.set(ss,edges);return edges
-}
-function plateRunes(ss,tt){const edges=sharedEdges(ss),bySlot=new Map(tt.filter(t=>Number.isInteger(t.slot)).map(t=>[t.slot,t])),out=new Map();
- for(let t of tt){if(!Number.isInteger(t.slot))continue;let x=new Float32Array(20),y=new Float32Array(20),k=0,m=t.runeMatrix||t.matrix;
- const local=a=>[m[0]*a[0]+m[1]*a[1]+m[2]*a[2],m[3]*a[0]+m[4]*a[1]+m[5]*a[2],m[6]*a[0]+m[7]*a[1]+m[8]*a[2]];
- for(let e of edges[t.slot]){let other=bySlot.get(e.other);if(!other)continue;let fade=Math.min(t.runeFresh??1,other.runeFresh??1);if(fade<=.001)continue;
- let low=bySlot.get(e.lo).id,high=bySlot.get(e.hi).id,seed=(low*23+high*11+e.lo*3+e.hi)%35;
- x.set([...local(e.x),seed],4*k);y.set([...local(e.y),fade],4*k);k++;}
- if(k)out.set(t,{x,y});
- }
- return out
-}
+const cage=builder();for(let axis=0;axis<3;axis++){band(cage,axis,.67,.075,.045,12,false);cage.curve(f=>ringP(axis,.615,f*T,.022),96,.004,6)}const cageMesh=cage.finish();
+function draw(m,matrix=I,offset=Z,lit=0,opacity=1){gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.vertexAttribPointer(A.aP,3,gl.FLOAT,false,36,0);gl.vertexAttribPointer(A.aN,3,gl.FLOAT,false,36,12);gl.vertexAttribPointer(A.aUV,2,gl.FLOAT,false,36,24);gl.vertexAttribPointer(A.aMat,1,gl.FLOAT,false,36,32);for(let k of Object.keys(A))gl.enableVertexAttribArray(A[k]);gl.uniformMatrix3fv(U.uModel,false,matrix);gl.uniform3fv(U.uOffset,offset);gl.uniform1f(U.uLit,lit);gl.uniform1f(U.uOpacity,opacity);gl.drawArrays(gl.TRIANGLES,0,m.n)}
 let disposed=false;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();disposed=true;canvas.style.display='none'});canvas.addEventListener('webglcontextrestored',()=>{disposed=true;canvas.style.display='none'});
 return {canvas,render(o){if(disposed||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,complete,inner,assembly}=o;if(!W||!H)return true;let scale=Math.min(devicePixelRatio||1,1.6),w=Math.round(W*scale),h=Math.round(H*scale);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);gl.uniform1f(U.uScale,S);gl.uniform1f(U.uTime,(time%100000)/1000);
 const right=v(view[0],view[3],view[6]),up=v(view[1],view[4],view[7]),front=v(view[2],view[5],view[8]);
@@ -140,17 +117,17 @@ const dot=(a,b)=>a.reduce((z,x,i)=>z+x*b[i],0),clamp=(x,a=0,b=1)=>Math.max(a,Mat
 function drift(n,amount){if(amount<=0)return Z;let x=dot(n,right),y=dot(n,up),len=Math.hypot(x,y);let side=len>.13?add(mul(right,x/len),mul(up,y/len)):add(mul(right,Math.cos(n[0]*12+n[1]*9)),mul(up,Math.sin(n[0]*12+n[1]*9)));return add(mul(side,amount*(2.45+.22*Math.sin(n[0]*9+n[2]*4))),add(mul(front,-amount*.36),mul(up,-amount*amount*.55)))}
 function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,opacity=1){
  if(opacity<=.002)return;
- const m=meshSet(ss),transform=a=>a.map(x=>x*scale),fading=opacity<.999,runeMap=plateRunes(ss,tt);
+ const m=meshSet(ss),transform=a=>a.map(x=>x*scale),fading=opacity<.999;
  const blend=()=>{gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)};
  const entries=ss.map((s,i)=>({s,i,depth:dot(s.normal,front)*scale+dot(drift(s.normal,fly),front)}));
  if(fading){entries.sort((a,b)=>a.depth-b.depth);blend();gl.depthMask(false)}
  const tileMap=new Map();for(let tile of tt){let i=Number.isInteger(tile.slot)?tile.slot:ss.findIndex(s=>dot(s.normal,tile.normal)>.999999);if(i>=0&&!tile.sliding)tileMap.set(i,tile)}
- const drawTile=tile=>{let o=drift(tile.normal,fly),mat=transform(tile.matrix),pulse=tile.resonant?.70+.30*Math.sin(time*.013+tile.kind):.70;
- draw(m.plates[tile.fixed?4:tile.kind],mat,o,tile.kind?.3:0,opacity,runeMap.get(tile)||null);
+ const drawTile=tile=>{let o=add(drift(tile.normal,fly),mul(tile.normal,(tile.lift||0)*scale)),mat=transform(tile.matrix),pulse=tile.resonant?.70+.30*Math.sin(time*.013+tile.kind):.70;
+ draw(m.plates[tile.fixed?4:tile.kind],mat,o,tile.kind?.3:0,opacity);
  if(tile.kind){let g=gems[tile.kind];draw(g.metal,mat,o,0,opacity);draw(g.inside,mat,o,pulse,opacity);
  if(!fading){blend();gl.depthMask(false)}gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,mat,o,pulse,opacity);gl.disable(gl.CULL_FACE);if(!fading){gl.depthMask(true);gl.disable(gl.BLEND)}}};
  const targetMap=new Map(gg.map(t=>[t.slot,t]));
- for(let {s,i} of entries){let o=drift(s.normal,fly);draw(m.socket,transform(s.matrix),o,complete?1:.35,opacity);if(power>0)draw(m.seams,transform(s.matrix),o,power,opacity);
+ for(let {s,i} of entries){let o=drift(s.normal,fly);draw(m.socket,transform(s.matrix),o,complete?1:.35,opacity);draw(m.seams,transform(s.matrix),o,Math.max(power,.18+.07*Math.sin(time*.002+s.normal[1]*3)),opacity);
  if(fading){let tile=tileMap.get(i);if(tile)drawTile(tile);let t=targetMap.get(i);if(t)draw(m.goals[t.kind],transform(s.matrix),o,t.done?.72+.28*Math.sin(time*.012+t.kind):.8,opacity)}
  }
  if(!fading){for(let tile of tt)drawTile(tile);for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],transform(s.matrix),drift(s.normal,fly),t.done?.72+.28*Math.sin(time*.012+t.kind):.8,opacity)}}
@@ -159,12 +136,12 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,opacity=1){
 }
 if(assembly&&assembly.layers.length===3){
  const p=assembly.progress,ls=assembly.layers,shrink=ease(p/.31),innerScale=1-(1-.3844)*shrink,mid=ease((p-.20)/.38),outer=ease((p-.48)/.44),power=ease((p-.83)/.17)*(.78+.22*Math.sin(time*.018));
- draw(coreMesh,I.map(x=>x*.32),Z,.7+power*.3);draw(coilMesh,I.map(x=>x*.32),Z,.7+power*.3);
+ draw(coreMesh,I.map(x=>x*.32),Z,.7+power*.3);draw(coilMesh,I.map(x=>x*.32),Z,.7+power*.3);draw(cageMesh,I.map(x=>x*.3844),Z,.6+power*.4);
  layer(ls[2].slots,ls[2].tiles,ls[2].targets,innerScale,0,power,ls[2].hole);
  if(p>.20)layer(ls[1].slots,ls[1].tiles,ls[1].targets,.62,1-mid,power,ls[1].hole,ease(mid/.65));
  if(p>.48)layer(ls[0].slots,ls[0].tiles,ls[0].targets,1,1-outer,power,ls[0].hole,ease(outer/.65));
 }else{
- draw(coreMesh,I,Z,complete?1:.25);draw(coilMesh,I,Z,complete?1:.25);
+ draw(coreMesh,I,Z,complete?1:.78);draw(coilMesh,I,Z,complete?1:.56);draw(cageMesh,I,Z,.46);
  if(inner)layer(inner.slots,inner.tiles,inner.targets,.62);
  layer(slots,tiles,targets,1,opening,0,-1,1-ease(clamp((opening-.06)/.84)));
 }
