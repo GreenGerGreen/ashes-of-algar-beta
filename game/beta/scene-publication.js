@@ -24,6 +24,56 @@ async function apply(m,loaded){const old=localValues(),oldProject=nav().project(
 // Compare snapshots by content, not by property insertion order.
 function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value;}
 const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+// Three-way merge: retain independent changes, including deletions. Never
+// silently resolve overlapping edits or combine differently ordered arrays.
+function mergeThree(base,local,remote,path=[],conflicts=[]){
+ if(same(local,remote))return local;
+ if(same(base,local))return remote;
+ if(same(base,remote))return local;
+ const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ if(object(local)&&object(remote)&&(object(base)||base===undefined)){
+  const out=Object.create(null);
+  for(const key of new Set([...Object.keys(base||{}),...Object.keys(local),...Object.keys(remote)])){
+   const value=mergeThree(base?.[key],local[key],remote[key],[...path,key],conflicts);
+   if(value!==undefined)out[key]=value;
+  }
+  return out;
+ }
+ const entry={path:[...path],local,remote};conflicts.push(entry);return local;
+}
+function chooseConflicts(value,conflicts){
+ for(const conflict of conflicts){
+  const describe=x=>x===undefined?'Удалено':JSON.stringify(x).slice(0,420);
+  const choice=prompt('Обе редакции изменили один блок:\n'+conflict.path.join(' / ')+'\n\n1 — оставить локальный: '+describe(conflict.local)+'\n\n2 — оставить GitHub: '+describe(conflict.remote)+'\n\nОтмена — ничего не публиковать.','');
+  if(choice===null)return {cancelled:true};
+  if(choice!=='1'&&choice!=='2'){alert('Выберите 1 или 2. Публикация отменена.');return {cancelled:true};}
+  if(choice==='1')continue;
+  const keys=conflict.path;if(!keys.length){value=conflict.remote;continue;}
+  let parent=value;for(const k of keys.slice(0,-1)){if(!parent||!Object.hasOwn(parent,k))throw Error('Не удалось объединить блок');parent=parent[k];}
+  const key=keys.at(-1);if(conflict.remote===undefined)delete parent[key];else Object.defineProperty(parent,key,{value:conflict.remote,enumerable:true,writable:true,configurable:true});
+ }
+ return {value};
+}
+async function findBaseManifest(revision,head,progress){
+ if(!revision)return null;
+ for(let page=1;page<=10;page++){
+  progress('Поиск исходной редакции в истории GitHub…');
+  const commits=await request('/commits?path='+encodeURIComponent(MANIFEST)+'&sha='+encodeURIComponent(head)+'&per_page=30&page='+page);
+  if(!Array.isArray(commits))throw Error('Не удалось прочитать историю публикаций');
+  for(const c of commits){const m=await remoteManifest(c.sha);if(m?.revision===revision)return {manifest:m,ref:c.sha};}
+  if(commits.length<30)break;
+ }
+ return null;
+}
+const imageMap=images=>Object.fromEntries(images.map(x=>[x.key,x]));
+async function imageDescriptors(records){const out=[];for(const x of records){const bytes=new Uint8Array(await x.blob.arrayBuffer()),ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[x.blob.type];if(!ext)throw Error('Неподдерживаемый тип изображения');out.push({key:x.key,name:x.name,width:x.width,height:x.height,path:PREFIX+'art/'+await digest(bytes)+'.'+ext});}return out;}
+async function recordsForMerged(images,localDescriptors,localRecords,head,progress){
+ const local=new Map(localDescriptors.map((x,i)=>[x.path,localRecords[i]])),records=[];let total=0;
+ for(const x of images){let blob=local.get(x.path)?.blob;if(!blob){progress('Получение объединённого фона '+(records.length+1)+' / '+images.length);const bytes=await getBytes(x.path,head),ext=x.path.split('.').pop();blob=new Blob([bytes],{type:ext==='jpg'?'image/jpeg':'image/'+ext});}
+  total+=blob.size;if(total>MAX)throw Error('Объединённые фоны превышают 150 МиБ');const dimensions=await backgrounds().inspect(blob);records.push({key:x.key,name:x.name,blob,...dimensions});
+ }
+ return records;
+}
 const pair=(...parts)=>JSON.stringify(parts);
 function projectInventory(p={}){
  const dialogues=new Map(),interactions=new Map(),scenes=new Map(),links=new Map(),sheets=new Map(),characters=new Map(),other=new Map();
@@ -73,13 +123,37 @@ function reportText(report,uploaded){
  return [fmt('Диалоги',report.dialogues),fmt('Кнопки взаимодействия',report.interactions),fmt('Изображения фонов',report.images),'Файлов изображений передано: '+uploaded,fmt('Сцены / настройки сцен',report.scenes),fmt('Связи сцен',report.links),fmt('Листы навигатора',report.sheets),fmt('Персонажи',report.characters),fmt('Прочие настройки',report.other)].join('\n');
 }
 async function publish(progress){
- const snapshot=nav().project();if(!nav().validProject(snapshot))throw Error('Некорректный локальный проект');
- const records=await backgrounds().listRecords(),size=records.reduce((a,x)=>a+x.blob.size,0);if(size>MAX)throw Error('Суммарный размер фонов превышает 150 МиБ');
+ let snapshot=nav().project();if(!nav().validProject(snapshot))throw Error('Некорректный локальный проект');
+ let records=await backgrounds().listRecords();const originalSnapshot=structuredClone(snapshot),originalRecords=records,originalDigest=await syncDigest(originalSnapshot,originalRecords);const size=records.reduce((a,x)=>a+x.blob.size,0);if(size>MAX)throw Error('Суммарный размер фонов превышает 150 МиБ');
  progress('Сравнение с опубликованным проектом…');
  const head=(await request('/git/ref/heads/'+BRANCH)).object.sha,commit=await request('/git/commits/'+head),remote=await remoteManifest(head);
- if((remote?.revision||'')!==base())throw Error('Конфликт версий: в GitHub другая редакция. Экспортируйте черновик, затем загрузите опубликованный проект.');
  const previous=remote?JSON.parse(new TextDecoder().decode(await getBytes(remote.project,head))):{};
  if(remote&&!nav().validProject(previous))throw Error('Не удалось проверить предыдущую редакцию');
+ let merged=false;
+ if((remote?.revision||'')!==base()){
+  if(!remote)throw Error('Опубликованная редакция отсутствует. Локальный проект сохранён; автоматическое объединение невозможно.');
+  const localImages=await imageDescriptors(records);
+  if(same(previous,snapshot)&&same(imageMap(remote.backgrounds),imageMap(localImages))){
+   localStorage.setItem(BASE,remote.revision);await markSynced(snapshot,records);return {unchanged:true,report:changeReport(previous,snapshot,remote.backgrounds,remote.backgrounds),uploaded:0};
+  }
+  const ancestor=await findBaseManifest(base(),head,progress);
+  if(!ancestor)throw Error('Не найдена общая исходная редакция. Локальный проект не изменён. Сохраните резервную копию; автоматическая замена запрещена.');
+  const original=JSON.parse(new TextDecoder().decode(await getBytes(ancestor.manifest.project,ancestor.ref)));
+  if(!nav().validProject(original))throw Error('Исходная редакция не прошла проверку');
+  const conflicts=[],imageConflicts=[];
+  const combined=mergeThree(original,snapshot,previous,[],conflicts);
+  const combinedImages=mergeThree(imageMap(ancestor.manifest.backgrounds),imageMap(localImages),imageMap(remote.backgrounds),[],imageConflicts);
+  if(!confirm('Редакции разошлись. Объединить локальные изменения с GitHub?\nНезависимые изменения сохранятся. Совпадающих конфликтных блоков: '+(conflicts.length+imageConflicts.length)+'.\nЛокальные данные не будут заменены до успешной публикации.'))return null;
+  const projectChoice=chooseConflicts(combined,conflicts);if(projectChoice.cancelled)return null;
+  const imageChoice=chooseConflicts(combinedImages,imageConflicts);if(imageChoice.cancelled)return null;
+  snapshot=projectChoice.value;if(!nav().validProject(snapshot))throw Error('Объединённый проект не прошёл проверку. Локальные данные не изменены.');
+  records=await recordsForMerged(Object.values(imageChoice.value),localImages,records,head,progress);
+  merged=true;
+ }
+ async function finishLocal(m){
+  if(await syncDigest(nav().project(),await backgrounds().listRecords())!==originalDigest)throw Error('Во время публикации локальный проект изменился. Новые локальные правки сохранены. Повторите синхронизацию.');
+  if(merged){await apply(m,{p:snapshot,records});}else{localStorage.setItem(BASE,m.revision);await markSynced(snapshot,records);}
+ }
  const manifest={format:FMT,revision:crypto.randomUUID(),date:new Date().toISOString(),project:'',backgrounds:[]};
  const projectBytes=textBytes(JSON.stringify(snapshot));if(projectBytes.length>15*1024*1024)throw Error('Настройки проекта превышают 15 МиБ');
  const projectChanged=!remote||!same(previous,snapshot);
@@ -92,7 +166,7 @@ async function publish(progress){
   if(!oldPaths.has(path)&&!pending.has(path))pending.set(path,bytes);
  }
  const report=changeReport(previous,snapshot,oldImages,manifest.backgrounds);
- if(remote&&!projectChanged&&!Object.values(report.images).some(Boolean)){await markSynced(snapshot,records);return {unchanged:true,report,uploaded:0};}
+ if(remote&&!projectChanged&&!Object.values(report.images).some(Boolean)){await finishLocal(remote);return {unchanged:true,report,uploaded:0,merged};}
  // Reuse previously published files, including files no longer referenced by the last manifest.
  for(const path of [...pending.keys()])if(await request('/contents/'+path+'?ref='+encodeURIComponent(head),'GET',undefined,true))pending.delete(path);
  if(!confirm('Опубликовать изменения в BETA?\n\n'+reportText(report,pending.size)+'\n\nMAIN останется без изменений.'))return null;
@@ -102,8 +176,7 @@ async function publish(progress){
  for(const [path,bytes] of pending)await blob(path,bytes);
  await blob(MANIFEST,textBytes(JSON.stringify(manifest,null,2)));
  const t=await request('/git/trees','POST',{base_tree:commit.tree.sha,tree}),c=await request('/git/commits','POST',{message:'BETA studio publication '+manifest.revision,tree:t.sha,parents:[head]});
- await request('/git/refs/heads/'+BRANCH,'PATCH',{sha:c.sha,force:false});localStorage.setItem(BASE,manifest.revision);lastCommit=c.sha;await markSynced(snapshot,records);
- return {sha:c.sha,report,uploaded:pending.size};
+ await request('/git/refs/heads/'+BRANCH,'PATCH',{sha:c.sha,force:false});lastCommit=c.sha;try{await finishLocal(manifest);}catch(err){throw Error('Коммит '+c.sha.slice(0,8)+' создан, но локальное обновление не завершено: '+err.message);}return {sha:c.sha,report,uploaded:pending.size,merged};
 }
 // The browser/OS password manager may autofill the credential. Never persist it in project storage.
 let checkedAccount='',checkedToken='';
@@ -142,8 +215,10 @@ function open(panel){
  const controls=[check,show];const btn=(label,fn)=>{const x=el('button',label);x.type='button';x.onclick=fn;controls.push(x);return x;};
  async function run(fn,needsToken=false){if(running)return;if(needsToken){readToken();if(!token){progress('Выберите токен из «Паролей» или вставьте его');input.focus();return;}}running=true;controls.forEach(b=>b.disabled=true);input.readOnly=true;username.readOnly=true;try{await fn();}catch(e){if(needsToken&&/401|недействителен|истёк/.test(e.message)){checkedToken='';checkedAccount='';}progress('Ошибка: '+e.message);}finally{running=false;controls.forEach(b=>b.disabled=false);input.readOnly=false;username.readOnly=false;renderConnection();}}
  form.addEventListener('submit',ev=>{ev.preventDefault();ev.stopPropagation();run(async()=>{checkedToken='';checkedAccount='';renderConnection();progress('Проверяю подключение…');await checkConnection();progress('Подключение проверено. Можно публиковать.');},true);});
- btn('Опубликовать в BETA',()=>run(async()=>{if(token!==checkedToken){progress('Проверяю подключение…');await checkConnection();renderConnection();}const result=await publish(progress);progress(!result?'Публикация отменена':(result.unchanged?'Изменений нет · ничего не передано':'✓ Коммит создан: '+result.sha.slice(0,8))+'\n\n'+reportText(result.report,result.uploaded));},true));
+ btn('Опубликовать в BETA',()=>run(async()=>{if(token!==checkedToken){progress('Проверяю подключение…');await checkConnection();renderConnection();}const result=await publish(progress);progress(!result?'Публикация отменена':(result.unchanged?'Данные синхронизированы · новых файлов нет':'✓ Коммит создан: '+result.sha.slice(0,8))+(result.merged?'\n✓ Редакции объединены':'')+'\n\n'+reportText(result.report,result.uploaded));},true));
+ btn('Сохранить резервную копию проекта и фонов',()=>run(async()=>{progress('Создание резервной копии…');const project=nav().project(),records=await backgrounds().listRecords(),images=[];for(const x of records){images.push({key:x.key,name:x.name,width:x.width,height:x.height,type:x.blob.type,base64:bytes64(new Uint8Array(await x.blob.arrayBuffer()))});}const blob=new Blob([JSON.stringify({format:'algar-beta-local-backup-v1',revision:base(),project,images})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='algar-beta-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);progress('Резервная копия подготовлена.');}));
  btn('Загрузить проект из GitHub',()=>run(async()=>{const m=await publicManifest();if(!m){progress('Пока нет опубликованного проекта');return;}if(!confirm('Заменить локальный проект и фоны опубликованной редакцией? Сначала сохраните резервную копию.'))return;progress('Загрузка проекта…');const loaded=await loadFiles(m,progress);await apply(m,loaded);progress('Проект загружен: '+m.revision.slice(0,8));}));
+ btn('Восстановить резервную копию',()=>{const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.onchange=()=>run(async()=>{const f=file.files?.[0];if(!f)return;if(f.size>MAX*1.5+20*1024*1024)throw Error('Слишком большая копия');const backup=JSON.parse(await f.text());if(backup.format!=='algar-beta-local-backup-v1'||!nav().validProject(backup.project)||!Array.isArray(backup.images)||backup.images.length>1000||typeof backup.revision!=='string')throw Error('Неверная резервная копия');if(!confirm('Заменить текущий локальный черновик данными из этой копии? GitHub не изменится.'))return;const records=[];let total=0;for(const x of backup.images){if(!['image/jpeg','image/png','image/webp'].includes(x.type)||typeof x.key!=='string'||typeof x.base64!=='string')throw Error('Неверная запись фона');const bytes=Uint8Array.from(atob(x.base64),c=>c.charCodeAt(0));total+=bytes.length;if(total>MAX)throw Error('Слишком большой объём фонов');const blob=new Blob([bytes],{type:x.type}),dimensions=await backgrounds().inspect(blob);records.push({key:x.key,name:String(x.name||'Фон'),blob,...dimensions});}await apply({revision:backup.revision},{p:backup.project,records});localStorage.removeItem(SYNC);progress('Локальный черновик восстановлен. GitHub не изменён.');});file.click();});
  btn('История публикаций',()=>window.open('https://github.com/'+REPO+'/commits/'+BRANCH+'/'+MANIFEST,'_blank','noopener,noreferrer'));
  btn('Отключиться',()=>{forgetConnection();input.value='';input.type='password';show.textContent='Показать токен';renderConnection();progress('Токен удалён из памяти игры. Запись в «Паролях» остаётся.');});
  btn('Закрыть',()=>{input.value='';box.remove();});
