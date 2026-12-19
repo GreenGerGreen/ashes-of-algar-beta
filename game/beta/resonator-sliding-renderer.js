@@ -5,7 +5,7 @@ const canvas=document.createElement('canvas');canvas.className='resonator-render
 const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,preserveDrawingBuffer:false});
 if(!gl)return null;
 const vert='attribute vec3 aP,aN;attribute vec2 aUV;attribute float aMat;uniform mat3 uView,uModel;uniform vec3 uOffset;uniform vec2 uSize,uCenter;uniform float uScale;varying vec3 vP,vN,vLocal;varying vec2 vUV;varying float vMat;void main(){vLocal=aP;vUV=aUV;vMat=aMat;vP=uView*(uModel*aP+uOffset);vN=uView*uModel*aN;float w=3.9-vP.z;gl_Position=vec4(vP.x*uScale*7.8/uSize.x+uCenter.x*w,vP.y*uScale*7.8/uSize.y+uCenter.y*w,-vP.z,w);}';
-const frag='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vP,vN,vLocal;varying vec2 vUV;varying float vMat;uniform float uLit,uTime,uOpacity;float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}void main(){vec3 n=normalize(vN),eye=normalize(vec3(0,0,3.9)-vP);if(dot(n,eye)<0.)n=-n;vec3 key=normalize(vec3(-.55,.8,1.)),rim=normalize(vec3(.8,.3,-.6));float nd=max(0.,dot(n,key)),rr=max(0.,dot(n,rim)),fr=pow(1.-max(0.,dot(n,eye)),3.);float grit=noise(vUV*vec2(145.,82.)),pat=noise(vUV*vec2(19.,14.)),fine=noise(vUV*vec2(380.,210.));float scratch=step(.987,noise(vec2(vUV.x*410.+vUV.y*24.,vUV.y*9.)))*(.3+.7*pat);float groove=step(.975,noise(vec2(vUV.x*105.,vUV.y*180.)));vec3 base=vec3(.19,.21,.23),metal=vec3(.49,.39,.27);float spec=pow(max(0.,dot(reflect(-key,n),eye)),24.);float strip=pow(max(0.,1.-abs(reflect(-eye,n).y-.45)*2.5),5.);float alpha=1.;float age=noise(vLocal.xy*21.+vLocal.z*17.),pore=noise(vLocal.xy*180.+vLocal.z*121.);float oxid=smoothstep(.48,.79,age*.78+pat*.22);float brushed=noise(vec2(vLocal.x*36.+vLocal.y*15.,vLocal.y*380.+vLocal.z*120.));float pits=smoothstep(.72,.96,pore);float hair=pow(max(0.,1.-abs(noise(vec2(vLocal.x*240.+vLocal.y*90.,vLocal.y*15.))-.5)*14.),5.);vec3 c;if(vMat<.5){base=mix(vec3(.105,.12,.145),vec3(.29,.275,.25),pat);base=mix(base,vec3(.055,.105,.115),oxid*.61);base*=.67+.27*grit+.15*fine+.15*brushed-.24*pits;c=base*(.34+1.04*nd+.36*rr)+vec3(.35,.47,.56)*(spec*.63+fr*.28+strip*.18)+metal*(scratch*.65+groove*.16+hair*.09);c+=vec3(.06,.19,.22)*rr*(.4+.6*oxid);}else if(vMat<1.5){base=mix(vec3(.23,.175,.105),vec3(.60,.46,.29),pat);base=mix(base,vec3(.10,.19,.16),oxid*.43);c=base*(.36+1.05*nd+.40*rr)*(.76+.30*grit)+vec3(.83,.74,.57)*(spec*.79+strip*.28+fr*.33+scratch*.30+hair*.12);}else if(vMat<2.5){c=mix(vec3(.012,.019,.023),vec3(.055,.068,.066),age)*(.48+nd)+vec3(.065,.13,.14)*fr;}else if(vMat<3.5){float h=clamp(vUV.y,0.,1.);vec3 gem=mix(vec3(.04,.77,.39),vec3(.08,.40,.88),h);float facet=.55+.65*nd+.32*rr;float inner=noise(vUV*vec2(13.,20.));float crack=pow(max(0.,1.-abs(noise(vUV*vec2(9.,13.))-.5)*8.),10.);c=gem*facet*(.43+.58*uLit)+vec3(.45,.91,.92)*(spec*.85+fr*.42+crack*.21+inner*.10)*(.65+.35*uLit);}else if(vMat<4.5){c=mix(vec3(.025,.16,.17),vec3(.39,1.,.79),uLit)*(.8+.2*sin(uTime*2.+vUV.x*9.));}else if(vMat<5.5){c=mix(vec3(.20,.15,.085),vec3(.64,.51,.30),.53+.47*nd)*(.72+.28*brushed)+vec3(.30,.26,.18)*spec;}else if(vMat<6.5){c=mix(vec3(.035,.12,.15),vec3(.18,.84,.70),uLit)*(.75+.25*sin(uTime*3.+vUV.x*12.));}else if(vMat<7.5){vec3 rust=mix(vec3(.045,.054,.06),vec3(.25,.095,.044),smoothstep(.38,.75,age*.7+grit*.3));c=rust*(.48+.85*nd)*(.63+.45*pore)+vec3(.18,.22,.24)*spec*.22;}else if(vMat<8.5){c=mix(vec3(.10,.19,.24),vec3(.015,.64,1.),uLit)*(.65+.35*nd)+vec3(.45,.75,.9)*spec;}else if(vMat<9.5){c=mix(vec3(.18,.22,.11),vec3(.55,1.,.035),uLit)*(.65+.35*nd)+vec3(.75,.9,.4)*spec;}else if(vMat<10.5){c=mix(vec3(.28,.035,.045),vec3(1.,.12,.085),uLit)*(.65+.35*nd)+vec3(1.,.65,.55)*spec;}else if(vMat<11.5){float wave=.70+.30*sin(uTime*8.+vLocal.x*15.+vLocal.y*18.);c=mix(vec3(.035,.15,.24),vec3(.24,1.,.76),.5+.5*sin(uTime*3.+vLocal.y*7.))*uLit*wave*1.42;}else{vec3 gem=vMat<12.5?vec3(.06,.68,1.):vMat<13.5?vec3(.59,1.,.08):vec3(1.,.12,.10);float clarity=pow(max(0.,dot(n,eye)),.65);float reflectance=pow(1.-max(0.,dot(n,eye)),3.);float inner=noise(vLocal.xy*93.+vec2(vLocal.z*31.));float caustic=pow(max(0.,1.-abs(noise(vLocal.xy*48.)-.5)*8.),5.);float gloss=pow(max(0.,dot(reflect(-key,n),eye)),80.);c=gem*(.16+.52*uLit+.22*inner+.22*caustic)+vec3(.88,.96,1.)*(gloss*.95+reflectance*.54+strip*.24)+gem*spec*.36;alpha=clamp(.24+.52*reflectance+.17*spec+.12*caustic,.24,.93);}c+=vec3(.03,.13,.12)*uLit*max(0.,1.-length(vP)*.6);gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.88)),alpha*uOpacity);}';
+const frag='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vP,vN,vLocal;varying vec2 vUV;varying float vMat;uniform float uLit,uTime,uOpacity;float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}void main(){vec3 n=normalize(vN),eye=normalize(vec3(0,0,3.9)-vP);if(dot(n,eye)<0.)n=-n;vec3 key=normalize(vec3(-.48,.78,1.)),rim=normalize(vec3(.8,.3,-.6));float nd=max(0.,dot(n,key)),rr=max(0.,dot(n,rim)),fr=pow(1.-max(0.,dot(n,eye)),3.);float grit=noise(vLocal.xy*138.+vLocal.z*97.),pat=noise(vLocal.xy*16.+vLocal.z*23.),fine=noise(vLocal.xy*260.+vLocal.z*161.);float alpha=1.;float age=noise(vLocal.xy*27.+vLocal.z*19.),pore=noise(vLocal.xy*155.+vLocal.z*91.);float oxid=smoothstep(.55,.82,age*.72+pat*.28);float brushed=noise(vec2(vLocal.x*36.+vLocal.y*15.,vLocal.y*230.+vLocal.z*120.));float pits=smoothstep(.78,.97,pore);float spec=pow(max(0.,dot(reflect(-key,n),eye)),24.);float strip=pow(max(0.,1.-abs(reflect(-eye,n).y-.45)*2.5),5.);vec3 c;vec3 darkMetal=vec3(.135,.145,.143),warmMetal=vec3(.30,.255,.19),edgeMetal=vec3(.42,.36,.25);float light=.43+.79*nd+.14*rr;float grain=.91+.08*grit+.035*fine+.035*brushed-.08*pits;if(vMat<.5){vec3 base=mix(darkMetal,vec3(.185,.19,.177),pat*.64);base=mix(base,vec3(.103,.14,.133),oxid*.30);c=base*light*grain+vec3(.23,.24,.21)*(spec*.13+fr*.055);}else if(vMat<1.5){vec3 base=mix(warmMetal,edgeMetal,.24+.31*pat);c=base*light*grain+vec3(.52,.46,.34)*(spec*.27+fr*.10);}else if(vMat<2.5){c=mix(vec3(.033,.039,.037),vec3(.073,.075,.065),pat)*(.55+.55*nd)+vec3(.08,.095,.086)*fr*.10;}else if(vMat<3.5){float h=clamp(vUV.y,0.,1.);vec3 gem=mix(vec3(.04,.77,.39),vec3(.08,.40,.88),h);float facet=.55+.65*nd+.32*rr;float inner=noise(vUV*vec2(13.,20.));float crack=pow(max(0.,1.-abs(noise(vUV*vec2(9.,13.))-.5)*8.),10.);c=gem*facet*(.43+.58*uLit)+vec3(.45,.91,.92)*(spec*.85+fr*.42+crack*.21+inner*.10)*(.65+.35*uLit);}else if(vMat<4.5){c=mix(vec3(.025,.16,.17),vec3(.39,1.,.79),uLit)*(.8+.2*sin(uTime*2.+vUV.x*9.));}else if(vMat<5.5){c=mix(vec3(.17,.15,.115),vec3(.32,.28,.21),.35+.65*nd)*(.92+.08*brushed)+vec3(.30,.26,.18)*spec*.18;}else if(vMat<6.5){c=mix(vec3(.035,.12,.15),vec3(.18,.84,.70),uLit)*(.75+.25*sin(uTime*3.+vUV.x*12.));}else if(vMat<7.5){vec3 rust=mix(darkMetal,vec3(.23,.105,.061),smoothstep(.35,.76,age*.76+grit*.24)*.73);c=rust*light*(.84+.16*pore)+vec3(.18,.18,.15)*spec*.08;}else if(vMat<8.5){c=mix(vec3(.10,.19,.24),vec3(.015,.64,1.),uLit)*(.65+.35*nd)+vec3(.45,.75,.9)*spec;}else if(vMat<9.5){c=mix(vec3(.18,.22,.11),vec3(.55,1.,.035),uLit)*(.65+.35*nd)+vec3(.75,.9,.4)*spec;}else if(vMat<10.5){c=mix(vec3(.28,.035,.045),vec3(1.,.12,.085),uLit)*(.65+.35*nd)+vec3(1.,.65,.55)*spec;}else if(vMat<11.5){float wave=.70+.30*sin(uTime*8.+vLocal.x*15.+vLocal.y*18.);c=mix(vec3(.035,.15,.24),vec3(.24,1.,.76),.5+.5*sin(uTime*3.+vLocal.y*7.))*uLit*wave*1.42;}else{vec3 gem=vMat<12.5?vec3(.06,.68,1.):vMat<13.5?vec3(.59,1.,.08):vec3(1.,.12,.10);float clarity=pow(max(0.,dot(n,eye)),.65);float reflectance=pow(1.-max(0.,dot(n,eye)),3.);float inner=noise(vLocal.xy*93.+vec2(vLocal.z*31.));float caustic=pow(max(0.,1.-abs(noise(vLocal.xy*48.)-.5)*8.),5.);float gloss=pow(max(0.,dot(reflect(-key,n),eye)),80.);c=gem*(.14+.43*uLit+.16*inner+.19*caustic)+vec3(.88,.96,1.)*(gloss*.8+reflectance*.42+strip*.10)+gem*spec*.19;alpha=clamp(.24+.52*reflectance+.17*spec+.12*caustic,.24,.93);}c+=vec3(.025,.075,.065)*uLit*max(0.,1.-length(vP)*.6);gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.88)),alpha*uOpacity);}';
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 let program;try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vert));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));}catch(e){console.warn('Resonator renderer:',e);return null}
 host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.style.zIndex='1';
@@ -26,19 +26,68 @@ const inset=(c,f)=>unit(add(mul(c,1-f),mul(pole,f)));
 function edgePoints(corners,shrink,rad){return corners.map(c=>mul(inset(c,shrink),rad))}
 function outline(b,corners,shrink,rad,mat,thickness=.009){let pts=edgePoints(corners,shrink,rad);for(let k=0;k<pts.length;k++){let a=pts[k],c=pts[(k+1)%pts.length];b.curve(f=>mul(unit(add(mul(a,1-f),mul(c,f))),rad),12,thickness,mat)}}
 function sectorSurface(b,corners,rad,shrink,mat,cut=0){let c=corners.map(v=>inset(v,shrink));for(let k=0;k<c.length;k++){let a=c[k],d=c[(k+1)%c.length];for(let i=0;i<9;i++){let p=i/9,q=(i+1)/9,x=unit(add(mul(a,1-p),mul(d,p))),y=unit(add(mul(a,1-q),mul(d,q)));for(let j=0;j<7;j++){let f=j/7,g=(j+1)/7;const Q=(h,d)=>{let angle=Math.acos(h[2]),a=Math.atan2(h[1],h[0]);return P(a,cut+(angle-cut)*d,rad)};let pts=[Q(x,f),Q(y,f),Q(y,g),Q(x,g)];b.quad(...pts,mat,[[p,f],[q,f],[q,g],[p,g]],pts.map(unit))}}}}
-function makePlate(c,kind=0,fixed=false){let b=builder(),cut=kind?.112:0;sectorSurface(b,c,1.08,.055,fixed?7:0,cut);outline(b,c,.038,1.038,2,.014);outline(b,c,.055,1.08,1,.010);outline(b,c,.083,1.083,1,.0038);outline(b,c,.13,1.085,5,.004);outline(b,c,.20,1.086,5,.003);let edge=edgePoints(c,.055,1.08);for(let k=0;k<edge.length;k++){let a=edge[k],d=edge[(k+1)%edge.length];for(let j=0;j<12;j++){let p=unit(add(mul(a,1-j/12),mul(d,j/12))),q=unit(add(mul(a,1-(j+1)/12),mul(d,(j+1)/12)));b.quad(mul(p,1.078),mul(q,1.078),mul(q,1.025),mul(p,1.025),j%4===0?1:2)}}
-for(let corner of c){let a=Math.atan2(corner[1],corner[0]),r=Math.acos(corner[2]);let baseR=r*.55;
- // Fine engraved astrolabe arcs, angular sigils and recessed rivets.
- const F=(x,y)=>P(a+x,baseR+y,1.086);
- b.curve(f=>F(.17*Math.cos(f*T),.052*Math.sin(f*T)),18,.0026,5);
- b.curve(f=>F(.125*Math.cos(f*T),.036*Math.sin(f*T)),14,.0019,5);
- b.tube([F(-.23,0),F(.23,0)],.0024,5);b.tube([F(0,-.077),F(0,.077)],.0024,5);
- for(let k=0;k<4;k++){let x=(k-1.5)*.064;b.tube([F(x,-.085),F(x+.022,-.108),F(x+.038,-.078)],.0025,5)}
- b.curve(f=>P(a+.031*Math.cos(f*T),r*.81+.014*Math.sin(f*T),1.091),10,.0046,1);
- b.tube([P(a,r*.79,1.095),P(a,r*.83,1.095)],.0027,2);
- for(let sign of [-1,1])b.curve(f=>P(a+sign*.095*Math.sin(f*Math.PI),.18+(r*.68-.18)*f,1.088),10,.0035,5);if(fixed){let d=r*.60,center=P(a,d,1.086);b.curve(f=>P(a+.045*Math.cos(f*T),d+.023*Math.sin(f*T),1.096),12,.008,1);b.tube([P(a-.028,d,1.10),P(a+.028,d,1.10)],.005,7);b.curve(f=>P(a,d+.12*f,1.105),5,.013,1)}}
-return b.finish()}
-function makeSocket(c){let b=builder();sectorSurface(b,c,.85,.025,2);outline(b,c,.025,1.015,1,.012);outline(b,c,.12,.94,5,.009);outline(b,c,.19,.925,1,.005);outline(b,c,.025,1.006,2,.018);outline(b,c,.04,1.025,1,.005);outline(b,c,.07,.98,2,.014);for(let corner of c){let a=Math.atan2(corner[1],corner[0]),r=Math.acos(corner[2]);b.curve(f=>P(a,.08+(r*.78-.08)*f,.94),9,.008,6)}return b.finish()}
+// A continuous cast shell: every step is actual mesh geometry, not painted lines.
+// Cross-section from perimeter to center: guide shoe, shoulder, bevel,
+// machined border, recessed channel, raised inner face.
+function polygonProfile(b,c,profile){
+ const seg=14;
+ for(let k=0;k<c.length;k++){
+  const a=c[k],d=c[(k+1)%c.length];
+  const sample=(p,t)=>mul(unit(add(mul(inset(a,p[0]),1-t),mul(inset(d,p[0]),t))),p[1]);
+  for(let j=0;j<profile.length-1;j++){
+   let p=profile[j],q=profile[j+1];
+   for(let i=0;i<seg;i++){let f=i/seg,g=(i+1)/seg;let v0=sample(p,f),v1=sample(p,g),v2=sample(q,g),v3=sample(q,f);
+    b.quad(v0,v1,v2,v3,p[2],[[f,j],[g,j],[g,j+1],[f,j+1]]);
+   }
+  }
+ }
+}
+function boss(b,a,r,size=.019,base=1.078){
+ const c=P(a,r,1),x=unit(cross(c,Math.abs(c[2])>.94?v(0,1,0):pole)),y=unit(cross(c,x));
+ const point=(k,rad,z)=>add(mul(c,z),add(mul(x,Math.cos(k)*rad),mul(y,Math.sin(k)*rad)));
+ for(let j=0;j<12;j++){let p=j*T/12,q=(j+1)*T/12;
+ b.quad(point(p,size,base),point(q,size,base),point(q,size*.83,base+.008),point(p,size*.83,base+.008),1);
+ b.quad(point(p,size*.83,base+.008),point(q,size*.83,base+.008),point(q,size*.62,base+.012),point(p,size*.62,base+.012),0);
+ b.tri(point(p,size*.62,base+.012),point(q,size*.62,base+.012),mul(c,base+.013),1);
+ }
+ b.tube([add(mul(c,base+.014),mul(x,-size*.46)),add(mul(c,base+.014),mul(x,size*.46))],.0024,2);
+}
+function makePlate(c,kind=0,fixed=false){
+ let b=builder(),metal=fixed?7:0;
+ polygonProfile(b,c,[[.048,1.025,2],[.048,1.050,metal],[.066,1.069,1],[.105,1.082,1],[.145,1.082,0],[.174,1.060,2],[.213,1.060,1],[.242,1.080,metal],[.28,1.080,metal]]);
+ sectorSurface(b,c,1.080,.28,metal,.112);
+ // The circular central relief is cut into the same curved plate.
+ if(!kind){
+ for(let j=0;j<32;j++){let a=j*T/32,d=(j+1)*T/32;
+ const pr=[[.112,1.080,1],[.099,1.066,2],[.084,1.066,1],[.068,1.077,metal],[0,1.077,metal]];
+ for(let k=0;k<pr.length-1;k++){let p=pr[k],q=pr[k+1];b.quad(P(a,p[0],p[1]),P(d,p[0],p[1]),P(d,q[0],q[1]),P(a,q[0],q[1]),p[2])}}
+ }
+ for(let k=0;k<c.length;k++){
+ let corner=c[k],a=Math.atan2(corner[1],corner[0]),r=Math.acos(corner[2]),r0=r*.48;
+ // Inlaid fine marks, restrained in contrast; the main shape is the stepped metal.
+ const F=(x,y)=>P(a+x,r0+y,1.0815);
+ b.curve(f=>F(.125*Math.cos(f*T),.037*Math.sin(f*T)),16,.0016,5);
+ b.tube([F(-.16,0),F(.16,0)],.0016,5);
+ b.tube([F(0,-.045),F(0,.045)],.0016,5);
+ for(let j=0;j<3;j++){let x=(j-1)*.056;b.tube([F(x,-.062),F(x+.018,-.083),F(x+.032,-.061)],.0016,5)}
+ boss(b,a,r*.75,.018,1.078);
+ // Short ribs terminate before the edge; fixed plates have an extra clamp.
+ if(fixed){
+ const x=a,r1=r*.60,span=.075;
+ b.quad(P(x-span,r1-.037,1.081),P(x+span,r1-.037,1.081),P(x+span,r1+.06,1.081),P(x-span,r1+.06,1.081),1);
+ b.tube([P(x-span,r1-.037,1.086),P(x+span,r1-.037,1.086),P(x+span,r1+.06,1.086),P(x-span,r1+.06,1.086),P(x-span,r1-.037,1.086)],.005,1);
+ boss(b,x,r1+.025,.016,1.086);
+ }
+ }
+ return b.finish()
+}
+function makeSocket(c){
+ let b=builder();sectorSurface(b,c,.85,.025,2);
+ polygonProfile(b,c,[[.018,.855,2],[.018,.967,0],[.038,1.005,1],[.076,1.015,1],[.109,.978,2],[.155,.978,0],[.196,.914,2],[.24,.914,2]]);
+ outline(b,c,.124,.982,6,.004);
+ for(let corner of c){let a=Math.atan2(corner[1],corner[0]),r=Math.acos(corner[2]);b.curve(f=>P(a,.075+(r*.68-.075)*f,.925),12,.006,6);boss(b,a,r*.58,.014,.919)}
+ return b.finish()
+}
 function medallion(kind){
  const metal=builder(),inside=builder(),glass=builder(),mat=kind===3?10:kind===2?9:8,gm=mat+4,n=kind===3?6:kind===2?4:8,angle0=kind===2?Math.PI/4:Math.PI/8;
  const p=(a,r,z)=>v(Math.cos(a)*r,Math.sin(a)*r,z);
