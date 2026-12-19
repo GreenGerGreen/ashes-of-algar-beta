@@ -8,7 +8,7 @@
  const load=(src)=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('Не удалось загрузить '+src));document.body.append(s)});
  let loaded=false;
  try {
-  const [core,bridge,committee,history,admin]=await Promise.all(['game.js?v=56','story-bridge.js?v=472','committee-beta.js?v=479','dialogue-history.js?v=479','admin-sequence.js?v=479'].map(async name=>{const r=await fetch(name,{cache:'no-cache'});if(!r.ok)throw Error(name+' '+r.status);return r.text()}));
+  const [core,bridge,committee,history,admin]=await Promise.all(['game.js?v=56','story-bridge.js?v=472','committee-beta.js?v=480','dialogue-history.js?v=480','admin-sequence.js?v=479'].map(async name=>{const r=await fetch(name,{cache:'no-cache'});if(!r.ok)throw Error(name+' '+r.status);return r.text()}));
   const mark='window.startAlgarPrologue=start;';
   if(core.split(mark).length!==2)throw Error('Контрольная точка контроллера изменилась.');
   // The only source used is the same-origin, installed game script. No user text or external code is evaluated.

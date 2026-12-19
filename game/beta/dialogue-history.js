@@ -116,7 +116,7 @@
   const finish=(target,last)=>{
    if(t!==token||!prologueActive)return;
    let kind='';try{kind=JSON.parse(target||'[]')[0];}catch{}
-   if(kind&&kind!=='finish'){window.algarBetaRunChoice?.(target,scope);return;}
+   if(kind&&kind!=='finish'){window.algarFlowNativeComplete?.(id,'all');window.algarBetaRunChoice?.(target,scope);return;}
    if(id==='katrin'){katrinPage=katrinDialogue.length-1;if(!record.flowDelegated)betaDirectorAccess=true;betaProp.hidden=true;showAdmin();window.algarBetaDialogueCompleted?.('native:katrin');return;}
    if(id==='beta-office'){betaKeltPage=ALGAR_KELT_DIALOGUES.length-1;const old=betaKeltFinished;betaOfficeEnd();if(record.flowDelegated)betaKeltFinished=old;window.algarBetaDialogueCompleted?.('native:beta-office');return;}
    if(id==='interrogation-story'){
@@ -207,8 +207,8 @@
  // custom continuation. Do not fire on inspection preview or intermediate lines.
  const chainPriorGo=go;
  go=function(...args){
-  const before=!editorDialogue&&prologueActive&&!busy&&!dialog.hidden&&journalModal.hidden?nativeId():'';
-  const result=chainPriorGo.apply(this,args);
+  const before=!editorDialogue&&prologueActive&&!busy&&!dialog.hidden&&journalModal.hidden?nativeId():'',slotBefore=before?nativeSlot(before):'';
+  const result=chainPriorGo.apply(this,args);if(before&&!['guard-first','guard-repeat','katrin','beta-office','interrogation-story','inspection:alan','inspection:crest'].includes(before)&&prologueActive&&!busy&&(dialog.hidden||nativeId()!==before||nativeSlot(before)!==slotBefore))window.algarFlowNativeComplete?.(before,slotBefore);
   // These responses can lead straight into a new scene or another line.
   if(before&&prologueActive&&!busy&&(/^(committee-locked:|committee-unrendered:|beta-knock$|beta-after-office$|light$)/.test(before))&&(dialog.hidden||nativeId()!==before))window.algarBetaPassageCompleted?.(before);
   if(before==='interrogation-story'&&idx===script.length-1&&mode==='story'&&prologueActive&&!busy)window.algarBetaPassageCompleted?.(before);
