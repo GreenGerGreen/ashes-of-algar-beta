@@ -5,7 +5,7 @@ const canvas=document.createElement('canvas');canvas.className='resonator-render
 const gl=canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:false});
 if(!gl)return null;
 const vert='attribute vec3 aP,aN;attribute vec2 aUV;attribute float aMat;uniform mat3 uView,uModel;uniform vec3 uOffset;uniform vec2 uSize,uCenter;uniform float uScale,uWearSeed;varying vec3 vP,vN,vLocal,vT;varying vec2 vUV;varying float vMat;void main(){vec3 pos=aP,normal=aN;if(aMat>14.5&&aMat<16.5){vec2 center=vec2(.215*cos(uWearSeed*6.283),.215*sin(uWearSeed*6.283));vec2 d=aP.xy-center;float q=dot(d,d)/.009;float dent=max(0.,1.-q);float depth=.008*dent*dent;pos-=normalize(aP)*depth;normal=normalize(normal-vec3(d*3.55*dent,0.));}vLocal=aP;vUV=aUV;vMat=aMat;vP=uView*(uModel*pos+uOffset);vN=uView*uModel*normal;vT=uView*uModel*vec3(1.,0.,0.);float w=3.9-vP.z;gl_Position=vec4(vP.x*uScale*7.8/uSize.x+uCenter.x*w,vP.y*uScale*7.8/uSize.y+uCenter.y*w,-vP.z,w);}';
-const frag="#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vP,vN,vLocal,vT;varying vec2 vUV;varying float vMat;\nuniform float uLit,uTime,uOpacity,uWearSeed;\nuniform sampler2D uWearMap;\nvec3 environment(vec3 r,float rough){\n // A warm elongated softbox, a bright gold edge light and a restrained teal\n // reflection. Metal appearance comes from local geometry and view direction.\n float a=max(0.,dot(r,vec3(-.57,.64,.51))),b=max(0.,dot(r,vec3(.82,.18,.54)));\n float stripe=pow(max(0.,1.-abs(r.y-.40)*1.75),mix(12.,3.,rough))*smoothstep(-.4,.85,-r.x);\n float a2=a*a,b2=b*b;\n float warm=mix(a2*a2*a2*a2,a2*a2,rough);\n float edge=b2*b2*b2;\n return vec3(.035,.045,.052)+vec3(1.0,.76,.49)*(warm*1.42+stripe*.46)\n +vec3(.28,.65,.79)*edge*.85+vec3(.13,.092,.057)*(.5+.5*r.y);\n}\nvoid main(){\n vec3 n=normalize(vN),eye=normalize(vec3(0.,0.,3.9)-vP);\n if(dot(n,eye)<0.)n=-n;\n vec3 key=normalize(vec3(-.55,.78,.85)),fill=normalize(vec3(.75,-.18,.52));\n float nd=max(0.,dot(n,key)),nf=max(0.,dot(n,fill)),nv=max(0.,dot(n,eye));\n float fres=pow(1.-nv,4.),alpha=1.;vec3 r=reflect(-eye,n),c;\n vec2 p=vLocal.xy;\n float satin=1.;\n vec4 surface=vec4(.5,.5,.5,1.);\n if(vMat<1.5||abs(vMat-5.)<.25||abs(vMat-7.)<.25||vMat>=15.){\n   surface=texture2D(uWearMap,p*1.35+vec2(uWearSeed,uWearSeed*.618));\n   vec3 tangent=normalize(vT-n*dot(n,vT)+vec3(.0001,.0001,.0001));\n   vec3 bitangent=cross(n,tangent);\n   n=normalize(n+tangent*(surface.g-.5)*.045+bitangent*(surface.b-.5)*.045);\n   r=reflect(-eye,n);nd=max(0.,dot(n,key));nf=max(0.,dot(n,fill));\n   satin=.86+.27*surface.r;\n }\n if(vMat<2.5||abs(vMat-5.)<.25||abs(vMat-7.)<.25||vMat>=15.){\n  bool copper=vMat<.5||abs(vMat-15.)<.25;\n  bool lockedMetal=abs(vMat-7.)<.25||abs(vMat-16.)<.25;\n  bool dark=abs(vMat-2.)<.25;\n  bool trim=abs(vMat-5.)<.25;\n  vec3 metal=copper?vec3(.67,.36,.19):lockedMetal?vec3(.48,.27,.15):dark?vec3(.041,.052,.059):trim?vec3(.65,.44,.22):vec3(.98,.75,.39);\n  float rough=clamp((copper?.30:lockedMetal?.48:dark?.84:trim?.36:.17)+(1.-surface.a)*.22,.15,.95);\n  vec3 refl=environment(r,rough);\n  vec3 diffuse=metal*(.055+.16*nd+.035*nf);\n  vec3 F=metal+(vec3(1.)-metal)*fres*.54;\n  c=(diffuse+F*refl*1.18)*satin;\n  if(dark)c*=.58;\n  // The gold bevel responds to the actual normal and reflects the same lights.\n  if(!copper&&!lockedMetal&&!dark&&!trim)c+=vec3(.68,.46,.19)*pow(max(0.,dot(reflect(-key,n),eye)),28.);\n }else if(vMat<3.5){\n  vec3 gem=mix(vec3(.025,.92,.44),vec3(.045,.65,1.),clamp(vUV.y,0.,1.));\n  float inner=.5+.3*sin(vUV.x*18.+vUV.y*23.);float facet=.42+.68*nd;\n  c=gem*(.28+.82*uLit)*facet+vec3(.54,.91,1.)*(fres*.30+pow(max(0.,dot(reflect(-key,n),eye)),48.)*.75)+gem*inner*.18;\n }else if(vMat<4.5||abs(vMat-6.)<.25||abs(vMat-11.)<.25){\n  float wave=.81+.19*sin(uTime*3.4+vLocal.y*11.+vLocal.x*8.);\n  float power=clamp(uLit,0.,1.);\n  c=mix(vec3(.012,.065,.078),vMat>10.5?vec3(.16,1.,.26):vec3(.11,.95,.79),power)*wave;\n  if(vMat<4.5)c*=1.22;\n }else if(vMat<11.5){\n  vec3 gem=vMat<8.5?vec3(.018,.58,1.):vMat<9.5?vec3(.24,.96,.12):vec3(1.,.075,.09);\n  c=gem*(.16+.86*uLit)*(.63+.37*nd)+vec3(.85,.96,1.)*pow(max(0.,dot(reflect(-key,n),eye)),38.)*.36;\n }else{\n  vec3 gem=vMat<12.5?vec3(.045,.65,1.):vMat<13.5?vec3(.31,1.,.13):vec3(1.,.09,.12);\n  float inner=.5+.18*sin(p.x*31.+p.y*43.);\n  float gloss=pow(max(0.,dot(reflect(-key,n),eye)),75.);\n  c=gem*(.14+.42*uLit+.15*inner)+environment(r,.21)*(.27+.5*fres)+vec3(.88,.96,1.)*gloss*.85;\n  alpha=clamp(.24+.54*fres+.22*gloss,.24,.93);\n }\n // Soft filmic rolloff: no clipped painted-looking highlights.\n c=c/(vec3(1.)+c*.26);\n gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.74)),alpha*uOpacity);\n}";
+const frag="#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vP,vN,vLocal,vT;varying vec2 vUV;varying float vMat;\nuniform float uLit,uTime,uOpacity,uWearSeed;\nuniform sampler2D uWearMap;\nvec3 environment(vec3 r,float rough){\n // A warm elongated softbox, a bright gold edge light and a restrained teal\n // reflection. Metal appearance comes from local geometry and view direction.\n float a=max(0.,dot(r,vec3(-.57,.64,.51))),b=max(0.,dot(r,vec3(.82,.18,.54)));\n float stripe=pow(max(0.,1.-abs(r.y-.40)*1.75),mix(12.,3.,rough))*smoothstep(-.4,.85,-r.x);\n float a2=a*a,b2=b*b;\n float warm=mix(a2*a2*a2*a2,a2*a2,rough);\n float edge=b2*b2*b2;\n return vec3(.035,.045,.052)+vec3(1.0,.76,.49)*(warm*1.42+stripe*.46)\n +vec3(.28,.65,.79)*edge*.85+vec3(.13,.092,.057)*(.5+.5*r.y);\n}\nvoid main(){\n vec3 n=normalize(vN),eye=normalize(vec3(0.,0.,3.9)-vP);\n if(dot(n,eye)<0.)n=-n;\n vec3 key=normalize(vec3(-.55,.78,.85)),fill=normalize(vec3(.75,-.18,.52));\n float nd=max(0.,dot(n,key)),nf=max(0.,dot(n,fill)),nv=max(0.,dot(n,eye));\n float fres=pow(1.-nv,4.),alpha=1.;vec3 r=reflect(-eye,n),c;\n vec2 p=vLocal.xy;\n float satin=1.;\n vec4 surface=vec4(.5,.5,.5,1.);\n if(vMat<1.5||abs(vMat-5.)<.25||abs(vMat-7.)<.25||(vMat>=15.&&vMat<17.)){\n   surface=texture2D(uWearMap,p*1.35+vec2(uWearSeed,uWearSeed*.618));\n   vec3 tangent=normalize(vT-n*dot(n,vT)+vec3(.0001,.0001,.0001));\n   vec3 bitangent=cross(n,tangent);\n   n=normalize(n+tangent*(surface.g-.5)*.045+bitangent*(surface.b-.5)*.045);\n   r=reflect(-eye,n);nd=max(0.,dot(n,key));nf=max(0.,dot(n,fill));\n   satin=.86+.27*surface.r;\n }\n if(vMat>17.5){\n float deep=smoothstep(.72,1.04,length(vLocal));float rim=pow(1.-nv,2.);c=mix(vec3(.006,.011,.014),vec3(.048,.075,.079),deep)*(.32+.68*nd)+vec3(.015,.05,.052)*rim; c+=vec3(.025,.31,.095)*uLit*(.45+.55*rim);\n }else if(vMat<2.5||abs(vMat-5.)<.25||abs(vMat-7.)<.25||vMat>=15.){\n  bool copper=vMat<.5||abs(vMat-15.)<.25;\n  bool lockedMetal=abs(vMat-7.)<.25||abs(vMat-16.)<.25;\n  bool dark=abs(vMat-2.)<.25;\n  bool trim=abs(vMat-5.)<.25;\n  vec3 metal=copper?vec3(.67,.36,.19):lockedMetal?vec3(.48,.27,.15):dark?vec3(.041,.052,.059):trim?vec3(.65,.44,.22):vec3(.98,.75,.39);\n  float rough=clamp((copper?.30:lockedMetal?.48:dark?.84:trim?.36:.17)+(1.-surface.a)*.22,.15,.95);\n  vec3 refl=environment(r,rough);\n  vec3 diffuse=metal*(.055+.16*nd+.035*nf);\n  vec3 F=metal+(vec3(1.)-metal)*fres*.54;\n  c=(diffuse+F*refl*1.18)*satin;\n  if(dark)c*=.58;\n  // The gold bevel responds to the actual normal and reflects the same lights.\n  if(!copper&&!lockedMetal&&!dark&&!trim)c+=vec3(.68,.46,.19)*pow(max(0.,dot(reflect(-key,n),eye)),28.);\n }else if(vMat<3.5){\n  vec3 gem=mix(vec3(.025,.92,.44),vec3(.045,.65,1.),clamp(vUV.y,0.,1.));\n  float inner=.5+.3*sin(vUV.x*18.+vUV.y*23.);float facet=.42+.68*nd;\n  c=gem*(.28+.82*uLit)*facet+vec3(.54,.91,1.)*(fres*.30+pow(max(0.,dot(reflect(-key,n),eye)),48.)*.75)+gem*inner*.18;\n }else if(vMat<4.5||abs(vMat-6.)<.25||abs(vMat-11.)<.25){\n  float wave=.81+.19*sin(uTime*3.4+vLocal.y*11.+vLocal.x*8.);\n  float power=clamp(uLit,0.,1.);\n  c=mix(vec3(.012,.065,.078),vMat>10.5?vec3(.16,1.,.26):vec3(.11,.95,.79),power)*wave;\n  if(vMat<4.5)c*=1.22;\n }else if(vMat<11.5){\n  vec3 gem=vMat<8.5?vec3(.018,.58,1.):vMat<9.5?vec3(.24,.96,.12):vec3(1.,.075,.09);\n  c=gem*(.16+.86*uLit)*(.63+.37*nd)+vec3(.85,.96,1.)*pow(max(0.,dot(reflect(-key,n),eye)),38.)*.36;\n }else{\n  vec3 gem=vMat<12.5?vec3(.045,.65,1.):vMat<13.5?vec3(.31,1.,.13):vec3(1.,.09,.12);\n  float inner=.5+.18*sin(p.x*31.+p.y*43.);\n  float gloss=pow(max(0.,dot(reflect(-key,n),eye)),75.);\n  c=gem*(.14+.42*uLit+.15*inner)+environment(r,.21)*(.27+.5*fres)+vec3(.88,.96,1.)*gloss*.85;\n  alpha=clamp(.24+.54*fres+.22*gloss,.24,.93);\n }\n // Soft filmic rolloff: no clipped painted-looking highlights.\n c=c/(vec3(1.)+c*.26);\n gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.74)),alpha*uOpacity);\n}";
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 let program;try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vert));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));}catch(e){console.warn('Resonator renderer:',e);return null}
 host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.style.zIndex='1';
@@ -39,15 +39,14 @@ const tm=(lo+hi)/2,F=(a,t)=>P(a,t,radius(t)+.006);b.curve(f=>F(mid+.25*Math.sin(
 const pole=v(0,0,1),P=(a,r,radius=1)=>v(Math.sin(r)*Math.cos(a)*radius,Math.sin(r)*Math.sin(a)*radius,Math.cos(r)*radius);
 const inset=(c,f)=>unit(add(mul(c,1-f),mul(pole,f)));
 function edgePoints(corners,shrink,rad){return corners.map(c=>mul(inset(c,shrink),rad))}
-function outline(b,corners,shrink,rad,mat,thickness=.009){let pts=edgePoints(corners,shrink,rad);for(let k=0;k<pts.length;k++){let a=pts[k],c=pts[(k+1)%pts.length];b.curve(f=>mul(unit(add(mul(a,1-f),mul(c,f))),rad),8,thickness,mat)}}
-function sectorSurface(b,corners,rad,shrink,mat,cut=0){let c=corners.map(v=>inset(v,shrink));for(let k=0;k<c.length;k++){let a=c[k],d=c[(k+1)%c.length];for(let i=0;i<8;i++){let p=i/8,q=(i+1)/8,x=unit(add(mul(a,1-p),mul(d,p))),y=unit(add(mul(a,1-q),mul(d,q)));for(let j=0;j<6;j++){let f=j/6,g=(j+1)/6;const Q=(h,d)=>{let angle=Math.acos(h[2]),a=Math.atan2(h[1],h[0]);return P(a,cut+(angle-cut)*d,rad)};let pts=[Q(x,f),Q(y,f),Q(y,g),Q(x,g)];b.quad(...pts,mat,[[p,f],[q,f],[q,g],[p,g]],pts.map(unit))}}}}
+function outline(b,corners,shrink,rad,mat,thickness=.009){let pts=edgePoints(corners,shrink,rad);for(let k=0;k<pts.length;k++){let a=pts[k],c=pts[(k+1)%pts.length];b.curve(f=>mul(unit(add(mul(a,1-f),mul(c,f))),rad),Math.max(1,Math.ceil(Math.hypot(...sub(a,c))*13)),thickness,mat)}}
+function sectorSurface(b,corners,rad,shrink,mat,cut=0){let c=corners.map(v=>inset(v,shrink));for(let k=0;k<c.length;k++){let a=c[k],d=c[(k+1)%c.length];let seg=Math.max(1,Math.ceil(Math.hypot(...sub(a,d))*11));for(let i=0;i<seg;i++){let p=i/seg,q=(i+1)/seg,x=unit(add(mul(a,1-p),mul(d,p))),y=unit(add(mul(a,1-q),mul(d,q)));for(let j=0;j<6;j++){let f=j/6,g=(j+1)/6;const Q=(h,d)=>{let angle=Math.acos(h[2]),a=Math.atan2(h[1],h[0]);return P(a,cut+(angle-cut)*d,rad)};let pts=[Q(x,f),Q(y,f),Q(y,g),Q(x,g)];b.quad(...pts,mat,[[p,f],[q,f],[q,g],[p,g]],pts.map(unit))}}}}
 // A continuous cast shell: every step is actual mesh geometry, not painted lines.
 // Cross-section from perimeter to center: guide shoe, shoulder, bevel,
 // machined border, recessed channel, raised inner face.
 function polygonProfile(b,c,profile){
- const seg=8;
  for(let k=0;k<c.length;k++){
-  const a=c[k],d=c[(k+1)%c.length];
+  const a=c[k],d=c[(k+1)%c.length],seg=Math.max(1,Math.ceil(Math.hypot(...sub(a,d))*11));
   const sample=(p,t)=>mul(unit(add(mul(inset(a,p[0]),1-t),mul(inset(d,p[0]),t))),p[1]);
   for(let j=0;j<profile.length-1;j++){
    let p=profile[j],q=profile[j+1];
@@ -67,18 +66,29 @@ function boss(b,a,r,size=.019,base=1.078){
  }
  b.tube([add(mul(c,base+.014),mul(x,-size*.46)),add(mul(c,base+.014),mul(x,size*.46))],.0024,2);
 }
-function makePlate(c,kind=0,fixed=false){
- let b=builder(),metal=fixed?7:0;
- polygonProfile(b,c,[[.061,1.006,2],[.061,1.041,5],[.061,1.066,metal],[.085,1.093,1],[.115,1.109,1],[.151,1.109,1],[.169,1.089,5],[.192,1.078,2],[.221,1.079,1],[.245,1.085,metal],[.28,1.085,metal]]);
- sectorSurface(b,c,1.085,.28,fixed?16:15,.112);
+function roundedLeaf(c){
+ let out=[];
+ for(let k=0;k<c.length;k++){
+  let a=c[(k+c.length-1)%c.length],b=c[k],d=c[(k+1)%c.length],
+      u=unit(add(mul(a,.12),mul(b,.88))),w=unit(add(mul(d,.12),mul(b,.88)));
+  for(let j=0;j<=3;j++){let t=j/3;out.push(unit(add(add(mul(u,(1-t)*(1-t)),mul(b,2*t*(1-t))),mul(w,t*t))))}
+ }
+ return out
+}
+function makePlate(c,kind=0,fixed=false,leaf=false){
+ let b=builder(),metal=fixed?7:0,base=c;if(leaf)c=roundedLeaf(c);
+ polygonProfile(b,c,[[.038,.952,18],[.038,1.015,2],[.048,1.055,5],[.061,1.080,metal],[.083,1.101,1],[.113,1.111,1],[.144,1.097,5],[.165,1.084,metal],[.22,1.085,metal]]);
+ sectorSurface(b,c,1.085,.22,fixed?16:15,.112);
+ // The underside is a separate, concave shadowed metal surface. It never spans a vacant socket.
+ sectorSurface(b,c,.952,.038,18,0);
  // The circular central relief is cut into the same curved plate.
  if(!kind){
  for(let j=0;j<20;j++){let a=j*T/20,d=(j+1)*T/20;
  const pr=[[.112,1.085,metal],[.099,1.085,metal],[.084,1.085,metal],[0,1.085,metal]];
  for(let k=0;k<pr.length-1;k++){let p=pr[k],q=pr[k+1];b.quad(P(a,p[0],p[1]),P(d,p[0],p[1]),P(d,q[0],q[1]),P(a,q[0],q[1]),p[2])}}
  }
- for(let k=0;k<c.length;k++){
- let corner=c[k],a=Math.atan2(corner[1],corner[0]),r=Math.acos(corner[2]),r0=r*.48;
+ for(let k=0;k<base.length;k++){
+ let corner=base[k],a=Math.atan2(corner[1],corner[0]),r=Math.acos(corner[2]),r0=r*.48;
  // Larger runes cut into the curved face by the engraved material.
   if(k%2===0)boss(b,a,r*.67,.012,1.084);
  // Short ribs terminate before the edge; fixed plates have an extra clamp.
@@ -91,23 +101,12 @@ function makePlate(c,kind=0,fixed=false){
  }
  return b.finish()
 }
-function makeSocket(c){
- let b=builder();sectorSurface(b,c,.85,.24,2,.22);
- polygonProfile(b,c,[[.018,.855,2],[.018,.967,0],[.038,1.005,1],[.076,1.015,1],[.109,.978,2],[.155,.978,0],[.196,.914,2],[.24,.914,2]]);
- outline(b,c,.124,.982,6,.006);outline(b,c,.006,1.025,6,.005);
- for(let corner of c){let a=Math.atan2(corner[1],corner[0]),r=Math.acos(corner[2]);b.curve(f=>P(a,.075+(r*.68-.075)*f,.925),12,.006,6);boss(b,a,r*.58,.014,.919)}
- return b.finish()
-}
-function guideFrame(frame,c){
- let b=builder();
- // Match each corner of the curved square to the nearest canonical frame corner.
- let ring=frame.map(a=>c.reduce((best,p)=>Math.atan2(p[1],p[0])===Math.atan2(a[1],a[0])?p:(p[0]*a[0]+p[1]*a[1]>best[0]*a[0]+best[1]*a[1]?p:best),c[0]));
- for(let k=0;k<4;k++){let a=frame[k],d=frame[(k+1)%4],q=ring[k],e=ring[(k+1)%4];for(let j=0;j<8;j++){let f=j/8,g=(j+1)/8;
- let P0=unit(add(mul(a,1-f),mul(d,f))),P1=unit(add(mul(a,1-g),mul(d,g))),Q0=unit(add(mul(q,1-f),mul(e,f))),Q1=unit(add(mul(q,1-g),mul(e,g)));
- let outer0=mul(inset(P0,.028),1.015),outer1=mul(inset(P1,.028),1.015),inner0=mul(Q0,.995),inner1=mul(Q1,.995);
- b.quad(outer0,outer1,inner1,inner0,2);
- }}
- outline(b,frame,.024,1.023,1,.0055);outline(b,c,.008,1.033,6,.005);outline(b,c,.032,1.047,5,.004);
+// An open well: its walls taper inward from the real lip. There is no floor
+// or dark sphere across the opening; the next shell or rear walls remain visible.
+function makeSocket(c,leaf=false){
+ let b=builder();if(leaf)c=roundedLeaf(c);
+ polygonProfile(b,c,[[.018,1.034,1],[.045,1.022,5],[.065,.992,2],[.09,.953,18],[.13,.862,18],[.18,.759,18]]);
+ outline(b,c,.048,1.013,6,.0038);
  return b.finish()
 }
 function medallion(kind){
@@ -132,12 +131,12 @@ function medallion(kind){
 }
 const gems=[null,medallion(1),medallion(2),medallion(3)];
 function goalMesh(c,kind){let b=builder(),mat=kind===3?10:kind===2?9:8;outline(b,c,.027,1.107,1,.012);outline(b,c,.062,1.114,mat,.006);outline(b,c,.105,1.103,5,.004);for(let corner of c){let a=Math.atan2(corner[1],corner[0]),r=Math.acos(corner[2])*.81;b.tube([P(a-.10,r-.045,1.114),P(a,r+.025,1.12),P(a+.10,r-.045,1.114)],.005,1);b.curve(f=>P(a+.038*Math.cos(f*T),r+.015*Math.sin(f*T),1.121),10,.0036,mat)}return b.finish()}
-let meshes=new Map();function meshSet(slots){let key=slots.length;if(meshes.has(key))return meshes.get(key);let c=slots[0].corners,m={plates:[makePlate(c),makePlate(c,1),makePlate(c,2),makePlate(c,3),makePlate(c,0,true)],socket:makeSocket(c),rim:slots[0].frameCorners?guideFrame(slots[0].frameCorners,c):(()=>{let b=builder();outline(b,c,.006,1.025,6,.005);outline(b,c,.018,1.012,1,.005);return b.finish()})(),seams:(()=>{let b=builder();outline(b,c,0,1.045,11,.008);return b.finish()})(),goals:[null,goalMesh(c,1),goalMesh(c,2),goalMesh(c,3)]};meshes.set(key,m);return m}
+let meshes=new Map();function meshSet(slots){let key=slots[0].shape||slots.length;if(meshes.has(key))return meshes.get(key);let c=slots[0].corners,leaf=slots[0].shape==='leaf',contour=leaf?roundedLeaf(c):c,m={plates:[makePlate(c,0,false,leaf),makePlate(c,1,false,leaf),makePlate(c,2,false,leaf),makePlate(c,3,false,leaf),makePlate(c,0,true,leaf)],socket:makeSocket(c,leaf),rim:(()=>{let b=builder();outline(b,contour,.015,1.018,6,.003);return b.finish()})(),seams:(()=>{let b=builder();outline(b,contour,.012,1.012,11,.007);return b.finish()})(),goals:[null,goalMesh(contour,1),goalMesh(contour,2),goalMesh(contour,3)]};meshes.set(key,m);return m}
 const center=builder();crystal(center,Z,v(1,0,0),v(0,1,0),v(0,0,1),.24,.55,.24);const coreMesh=center.finish();
 const coil=builder();for(let j=0;j<2;j++)coil.curve(f=>v(.32*Math.cos(f*T*2+j*Math.PI),-.48+f*.96,.32*Math.sin(f*T*2+j*Math.PI)),48,.008,4);const coilMesh=coil.finish();
 const cage=builder();for(let axis=0;axis<3;axis++){band(cage,axis,.67,.075,.045,12,false);cage.curve(f=>ringP(axis,.615,f*T,.022),48,.004,6)}const cageMesh=cage.finish();
 function backingSphere(radius,mat){const b=builder(),pt=(a,z)=>v(radius*Math.sin(z)*Math.cos(a),radius*Math.sin(z)*Math.sin(a),radius*Math.cos(z));for(let i=0;i<32;i++)for(let j=0;j<16;j++){let a=i*T/32,c=(i+1)*T/32,z=j*Math.PI/16,q=(j+1)*Math.PI/16,ps=[pt(a,z),pt(c,z),pt(c,q),pt(a,q)];b.quad(...ps,mat,[[0,0],[1,0],[1,1],[0,1]],ps.map(unit))}return b.finish()}
-const darkBacking=backingSphere(.68,2),greenBacking=backingSphere(1.015,11);
+
 let lastBuffer=null;function draw(m,matrix=I,offset=Z,lit=0,opacity=1,wearSeed=0){if(lastBuffer!==m.buf){lastBuffer=m.buf;gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.vertexAttribPointer(A.aP,3,gl.FLOAT,false,36,0);gl.vertexAttribPointer(A.aN,3,gl.FLOAT,false,36,12);gl.vertexAttribPointer(A.aUV,2,gl.FLOAT,false,36,24);gl.vertexAttribPointer(A.aMat,1,gl.FLOAT,false,36,32);for(let k of Object.keys(A))gl.enableVertexAttribArray(A[k]);}gl.uniform1f(U.uWearSeed,wearSeed);gl.uniformMatrix3fv(U.uModel,false,matrix);gl.uniform3fv(U.uOffset,offset);gl.uniform1f(U.uLit,lit);gl.uniform1f(U.uOpacity,opacity);gl.drawArrays(gl.TRIANGLES,0,m.n)}
 let disposed=false;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();disposed=true;canvas.style.display='none'});canvas.addEventListener('webglcontextrestored',()=>{disposed=true;canvas.style.display='none'});
 return {canvas,render(o){if(disposed||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,complete,inner,assembly}=o;if(!W||!H)return true;let scale=Math.min(devicePixelRatio||1,1.1,o.renderScale||1.1),w=Math.round(W*scale),h=Math.round(H*scale);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,wearTex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);gl.uniform1f(U.uScale,S);gl.uniform1f(U.uTime,(time%100000)/1000);
@@ -153,7 +152,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,opacity=1,compact=false){
  if(fading){entries.sort((a,b)=>a.depth-b.depth);blend();gl.depthMask(false)}
  const tileMap=new Map();for(let tile of tt){let i=Number.isInteger(tile.slot)?tile.slot:ss.findIndex(s=>dot(s.normal,tile.normal)>.999999);if(i>=0&&!tile.sliding)tileMap.set(i,tile)}
  const drawTile=tile=>{let o=add(spread(tile.normal),mul(tile.normal,(tile.lift||0)*scale)),mat=transform(tile.matrix),pulse=tile.resonant?.70+.30*Math.sin(time*.013+tile.kind):.70;
- draw(m.plates[tile.fixed?4:tile.kind],mat,o,tile.kind?.3:0,opacity,((tile.id||tile.slot||0)*.173)%1);
+ draw(m.plates[tile.fixed?4:tile.kind],mat,o,Math.max(power,tile.kind?.3:0),opacity,((tile.id||tile.slot||0)*.173)%1);
  if(tile.kind){let g=gems[tile.kind];draw(g.metal,mat,o,0,opacity);draw(g.inside,mat,o,pulse,opacity);
  if(!fading){blend();gl.depthMask(false)}gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,mat,o,pulse,opacity);gl.disable(gl.CULL_FACE);if(!fading){gl.depthMask(true);gl.disable(gl.BLEND)}}};
  const targetMap=new Map(gg.map(t=>[t.slot,t]));
@@ -164,7 +163,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,opacity=1,compact=false){
  for(let {s,i} of entries){
    let o=spread(s.normal),tile=tileMap.get(i),lit=Math.max(power,.20);
    if((fading||!tile)&&!(compact&&fly>.01))draw(m.socket,transform(s.matrix),o,complete?1:.35,opacity);
-   if((!compact||tile)&&(tile||ss[0].frameCorners))draw(m.rim,transform(s.matrix),o,lit,opacity);
+   if((!compact||tile)&&tile)draw(m.rim,transform(s.matrix),o,lit,opacity);
    if(power>0)draw(m.seams,transform(s.matrix),o,power,opacity);
    if(fading){if(tile)drawTile(tile);let t=targetMap.get(i);if(t)draw(m.goals[t.kind],transform(s.matrix),o,t.done?.72+.28*Math.sin(time*.012+t.kind):.8,opacity)}
  }
@@ -173,7 +172,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,opacity=1,compact=false){
  if(fading){gl.depthMask(true);gl.disable(gl.BLEND)}
 }
 function core(scale,lit){let mat=I.map(x=>x*scale);draw(coreMesh,mat,Z,lit);draw(coilMesh,mat,Z,lit)}
-function nextShell(l,scale,showTargets){layer(l.slots,l.tiles,showTargets?l.targets:[],scale);draw(darkBacking,I.map(x=>x*scale),Z,0)}
+function nextShell(l,scale,showTargets){layer(l.slots,l.tiles,showTargets?l.targets:[],scale)}
 if(assembly&&assembly.layers.length===3){
  const p=assembly.progress,ls=assembly.layers;
  const reveal=ease(p/.16)*(1-ease((p-.34)/.17));
@@ -182,14 +181,14 @@ if(assembly&&assembly.layers.length===3){
  const pulse=.68+.32*Math.sin(time*.014),power=ease((p-.94)/.06)*pulse;
  if(assembly.settled||p>=.999){
   layer(ls[0].slots,ls[0].tiles,ls[0].targets,1,0,.78+.22*Math.sin(time*.016),ls[0].hole);
-  draw(greenBacking,I,Z,.66+.30*Math.sin(time*.016));return true
+  return true
  }
  // Third layer stays intact. The plates move only a little outward and
  // return to their exact solved places before the middle and outer layers.
  if(p<.51){
   layer(ls[2].slots,ls[2].tiles,ls[2].targets,1,reveal,0,-1,1,true);
   if(p>.025)core(.98,ease((p-.025)/.13)*(.86+.14*Math.sin(time*.009)));
-  else draw(darkBacking,I,Z,0);
+  // Before the reveal only the physical inner walls are visible.
  }else{
   // Closed third sphere shrinks first; the other two shells materialize in
   // reverse order around it. Depth writes keep every shell physically nested.
@@ -197,7 +196,7 @@ if(assembly&&assembly.layers.length===3){
   core(innerScale,.86);
   if(p>.64)layer(ls[1].slots,ls[1].tiles,ls[1].targets,.62,1-mid,.18,ls[1].hole,ease(mid/.68));
   if(p>.80)layer(ls[0].slots,ls[0].tiles,ls[0].targets,1,1-outer,power,ls[0].hole,ease(outer/.68));
-  if(power>0)draw(greenBacking,I,Z,power);
+  // Green light is emitted by the recessed seams, not a solid backing.
  }
 }else if(phase<2&&inner){
  // Outer faces first in ordinary play, then the actual smaller next
@@ -206,7 +205,7 @@ if(assembly&&assembly.layers.length===3){
  if(opening>.001){nextShell(inner,.62,true);layer(slots,tiles,targets,1,opening,0,-1,1-ease(clamp((opening-.06)/.84)))}
  else{layer(slots,tiles,targets,1,0);nextShell(inner,.62,false)}
 }else{
- layer(slots,tiles,targets,1,0);draw(darkBacking,I,Z,0);
+ layer(slots,tiles,targets,1,0);
 }
 return true}};
 };
