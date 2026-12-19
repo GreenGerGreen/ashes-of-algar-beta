@@ -35,13 +35,8 @@ const geo16=makeGeometry(octVertices,octFaces),geo20=makeGeometry(ico,icoFaces);
 function opposite(g,i){return g.slots.reduce((best,s,j)=>dot(s.normal,g.slots[i].normal)<dot(g.slots[best].normal,g.slots[i].normal)?j:best,0)}
 function distances(targets,g,fixed=[]){let blocked=new Set(fixed),map=new Map(),queue=[];for(let h=0;h<g.slots.length;h++){if(targets.includes(h)||blocked.has(h))continue;let p=[...targets,h],key=p.join(',');map.set(key,0);queue.push(p)}for(let i=0;i<queue.length;i++){let p=queue[i],h=p[p.length-1],d=map.get(p.join(','));for(let n of g.adjacent[h]){if(blocked.has(n))continue;let next=p.slice(),idx=p.slice(0,-1).indexOf(n);if(idx>=0)next[idx]=h;next[next.length-1]=n;let key=next.join(',');if(!map.has(key)){map.set(key,d+1);queue.push(next)}}}return map}
 function connected(g,fixed){let allowed=g.slots.map((_,i)=>i).filter(i=>!fixed.includes(i)),q=[allowed[0]],seen=new Set(q);for(let i=0;i<q.length;i++)for(let j of g.adjacent[q[i]])if(!fixed.includes(j)&&!seen.has(j)){seen.add(j);q.push(j)}return seen.size===allowed.length}
-function makeStage(g,targets,count,min,max){let candidates=g.slots.map((_,i)=>i).filter(i=>!targets.includes(i)&&i!==opposite(g,targets[0]));let fixed=[],best=null;for(let i=0;i<candidates.length;i++){let trial=[...fixed,candidates[(i*7)%candidates.length]];if(new Set(trial).size!==trial.length||!connected(g,trial))continue;fixed=trial;if(fixed.length===count)break}
- if(fixed.length!==count)throw Error('Fixed plates not connected');
- let options=[...distances(targets,g,fixed)].map(([key,d])=>({pos:key.split(',').map(Number),d})).filter(o=>o.d>=min&&o.d<=max&&o.pos.slice(0,-1).every((p,i)=>p!==targets[i])&&o.pos[0]===opposite(g,targets[0]));
- if(!options.length)options=[...distances(targets,g,fixed)].map(([key,d])=>({pos:key.split(',').map(Number),d})).filter(o=>o.d>=min&&o.pos.slice(0,-1).every((p,i)=>p!==targets[i])&&o.pos[0]===opposite(g,targets[0]));
- if(!options.length)throw Error('No puzzle start');options.sort((a,b)=>Math.abs(a.d-max)-Math.abs(b.d-max)||a.pos.join(',').localeCompare(b.pos.join(',')));best=options[0];return {fixed,pos:best.pos,minMoves:best.d};
-}
-const stage2=makeStage(geo16,[0],2,10,20),stage3=makeStage(geo20,[0,8],4,14,30);
+// Hand-selected obstacle layouts verified by exhaustive shortest-path search.
+const stage2={fixed:[1,3],pos:[9,11],minMoves:19},stage3={fixed:[1,2,4,5],pos:[6,16,15],minMoves:24};
 const levels=[
  {title:'I · Свободная ячейка',hint:'Коснись голубого кристалла: он сдвинется в свободное гнездо.',geometry:geo12,targets:[0],pos:[geo12.adjacent[0][0],0],fixed:[],minMoves:1},
  {title:'II · Обратная сторона',hint:'Доставь голубой кристалл к рамке. Закреплённые пластины придётся обходить.',geometry:geo16,targets:[0],...stage2},
