@@ -19,7 +19,10 @@ void main(){
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=max(dot(N,E),0.),rim=pow(1.-nv,3.);
  float key=max(0.,dot(N,normalize(vec3(-.65,.72,.7)))),fill=max(0.,dot(N,normalize(vec3(.8,-.25,.4))));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
- if(m<3.5||m>13.5){
+ if(m>=16.){
+  vec3 marker=m<16.5?vec3(.025,.55,1.):m<17.5?vec3(.31,.97,.12):vec3(1.,.09,.06);
+  c=marker*(.42+.75*uPower);
+ }else if(m<3.5||m>13.5){
   float mm=m>13.5?(mod(floor(m+.5),2.)<.5?0.:3.):m;
   bool copper=mm<.5,brass=mm>.5&&mm<1.5,black=mm>1.5&&mm<2.5;
   vec3 metal=copper?vec3(.70,.32,.135):brass?vec3(.96,.75,.41):black?vec3(.024,.034,.036):vec3(.36,.14,.064);
@@ -109,7 +112,7 @@ function plate(c,kind,fixed){let b=builder(),m=fixed?3:0;
  return b.finish()}
 function socket(c){let b=builder();profile(b,c,[[.005,1.040,1],[.022,1.044,1],[.044,1.023,2],[.067,.988,4],[.098,.912,4],[.145,.765,4]]);rail(b,c,.050,1.020,.0035,5);rail(b,c,.19,.873,.003,3);return b.finish()}
 function seam(c){let b=builder();rail(b,c,.002,.993,.006,6);return b.finish()}
-function goal(c,k){let b=builder();rail(b,c,.047,1.119,.0055,1);rail(b,c,.068,1.120,.0032,6+k);return b.finish()}
+function goal(c,k){let b=builder();rail(b,c,.047,1.119,.0055,1);rail(b,c,.068,1.120,.0032,15+k);return b.finish()}
 function jewel(k){
  let b=builder(),g=builder(),glass=builder(),mat=6+k,gm=9+k;
  const N=8,angle=Math.PI/8,q=(a,r,z)=>v(Math.cos(a)*r*.76,Math.sin(a)*r*1.28,z+.025);
