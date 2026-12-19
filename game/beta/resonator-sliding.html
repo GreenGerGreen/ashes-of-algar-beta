@@ -73,36 +73,11 @@ footer{justify-content:center;gap:12px}
 #status{bottom:3px;font-size:clamp(10px,1.2vw,14px)}
 @media(max-width:850px){header,footer{margin:6px 9px}#guide{left:50%;right:auto;transform:translateX(-50%);top:3px;width:min(90%,560px);padding:4px 8px;background:linear-gradient(90deg,transparent,#08181ac7,transparent);border:none;box-shadow:none}#guide:before{display:none}#hint{line-height:1.25;margin-top:3px}#legend{left:10px;top:auto;bottom:25px;padding:5px 7px;font-size:10px}#moves{position:static;padding:8px 10px;font-size:12px}#close,#sound{width:40px;height:40px;min-width:40px;font-size:22px}header .heading{flex:0 1 70%;padding:5px 12px}header .heading:before,header .heading:after{display:none}footer{gap:5px}}
 @media(max-height:460px){header,footer{margin:3px 8px;padding:2px 6px}#close,#sound{width:35px;height:35px;min-width:35px}#guide{top:5px}#moves{position:static}footer button{padding:5px 8px;min-height:33px}}
-/* Orbiting wisps: two independent counter-rotating streams cross the
-   lower foreground, fade into the distance and curl around the shell. */
-.air-mist{position:absolute;pointer-events:none;contain:paint;will-change:transform,opacity;background-image:var(--mist-map,radial-gradient(ellipse at center,#7fb7b74a,transparent 72%));background-size:100% 100%;background-repeat:no-repeat;transform-origin:center}
-.air-mist-back{z-index:0;left:50%;top:48%;width:112%;height:86%;opacity:.60;animation:air-vortex-back 27s linear infinite}
-.air-mist-side{z-index:0;left:50%;top:51%;width:72%;height:64%;opacity:.45;animation:air-vortex-side 22s linear infinite}
-.air-mist-front{z-index:2;left:50%;top:55%;width:min(72%,780px);height:48%;opacity:.33;animation:air-vortex-front 19s linear infinite}
-.air-mist-front.echo{width:min(60%,660px);height:40%;animation-duration:26s;animation-direction:reverse;animation-delay:-11s}
-@keyframes air-vortex-back{
- 0%,100%{transform:translate(-66%,-39%) rotate(-24deg) scale(1.02);opacity:.46}
- 25%{transform:translate(-46%,-65%) rotate(9deg) scale(1.12);opacity:.78}
- 50%{transform:translate(-33%,-50%) rotate(32deg) scale(.99);opacity:.55}
- 75%{transform:translate(-52%,-27%) rotate(-5deg) scale(1.17);opacity:.70}
-}
-@keyframes air-vortex-side{
- 0%,100%{transform:translate(-29%,-48%) rotate(65deg) scale(.91);opacity:.40}
- 25%{transform:translate(-49%,-23%) rotate(120deg) scale(1.10);opacity:.63}
- 50%{transform:translate(-73%,-50%) rotate(236deg) scale(.93);opacity:.36}
- 75%{transform:translate(-53%,-79%) rotate(300deg) scale(1.05);opacity:.64}
- 100%{transform:translate(-29%,-48%) rotate(425deg) scale(.91);opacity:.40}
-}
-@keyframes air-vortex-front{
- 0%{transform:translate(-79%,-64%) rotate(-43deg) scale(.88);opacity:0}
- 12%{opacity:.16}
- 25%{transform:translate(-69%,-22%) rotate(-13deg) scale(.97);opacity:.55}
- 44%{transform:translate(-43%,-9%) rotate(24deg) scale(1.06);opacity:.38}
- 60%{transform:translate(-22%,-47%) rotate(72deg) scale(.90);opacity:.12}
- 75%{transform:translate(-47%,-89%) rotate(155deg) scale(.80);opacity:0}
- 100%{transform:translate(-79%,-64%) rotate(317deg) scale(.88);opacity:0}
-}
-@media(prefers-reduced-motion:reduce){.air-mist{animation-duration:65s;animation-timing-function:linear}}
+/* Two atmospheric depth planes, independently composited. Cloud motion is
+   rendered by the fog system, not by rotating a full-screen texture. */
+.air-mist{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+.air-mist-back{z-index:0}
+.air-mist-front{z-index:2}
 /* Fine engraved fittings frame the play area rather than enclosing it in bars. */
 header .heading{flex:0 1 410px;position:relative;padding:6px 26px;border-radius:20px 8px;box-shadow:inset 0 0 0 2px #07191b,inset 0 0 0 3px #c19a5a80,0 4px 18px #0008;background:linear-gradient(180deg,#193638,#0a191b 50%,#0b2021)}
 h1{font-size:clamp(20px,2.7vw,31px);font-weight:normal;letter-spacing:.16em;color:#e8c68b;text-shadow:0 2px 3px #000}
@@ -117,7 +92,7 @@ footer button{border-radius:11px 4px;box-shadow:inset 0 0 0 2px #0b1c20,inset 0 
 @media(max-width:850px){#guide{border:none;background:linear-gradient(90deg,transparent,#08181ac7,transparent);box-shadow:none;padding:4px 8px}.guide-ornament{display:none}header .heading{flex:0 1 70%}}
 </style></head><body>
 <header><button id="close" aria-label="Закрыть">←</button><div class="heading"><h1><i class="title-gem"></i>РЕЗОНАТОР<i class="title-gem"></i></h1><small>Сферический магико-механический замок</small></div><button id="sound" aria-label="Звук" aria-pressed="true">♪</button></header>
-<main id="scene"><div class="air-mist air-mist-back" aria-hidden="true"></div><div class="air-mist air-mist-side" aria-hidden="true"></div><svg id="mistArt" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="softFog" x="-35%" y="-70%" width="170%" height="240%"><feGaussianBlur stdDeviation="17"/></filter><linearGradient id="fogColor"><stop stop-color="#0b5967" stop-opacity="0"/><stop offset=".42" stop-color="#287d83" stop-opacity=".65"/><stop offset=".8" stop-color="#0e424e" stop-opacity=".35"/><stop offset="1" stop-color="#0a3038" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#fogColor)" filter="url(#softFog)"><path d="M-70 390Q95 260 195 405T405 452" stroke-width="31"/><path d="M620 457Q820 515 914 342T1090 380" stroke-width="28"/><path d="M-80 530Q190 465 355 552T680 550T1100 477" stroke-width="33"/></g></svg><svg id="atmosphere" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="halo"><stop offset="0" stop-color="#66dace" stop-opacity=".13"/><stop offset=".68" stop-color="#52aebc" stop-opacity=".05"/><stop offset="1" stop-color="#52aebc" stop-opacity="0"/></radialGradient><radialGradient id="ground"><stop offset="0" stop-color="#62e7d0" stop-opacity=".28"/><stop offset=".45" stop-color="#218c87" stop-opacity=".12"/><stop offset="1" stop-color="#62e7d0" stop-opacity="0"/></radialGradient></defs><circle cx="500" cy="325" r="290" fill="url(#halo)"/><circle class="orbit" cx="500" cy="325" r="257"/><circle class="cold" cx="500" cy="325" r="270" stroke-dasharray="2 12"/><circle class="orbit" cx="500" cy="325" r="279" stroke-dasharray="60 15 2 15"/><path class="orbit" d="M500 40V67M500 583V610M215 325H242M758 325H785"/><g class="node"><path d="M500 60l4 5-4 5-4-5z"/><path d="M500 580l4 5-4 5-4-5z"/><path d="M238 325l5-4 5 4-5 4z"/><path d="M752 325l5-4 5 4-5 4z"/></g><ellipse cx="500" cy="566" rx="300" ry="55" fill="url(#ground)"/><ellipse class="orbit" cx="500" cy="566" rx="253" ry="37"/><ellipse cx="500" cy="566" rx="229" ry="33" fill="none" stroke="#52d8d2" stroke-opacity=".72" stroke-width="1.4"/><ellipse cx="500" cy="566" rx="188" ry="24" fill="none" stroke="#80ece0" stroke-opacity=".28"/><ellipse cx="500" cy="566" rx="280" ry="46" fill="none" stroke="#d6b070" stroke-opacity=".25"/><path d="M500 530V600M251 566H749M315 542L685 590M315 590L685 542" fill="none" stroke="#ae9668" stroke-opacity=".18" stroke-width=".8"/><ellipse class="cold" cx="500" cy="566" rx="210" ry="29"/><ellipse class="orbit" cx="500" cy="566" rx="273" ry="44" stroke-dasharray="12 6 2 6"/></svg><canvas id="orb" aria-label="Вращайте сферу перетаскиванием, нажмите на соседнюю с пустым гнездом пластину, чтобы сдвинуть её."></canvas><div class="air-mist air-mist-front" aria-hidden="true"></div><div class="air-mist air-mist-front echo" aria-hidden="true"></div><div id="guide"><svg class="guide-ornament" viewBox="0 0 180 16" aria-hidden="true"><path d="M5 8H69L79 2 90 8 101 2 111 8H175M69 8L79 14 90 8 101 14 111 8" fill="none" stroke="#ad8955" stroke-width=".75"/><path d="M90 3l5 5-5 5-5-5z" fill="#6ba6a2" stroke="#d3b47a" stroke-width=".6"/></svg><div id="phase"></div><div id="hint"></div></div><div id="legend"><span><i class="swatch"></i> Кристалл</span><span><i class="swatch goal"></i> Целевое гнездо</span><span><i class="swatch hole"></i> Свободная ячейка</span><span id="greenLegend" hidden><i class="swatch green"></i> Второй кристалл</span><span id="amberLegend" hidden><i class="swatch amber"></i> Последний кристалл</span><span id="fixedLegend" hidden><i class="swatch fixed"></i> Закреплено</span></div><div id="thought" role="status" hidden></div><div id="status" role="status" aria-live="polite"></div><div id="toast" hidden><article><h2>Резонатор запущен</h2><p>Три оболочки соединены. Магический поток восстановлен.</p><button id="again">Начать заново</button><button id="done">Завершить</button></article></div></main>
+<main id="scene"><canvas id="mistBack" class="air-mist air-mist-back" aria-hidden="true"></canvas><svg id="mistArt" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="softFog" x="-35%" y="-70%" width="170%" height="240%"><feGaussianBlur stdDeviation="17"/></filter><linearGradient id="fogColor"><stop stop-color="#0b5967" stop-opacity="0"/><stop offset=".42" stop-color="#287d83" stop-opacity=".65"/><stop offset=".8" stop-color="#0e424e" stop-opacity=".35"/><stop offset="1" stop-color="#0a3038" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#fogColor)" filter="url(#softFog)"><path d="M-70 390Q95 260 195 405T405 452" stroke-width="31"/><path d="M620 457Q820 515 914 342T1090 380" stroke-width="28"/><path d="M-80 530Q190 465 355 552T680 550T1100 477" stroke-width="33"/></g></svg><svg id="atmosphere" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="halo"><stop offset="0" stop-color="#66dace" stop-opacity=".13"/><stop offset=".68" stop-color="#52aebc" stop-opacity=".05"/><stop offset="1" stop-color="#52aebc" stop-opacity="0"/></radialGradient><radialGradient id="ground"><stop offset="0" stop-color="#62e7d0" stop-opacity=".28"/><stop offset=".45" stop-color="#218c87" stop-opacity=".12"/><stop offset="1" stop-color="#62e7d0" stop-opacity="0"/></radialGradient></defs><circle cx="500" cy="325" r="290" fill="url(#halo)"/><circle class="orbit" cx="500" cy="325" r="257"/><circle class="cold" cx="500" cy="325" r="270" stroke-dasharray="2 12"/><circle class="orbit" cx="500" cy="325" r="279" stroke-dasharray="60 15 2 15"/><path class="orbit" d="M500 40V67M500 583V610M215 325H242M758 325H785"/><g class="node"><path d="M500 60l4 5-4 5-4-5z"/><path d="M500 580l4 5-4 5-4-5z"/><path d="M238 325l5-4 5 4-5 4z"/><path d="M752 325l5-4 5 4-5 4z"/></g><ellipse cx="500" cy="566" rx="300" ry="55" fill="url(#ground)"/><ellipse class="orbit" cx="500" cy="566" rx="253" ry="37"/><ellipse cx="500" cy="566" rx="229" ry="33" fill="none" stroke="#52d8d2" stroke-opacity=".72" stroke-width="1.4"/><ellipse cx="500" cy="566" rx="188" ry="24" fill="none" stroke="#80ece0" stroke-opacity=".28"/><ellipse cx="500" cy="566" rx="280" ry="46" fill="none" stroke="#d6b070" stroke-opacity=".25"/><path d="M500 530V600M251 566H749M315 542L685 590M315 590L685 542" fill="none" stroke="#ae9668" stroke-opacity=".18" stroke-width=".8"/><ellipse class="cold" cx="500" cy="566" rx="210" ry="29"/><ellipse class="orbit" cx="500" cy="566" rx="273" ry="44" stroke-dasharray="12 6 2 6"/></svg><canvas id="orb" aria-label="Вращайте сферу перетаскиванием, нажмите на соседнюю с пустым гнездом пластину, чтобы сдвинуть её."></canvas><canvas id="mistFront" class="air-mist air-mist-front" aria-hidden="true"></canvas><div id="guide"><svg class="guide-ornament" viewBox="0 0 180 16" aria-hidden="true"><path d="M5 8H69L79 2 90 8 101 2 111 8H175M69 8L79 14 90 8 101 14 111 8" fill="none" stroke="#ad8955" stroke-width=".75"/><path d="M90 3l5 5-5 5-5-5z" fill="#6ba6a2" stroke="#d3b47a" stroke-width=".6"/></svg><div id="phase"></div><div id="hint"></div></div><div id="legend"><span><i class="swatch"></i> Кристалл</span><span><i class="swatch goal"></i> Целевое гнездо</span><span><i class="swatch hole"></i> Свободная ячейка</span><span id="greenLegend" hidden><i class="swatch green"></i> Второй кристалл</span><span id="amberLegend" hidden><i class="swatch amber"></i> Последний кристалл</span><span id="fixedLegend" hidden><i class="swatch fixed"></i> Закреплено</span></div><div id="thought" role="status" hidden></div><div id="status" role="status" aria-live="polite"></div><div id="toast" hidden><article><h2>Резонатор запущен</h2><p>Три оболочки соединены. Магический поток восстановлен.</p><button id="again">Начать заново</button><button id="done">Завершить</button></article></div></main>
 <footer><span id="moves">Ходы: 0</span><button id="undo">↶ Отменить ход</button><button id="view">Повернуть к цели</button><button id="reset">↻ Сброс</button><button id="next" hidden>Раскрыть оболочку</button></footer>
 <svg id="frameArt" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true"><defs><g id="orn"><path d="M8 47V8H58M12 38Q13 13 40 12M8 20Q24 20 24 8M15 15L33 33M13 46Q22 26 44 14M15 15L21 8M15 15L8 21" fill="none" stroke="currentColor" stroke-width=".8" opacity=".8"/><path d="M13 13l4-3 3 3-3 4z" fill="#6ba6a2" stroke="currentColor" stroke-width=".6"/></g></defs><use href="#orn"/><use href="#orn" transform="translate(1000 0) scale(-1 1)"/><use href="#orn" transform="translate(0 650) scale(1 -1)"/><use href="#orn" transform="translate(1000 650) scale(-1 -1)"/></svg><script src="resonator-sliding-renderer.js?v=514"></script><script>window.createAlgarSlidingFallback=window.createAlgarSlidingRenderer;</script><script src="resonator-art-renderer.js?v=517"></script>
 <script>
@@ -304,7 +279,7 @@ let renderScale=Math.min(devicePixelRatio||1,1.10),lastPaint=-Infinity,previousF
 function frame(t){let dt=previousFrame?t-previousFrame:16.7;previousFrame=t;if(dt>0&&dt<120)frameAverage=frameAverage*.94+dt*.06;let active=!!(gesture||move||cam||zoomAt||jams.size||conflict||(win&&!assembled));if(active&&t-lastQualityCheck>700){lastQualityCheck=t;if(frameAverage>23)renderScale=Math.max(.78,Math.round((renderScale-.10)*100)/100);else if(frameAverage<18)renderScale=Math.min(devicePixelRatio||1,1.10,Math.round((renderScale+.05)*100)/100)}last=t;if(cam){let f=clamp((t-cam.start)/cam.duration,0,1);view=slerp(cam.from,cam.to,f*f*(3-2*f));if(f===1)cam=null}
  if(win&&transitionStart){let f=clamp((t-transitionStart)/2400,0,1);opening=slideProgress(clamp((f-.10)/.82,0,1))}
  let base=Math.max(24,Math.min(W*.31,H*.362)),zoom=1;if(zoomAt){let f=clamp((t-zoomAt)/1100,0,1);zoom=.62+.38*slideProgress(f);if(f===1)zoomAt=0}S=base*zoom;
- if(renderDirty||active||t-lastPaint>=32){draw(t);lastPaint=t;renderDirty=false}if(thoughtUntil&&t>=thoughtUntil){thoughtUntil=0;$('thought').hidden=true}
+ if(renderDirty||active||t-lastPaint>=32){draw(t);lastPaint=t;renderDirty=false}if(paintAirMist)paintAirMist(t);if(thoughtUntil&&t>=thoughtUntil){thoughtUntil=0;$('thought').hidden=true}
  if(win&&celebrateAt&&t>=celebrateAt){celebrateAt=0;if(phase<2){let oldView=view.slice();load(phase+1);view=oldView;zoomAt=t;cam={from:oldView,to:targetView(levels[phase].targets[0]),start:t,duration:1100,lock:true};note('Новый слой · найди нужный кристалл')}else{assembled=true;$('thought').hidden=true;$('toast').hidden=false;beep('win')}}
  updateUI(t);requestAnimationFrame(frame)}
 function hit(x,y){let d=V((x-CX)/S,-(y-CY)/S,-3.9),o=V(0,0,3.9),a=dot(d,d),b=2*dot(o,d),c=dot(o,o)-1.12*1.12,disc=b*b-4*a*c;if(disc<0)return -1;let t=(-b-Math.sqrt(disc))/(2*a);if(t<0)return -1;let n=unit(apply(transpose(view),add(o,mul(d,t)))),best=-1,max=-2;for(let i=0;i<slots.length;i++){let z=dot(n,slots[i].normal);if(z>max){best=i;max=z}}return best}
@@ -317,24 +292,56 @@ $('undo').onclick=undo;$('view').onclick=()=>{if(win||gesture||cam?.lock||zoomAt
 function close(done=false){if(done&&!doneSent){doneSent=true;try{localStorage.setItem('algar.resonator.completed','true')}catch{}}if(parent!==window)parent.postMessage({type:'algar-resonator-close',completed:done},location.origin);else if(history.length>1)history.back();else location.href='index.html'}
 $('close').onclick=()=>close(false);$('done').onclick=()=>close(true);document.addEventListener('keydown',e=>{if(e.key==='Escape')close(false);if((win&&!assembled)||cam?.lock||zoomAt)return;if(e.key==='ArrowLeft')view=mm(axisRotation(V(0,1,0),-.2),view);if(e.key==='ArrowRight')view=mm(axisRotation(V(0,1,0),.2),view);if(e.key==='ArrowUp')view=mm(axisRotation(V(1,0,0),-.2),view);if(e.key==='ArrowDown')view=mm(axisRotation(V(1,0,0),.2),view)});
 // Bake a light translucent fog texture once; animate its DOM layers on GPU.
-function initAirMist(){try{
- const c=document.createElement('canvas'),w=384,h=192;c.width=w;c.height=h;
- const x=c.getContext('2d');if(!x||!x.createImageData)return;
- const img=x.createImageData(w,h),pixels=img.data;
- const hash=(a,b)=>{let n=Math.imul(a+173,374761393)^Math.imul(b+91,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};
- const noise=(a,b)=>{let i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v};
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-  const u=i/w,v=j/h,warp=noise(u*5+4,v*4+8);
-  const band=.24+.50*Math.sin(Math.PI*u)+.055*Math.sin(u*18+warp*3),d=(v-band)/(.075+.105*warp);
-  const twist=noise(u*7+d*.38,v*6+5),filament=.5+.5*Math.sin(d*5.2+u*11+twist*4);
-  const body=Math.exp(-d*d*.85)*(.53+.47*filament),n=.56*noise(u*8+d*.5,v*5)+.29*noise(u*17+2,v*9)+.15*noise(u*35,v*17+5);
-  const edge=Math.pow(Math.max(0,Math.sin(Math.PI*u)*Math.sin(Math.PI*v)),.60);
-  const density=Math.min(1,body*edge*Math.max(0,(n-.18)*1.7)),k=(j*w+i)*4;
-  pixels[k]=117+Math.round(n*32);pixels[k+1]=163+Math.round(n*29);pixels[k+2]=168+Math.round(n*27);pixels[k+3]=Math.round(density*142);
- }
- x.putImageData(img,0,0);$('scene').style.setProperty('--mist-map','url("'+c.toDataURL('image/png')+'")');
-}catch(e){console.warn('Mist texture fallback',e)}}
-initAirMist();
+// Soft turbulent clouds baked once; layered in a continuously varying
+// flow field. Low resolution and capped cadence keep the iPad GPU budget small.
+function initAirMist(){
+ try{
+  const rear=$('mistBack'),front=$('mistFront'),bc=rear.getContext('2d'),fc=front.getContext('2d');
+  if(!bc||!fc)return null;
+  const sprites=[],sw=160,sh=112;
+  const hash=(a,b,k)=>{let n=Math.imul(a+173,374761393)^Math.imul(b+91,668265263)^Math.imul(k+7,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};
+  function noise(x,y,k){let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(i,j,k)*(1-u)+hash(i+1,j,k)*u)*(1-v)+(hash(i,j+1,k)*(1-u)+hash(i+1,j+1,k)*u)*v}
+  for(let k=0;k<6;k++){
+   let c=document.createElement('canvas');c.width=sw;c.height=sh;let g=c.getContext('2d'),im=g.createImageData(sw,sh),px=im.data;
+   for(let j=0;j<sh;j++)for(let i=0;i<sw;i++){
+    let u=i/(sw-1),v=j/(sh-1),x=(u-.5)*2,y=(v-.5)*2;
+    let dx=(noise(u*3+4,v*3,k)-.5)*.49,dy=(noise(u*3,v*3+9,k+13)-.5)*.56;
+    let X=x+dx,Y=y+dy+.19*Math.sin(x*3+k*.8);
+    let envelope=Math.exp(-2.2*(X*X+Y*Y*1.52))*Math.pow(Math.max(0,Math.sin(Math.PI*u)*Math.sin(Math.PI*v)),1.28);
+    let n=.59*noise(u*5+dx*2,v*4+dy*2,k)+.27*noise(u*11+dy*3,v*9,k+17)+.14*noise(u*23,v*19,k+37);
+    let cloud=clamp((n-.20)/.64,0,1);cloud=cloud*cloud*(3-2*cloud);
+    let density=envelope*cloud,light=clamp(.65+n*.45,0,1),p=(j*sw+i)*4;
+    px[p]=Math.round(65+42*light);px[p+1]=Math.round(116+52*light);px[p+2]=Math.round(124+49*light);px[p+3]=Math.round(212*density);
+   }
+   g.putImageData(im,0,0);sprites.push(c);
+  }
+  // Different phases, sizes and lift rates prevent a mechanical repeating orbit.
+  let clouds=Array.from({length:15},(_,i)=>({phase:i*2.399963,rate:.035+hash(i,8,2)*.045,drift:.028+hash(i,4,3)*.035,size:.56+hash(i,2,7)*.78,angle:(hash(i,3,9)-.5)*.72,seed:hash(i,9,10)*TAU,front:i>=9,tex:i%6}));
+  let last=-Infinity,fw=0,fh=0,slow=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return function(t){
+   if(!W||!H||S<20||t-last<(slow?150:gesture||move?80:50))return;last=t;
+   let d=Math.min(.62,620/W,420/H),w=Math.max(1,Math.round(W*d)),h=Math.max(1,Math.round(H*d));
+   if(w!==fw||h!==fh){fw=w;fh=h;rear.width=front.width=w;rear.height=front.height=h}
+   bc.setTransform(d,0,0,d,0,0);fc.setTransform(d,0,0,d,0,0);bc.clearRect(0,0,W,H);fc.clearRect(0,0,W,H);
+   let time=t*.001*(slow?.28:1),R=S*1.46;
+   for(let c of clouds){
+    // Advect clouds around the silhouette with independent upward drift and slow curl.
+    let a=c.phase+time*c.rate,b=c.seed+time*c.drift,breath=.5+.5*Math.sin(b*1.7);
+    let radius=R*(.83+.28*Math.sin(b)),x=CX+Math.cos(a)*radius+S*.16*Math.sin(b*2.1);
+    let y=CY+Math.sin(a)*radius*.76-S*.14*Math.sin(b*1.5);
+    let depth=Math.sin(a+.62),edge=Math.abs(Math.cos(a)),g=c.front?fc:bc;
+    let opacity=c.front?(.12+.25*breath)*Math.pow(Math.max(0,depth),1.7)*(.48+.52*edge):(.38+.45*breath);
+    // Keep foreground wisps away from the central conductor and interface.
+    if(c.front){let dx=(x-CX)/S,dy=(y-CY)/S;opacity*=.45+.55*clamp((Math.hypot(dx,dy)-.58)/.7,0,1)}
+    if(opacity<.012)continue;
+    let width=S*c.size*(c.front?1.12:1.75)*(1+.18*Math.sin(b)),height=width*(.43+.15*breath),rot=c.angle+.29*Math.sin(a+b);
+    g.save();g.translate(x,y);g.rotate(rot);g.globalAlpha=opacity;g.drawImage(sprites[c.tex],-width*.5,-height*.5,width,height);g.restore();
+   }
+   bc.globalAlpha=fc.globalAlpha=1;
+  };
+ }catch(e){console.warn('Atmosphere unavailable',e);return null}
+}
+const paintAirMist=initAirMist();
 new ResizeObserver(size).observe(canvas);size();reset();requestAnimationFrame(frame);
 })();
 </script></body></html>
