@@ -31,6 +31,19 @@ html,body{background:#152a34}#shell{background:#425d63;box-shadow:none}#scope{fi
 button{color:#fff0d0;background:linear-gradient(#745949,#3f2e2c);border-color:#cdb07b;box-shadow:inset 0 0 0 2px #3b2a25}
 button:active{background:#526e66}#panel{background:radial-gradient(ellipse at 50% 0%,#674d47,#33272b 85%);border:2px solid #cfb077;box-shadow:0 0 0 4px #4c3831,0 18px 70px #0008;color:#fff1d8}#panel h2{color:#f7e5c4}#panel p{color:#f2e8d9}#modal{background:#172a38a3}
 @media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+/* Approved laboratory illustration: bottom console follows the desk, leaving all working parts unobscured. */
+#gameTitle{left:2.1%;top:1.9%;width:18%;font-size:1.65cqw;text-align:left;color:#fff4df;letter-spacing:.065em;text-shadow:0 2px 3px #1e3238}
+#headerPhase{left:2.2%;top:6.1%;width:18%;height:auto;justify-content:flex-start;background:#1f3038bd;border:1px solid #d6bd82a0;border-radius:4px;padding:.35cqw .65cqw}
+#phase{font-size:.98cqw;text-align:left;color:#fff0d4}
+#errorPanel{left:auto;right:5.2%;top:2.1%;width:11%;height:4.7%;border:1px solid #d3b579;background:#20313ad9;border-radius:5px}
+#close{top:1.8%;right:1.1%;width:3.3cqw;height:3.3cqw}
+#status,#right,#controls{top:84.1%;height:12.3%;border:1px solid #bca371;border-radius:7px;background:linear-gradient(145deg,#2c3c46eb,#283039f5);box-shadow:0 3px 12px #20303675,inset 0 0 0 2px #d4b87b2e;padding:.65cqw .9cqw}
+#status{left:12%;width:26%}#right{left:38.7%;width:23.6%;display:flex;flex-direction:column;justify-content:center}
+#controls{left:63%;width:25%;display:flex;justify-content:center;gap:.45cqw}
+#specimens .specimenRow{font-size:.87cqw;gap:.15cqw;line-height:1.05}#specimens .specimenRow canvas{width:2.05cqw;height:2.05cqw}#specimens .specimenRow b{font-size:1cqw}#specimens .specimenRow span{min-height:1.8cqw;color:#fff3dd}
+#remainingTime{font-size:1.23cqw}.analysisHead{font-size:1.05cqw}#flow,#flash,#order,#emptyControls{font-size:.92cqw}
+#focusLens{font-size:1cqw;background:linear-gradient(#3d726e,#284a50);border-color:#c8b580;padding:.45em 1em}
+#foot{bottom:.6%;font-size:.77cqw;letter-spacing:.035em}
 </style></head><body><main id="shell"><canvas id="scope" width="1600" height="900" aria-label="Поле микроскопа с четырьмя заслонками"></canvas><h1 id="gameTitle">Гемограф</h1><header id="headerPhase"><div id="phase"></div><div id="instruction"></div></header>
 <section id="status" aria-label="Цели анализа"><div id="specimens"></div></section>
 <aside id="right"><div class="analysisHead"><span>Объём образца</span><strong id="remainingTime">01:35</strong></div><div class="meter"><i id="sample"></i></div><p id="flow" class="flow"></p></aside>
@@ -41,14 +54,14 @@ button:active{background:#526e66}#panel{background:radial-gradient(ellipse at 50
 
 <script>
 (()=>{'use strict';
-const $=id=>document.getElementById(id),cv=$('scope'),W=1600,H=900,cx=800,cy=282,R=220;let ctx=cv.getContext('2d'),renderScale=1;let specimensReady=false,artFailed=false,specimenHudKey='';const specimenImages=Object.create(null);const atlasKinds=['blood','white','platelet','arc','depleted','healing','anomaly','toxin','foreign','velin','eyrit','alvey','merit','lumar','seyrin'];
+const $=id=>document.getElementById(id),cv=$('scope'),W=1600,H=900,cx=800,cy=206,R=230;let ctx=cv.getContext('2d'),renderScale=1;let specimensReady=false,artFailed=false,specimenHudKey='';const specimenImages=Object.create(null);const atlasKinds=['blood','white','platelet','arc','depleted','healing','anomaly','toxin','foreign','velin','eyrit','alvey','merit','lumar','seyrin'];
 const types={blood:{name:'Клетка крови',c:'#b85b6b'},arc:{name:'Активный энарин',c:'#76e4d3'},foreign:{name:'Чужеродное соединение',c:'#c7a2ef'},anomaly:{name:'Нестабильный энарин',c:'#f0cf86'},white:{name:'Лейкоцит',c:'#e6e2d6'},platelet:{name:'Тромбоцит',c:'#e6a184'},toxin:{name:'Продукт распада энарина',c:'#bc8a65'},healing:{name:'Связанный энарин',c:'#55c99a'},depleted:{name:'Истощённый энарин',c:'#8eabbc'},velin:{name:'Велин',c:'#48cb88',role:'Связь с тканями'},eyrit:{name:'Эйрит',c:'#6db9f5',role:'Передача энергии'},alvey:{name:'Альвей',c:'#ae80e5',role:'Стабилизация заряда'},merit:{name:'Мерит',c:'#eee7d6',role:'Защита от перегрузки'},lumar:{name:'Люмар',c:'#efcc72',role:'Свечение татуировки'},seyrin:{name:'Сейрин',c:'#a8c1d5',role:'Перенос через кровь'}};
 const phases=[
 {name:'I. Накопление и перенос',hint:'Выдели активный энарин, велин и сейрин. Во время пульсации кровоток ускоряется.',need:{arc:5,velin:4,seyrin:4},duration:95,spawn:1.06,speed:4.18,junk:['blood','white','platelet','depleted','healing']},
 {name:'II. Передача и защита',hint:'Собирай эйрит, альвей и мерит в указанной очередности. Они отвечают за передачу, стабилизацию и защиту.',need:{eyrit:5,alvey:5,merit:5},order:['eyrit','alvey','merit'],duration:120,spawn:.88,speed:3.72,junk:['blood','white','platelet','toxin','healing','depleted','arc','foreign','velin']},
 {name:'III. Следы перегрузки',hint:'Выдели люмар, нестабильный энарин и чужеродное соединение. Фокус линзы раскрывает скрытый энарин на 5 секунд; восстановление — 4 секунды.',need:{lumar:5,anomaly:5,foreign:4},duration:120,spawn:.79,speed:3.36,junk:['blood','white','platelet','toxin','healing','arc','depleted','eyrit','alvey','merit','seyrin']}
 ];
-const lanes=[{x:472,y:212,s:-1,upper:true,key:'q'},{x:475,y:426,s:-1,upper:false,key:'a'},{x:1124,y:212,s:1,upper:true,key:'e'},{x:1124,y:426,s:1,upper:false,key:'d'}];
+const lanes=[{x:432,y:605,hx:432,hy:526,s:-1,upper:true,key:'q',coupling:[548,199]},{x:677,y:605,hx:694,hy:530,s:-1,upper:false,key:'a',coupling:[548,319]},{x:928,y:605,hx:928,hy:524,s:1,upper:true,key:'e',coupling:[1052,199]},{x:1179,y:605,hx:1179,hy:525,s:1,upper:false,key:'d',coupling:[1052,319]}];
 let hudAt=0;let stage=0,mode='intro',particles=[],counts={},contamination=0,elapsed=0,acc=0,last=0,openGates=[false,false,false,false],sound=null,noticeUntil=0,complete=false,finalCounts={},lastLane=-1,flashTimes=[0,0,0,0],outcomes=[];
 const ambient=Array.from({length:48},()=>({x:Math.random()*800-400,y:Math.random()*800-400,r:7+Math.random()*21,a:Math.random()*6.28,sp:.1+Math.random()*.32,alpha:.09+Math.random()*.16}));
 function audio(){try{if(!sound)sound=new (window.AudioContext||window.webkitAudioContext)();if(sound.state==='suspended')sound.resume()}catch(e){}}
@@ -71,7 +84,7 @@ function close(){resetGate();mode='closed';if(parent!==window)parent.postMessage
 $('close').onclick=close;$('leave').onclick=close;
 function gate(i){if(mode!=='play'||stopIntake||i<0||i>3)return;openGates[i]=!openGates[i];tone(openGates[i]?245:140,.095,.028)}
 function pos(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();let p=pos(e),i=lanes.findIndex(l=>Math.abs(p.x-l.x)<73&&p.y>l.y-130&&p.y<l.y+67);if(i>=0){audio();gate(i)}});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();let p=pos(e),i=lanes.findIndex(l=>Math.abs(p.x-l.x)<88&&p.y>480&&p.y<681);if(i<0)i=lanes.findIndex(l=>Math.abs(p.x-l.coupling[0])<35&&Math.abs(p.y-l.coupling[1])<31);if(i>=0){audio();gate(i)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){close();return}if(e.code==='Space'){e.preventDefault();focusLens();return}let i=lanes.findIndex(l=>l.key===e.key.toLowerCase());if(i>=0&&!e.repeat){e.preventDefault();audio();gate(i)}});document.addEventListener('visibilitychange',()=>{last=0});
 function advance(dt){
  const p=phases[stage];elapsed+=dt;collectorPulse=Math.max(0,collectorPulse-dt*1.65);wastePulse=wastePulse.map(n=>Math.max(0,n-dt*2));
@@ -85,7 +98,7 @@ function advance(dt){
     if(a.good){reserved[a.k]--;counts[a.k]++;streak++;tone(690,.12,.028);note(streak>=3?'Чистая серия: '+streak:'Образец принят')}
     else{reservedErrors--;contamination++;streak=0;tone(130,.20,.045);note(contamination>MAX_ERRORS?'Анализ некорректен':'Загрязнение: '+contamination+' / '+MAX_ERRORS)}
    }
-   if(!a.captured&&prev<2.10&&a.exitAge>=2.10){const l=lanes[a.lane],side=a.lane<2?0:1;wastePulse[side]=1;splitEffects.push({side,k:a.k,start:elapsed,seed:a.a,y:l.upper?373:407});tone(245,.075,.009)}
+   if(!a.captured&&prev<2.10&&a.exitAge>=2.10){const l=lanes[a.lane],side=a.lane<2?0:1;wastePulse[side]=1;splitEffects.push({side,k:a.k,start:elapsed,seed:a.a,y:l.upper?328:375});tone(245,.075,.009)}
    continue}
   a.t+=dt/a.speed*(stage===0&&flowing?1.13:1);if(a.t>=1){a.done=true;a.t=1;a.exitAge=0;
    if(!stopIntake&&!pendingResult&&openGates[a.lane]){
@@ -116,7 +129,7 @@ function particle(k,x,y,r,a,hidden=false,reveal=null){if(k==='blood'){blood(x,y,
  if(!['white','platelet','toxin','depleted','seyrin'].includes(k)){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha*=.035+.035*(.5+.5*Math.sin(a*3.1));ctx.drawImage(img,-d/2,-d/2,d,d);ctx.restore()}ctx.restore()}
 let daylightArt=null,daylightReady=false;
 function artworkAvailable(){return daylightReady&&specimensReady}
-function loadDaylight(){const im=new Image();im.onload=()=>{if(im.naturalWidth!==1600||im.naturalHeight!==900){artFailed=true;refreshArtworkGate();return}daylightArt=im;daylightReady=true;refreshArtworkGate()};im.onerror=()=>{artFailed=true;refreshArtworkGate()};im.src='hemograph-daylight.webp?v=526'}
+function loadDaylight(){const im=new Image();im.onload=()=>{if(im.naturalWidth!==1600||im.naturalHeight!==900){artFailed=true;refreshArtworkGate();return}daylightArt=im;daylightReady=true;refreshArtworkGate()};im.onerror=()=>{artFailed=true;refreshArtworkGate()};im.src='hemograph-approved.webp?v=527'}
 function refreshArtworkGate(){if(mode!=='intro')return;const b=$('proceed');if(artworkAvailable()){prep();return}if(artFailed){$('modalTitle').textContent='Не удалось загрузить рисунки';$('modalText').textContent='Гемограф использует нарисованные текстуры. Повтори загрузку, чтобы не подменять их упрощённой графикой.';b.disabled=false;b.textContent='Повторить загрузку';b.onclick=()=>location.reload()}else{b.disabled=true;b.textContent='Загрузка иллюстраций…'}}
 function loadSpecimenAtlas(){const image=new Image();image.onload=()=>{try{if(image.naturalWidth!==400||image.naturalHeight!==240)throw Error('Incorrect atlas dimensions');for(let i=0;i<atlasKinds.length;i++){const c=document.createElement('canvas');c.width=c.height=80;c.getContext('2d').drawImage(image,(i%5)*80,Math.floor(i/5)*80,80,80,0,0,80,80);specimenImages[atlasKinds[i]]=c}if(Object.keys(types).some(k=>!specimen(k)))throw Error('Incomplete painted specimen atlas');specimensReady=true;specimenHudKey='';refreshArtworkGate()}catch(e){artFailed=true;console.warn('Hemograph specimen atlas',e);refreshArtworkGate()}};image.onerror=()=>{artFailed=true;refreshArtworkGate()};image.src='hemograph-specimens.webp?v=523'}
 // Routes follow the actual painted optical chamber, four valves, and two outer glass chambers.
@@ -124,53 +137,62 @@ function point(x,y){return{x,y}}
 function cubicAt(a,b,c,d,u){const v=1-u;return{x:v*v*v*a.x+3*v*v*u*b.x+3*v*u*u*c.x+u*u*u*d.x,y:v*v*v*a.y+3*v*v*u*b.y+3*v*u*u*c.y+u*u*u*d.y}}
 function mirror(l,x,y){return point(l.s<0?x:1600-x,y)}
 function arc(l,p0,p1,p2,p3,u){return cubicAt(...[p0,p1,p2,p3].map(p=>mirror(l,p[0],p[1])),Math.max(0,Math.min(1,u)))}
+// The glass channels of the approved painting run from the central fittings to each side chamber.
 function inlet(l,u){
- if(l.upper)return arc(l,[776,178],[725,181],[568,210],[472,212],u);
- return arc(l,[779,326],[713,333],[590,431],[475,426],u)
+ if(l.upper)return arc(l,[550,199],[460,222],[408,92],[310,149],u);
+ return arc(l,[550,318],[468,326],[397,234],[331,363],u)
 }
 function outlet(l,u){
- if(l.upper){if(u<.61)return arc(l,[472,212],[369,250],[313,115],[217,155],u/.61);
- if(u<.78)return arc(l,[217,155],[177,158],[177,245],[174,295],(u-.61)/.17);
- return arc(l,[174,295],[171,325],[182,355],[174,373],(u-.78)/.22)}
- if(u<.72)return arc(l,[475,426],[371,391],[318,510],[257,471],u/.72);
- return arc(l,[257,471],[230,474],[173,447],[174,407],(u-.72)/.28)
+ if(l.upper){if(u<.42)return arc(l,[310,149],[268,151],[224,173],[194,210],u/.42);return arc(l,[194,210],[179,252],[193,299],[183,328],(u-.42)/.58)}
+ if(u<.38)return arc(l,[331,363],[290,363],[250,366],[219,367],u/.38);
+ return arc(l,[219,367],[207,365],[190,370],[183,375],(u-.38)/.62)
 }
+// Open valves route through the return manifold: the opaque metal hides the
+// sample until it reaches the clear return line and the main glass vessel.
 function catchPath(l,u){
- if(l.upper){if(u<.65)return arc(l,[472,212],[561,210],[682,230],[754,332],u/.65);
- return arc(l,[754,332],[803,380],[800,430],[800,535],(u-.65)/.35)}
- if(u<.62)return arc(l,[475,426],[565,423],[670,346],[747,390],u/.62);
- return arc(l,[747,390],[798,414],[801,470],[800,535],(u-.62)/.38)
+ const a=inlet(l,1),p=point(l.x,615),center=point(800,615);
+ if(u<.36)return cubicAt(a,mirror(l,321,426),mirror(l,316,570),p,u/.36);
+ if(u<.69)return cubicAt(p,point(p.x+(800-p.x)*.35,615),point(800-(800-p.x)*.1,615),center,(u-.36)/.33);
+ if(u<.87)return cubicAt(center,point(800,540),point(800,455),point(800,420),(u-.69)/.18);
+ return cubicAt(point(800,420),point(800,408),point(800,394),point(800,385),(u-.87)/.13);
 }
+function inletOpacity(u){return clamp01(u/.07)}
+function outletOpacity(l,u){return l.upper?.10+.9*clamp01((u-.24)/.28):.12+.88*clamp01((u-.12)/.40)}
+function returnOpacity(u){if(u<.36)return 1-clamp01(u/.12);if(u<.69)return .85*Math.sin(Math.PI*(u-.36)/.33);if(u<.87)return 0;return Math.sin(Math.PI*(u-.87)/.13)}
+
 function clamp01(n){return Math.max(0,Math.min(1,n))}
 function drawValve(l,i,t){
  const a=gateMotion[i],x=l.x,y=l.y;
- // Body and wheel are painted into the scene. Light is only added to their glass
- // and metal highlights; the inactive body retains its original neutral texture.
- if(a>.003){ctx.save();ctx.beginPath();ctx.roundRect(x-30,y-23,60,44,10);ctx.clip();ctx.globalCompositeOperation='screen';ctx.globalAlpha=a*.78;
- const g=ctx.createLinearGradient(x-30,y-20,x+30,y+20);g.addColorStop(0,'#1da9a9');g.addColorStop(.38,'#63fce9');g.addColorStop(.68,'#b4ffed');g.addColorStop(1,'#0b797c');rr(x-30,y-23,60,44,9,g,null);ctx.globalAlpha=a*.42;rr(x-29,y-5,58,4,2,'#d7fff1',null);ctx.restore()}
- if(a>.01){ctx.save();ctx.globalAlpha=a*.32;ctx.shadowColor='#45fbe0';ctx.shadowBlur=15;ctx.strokeStyle='#c2ffdf';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y-94,50,24,0,0,6.283);ctx.stroke();ctx.restore()}
- if(flashTimes[i]>elapsed){const u=clamp01((flashTimes[i]-elapsed)/.65);ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.35*u;circle(x,y,55,grad(x,y,55,'#c7ffed','#8fffe000'));ctx.restore()}
+ // Independent open state: activate the jewel, the physical hand control
+ // and the corresponding channel fitting, without redrawing the painted metal.
+ ctx.save();ctx.globalCompositeOperation='screen';
+ if(a>.003){ctx.globalAlpha=.7*a;const g=ctx.createRadialGradient(x,y,1,x,y,40);g.addColorStop(0,'#e1fff6');g.addColorStop(.24,'#65ffe1aa');g.addColorStop(1,'#30f2d200');circle(x,y,40,g);
+ ctx.globalAlpha=a*.55;ctx.shadowColor='#65f9dc';ctx.shadowBlur=14;ctx.strokeStyle='#c2fff0';ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(l.hx,l.hy,39,15,0,0,6.283);ctx.stroke();ctx.shadowBlur=0;
+ const [gx,gy]=l.coupling;ctx.globalAlpha=a*.50;circle(gx,gy,28,grad(gx,gy,28,'#b1ffed','#4bffe100'))}
+ if(flashTimes[i]>elapsed){const u=clamp01((flashTimes[i]-elapsed)/.65);ctx.globalAlpha=.48*u;circle(x,y,55,grad(x,y,55,'#c7ffed','#8fffe000'))}
+ ctx.restore();
+ // A small clear state light next to the painted handwheel, no lettering or runes.
+ ctx.save();ctx.shadowColor=a>.5?'#56f6d4':'#0003';ctx.shadowBlur=a>.5?9:0;circle(x,y+47,4.6,a>.5?'#aaffdf':'#37474b','#d4c098',.8);ctx.restore();
 }
-function drawWaste(t){for(let i=0;i<2;i++){const x=i===0?174:1426,pulse=wastePulse[i];ctx.save();ctx.beginPath();ctx.roundRect(x-66,294,132,190,20);ctx.clip();if(pulse>0){ctx.globalCompositeOperation='screen';ctx.globalAlpha=pulse*.72;circle(x,393,100,grad(x,393,100,'#b4fff4bb','#4cf8d200'));ctx.globalAlpha=1}
- for(let j=0;j<12;j++){const y=475-((t*(18+pulse*55)+j*16+i*10)%176),dx=Math.sin(j*2.7+t*.7)*42;ctx.globalAlpha=.07+pulse*.45;circle(x+dx,y,1.3+pulse*.9,'#b9fff0')}
+function drawWaste(t){for(let i=0;i<2;i++){const x=i===0?183:1417,pulse=wastePulse[i];ctx.save();ctx.beginPath();ctx.roundRect(x-93,216,186,246,24);ctx.clip();if(pulse>0){ctx.globalCompositeOperation='screen';ctx.globalAlpha=pulse*.72;circle(x,374,102,grad(x,374,102,'#b4fff4bb','#4cf8d200'));ctx.globalAlpha=1}
+ for(let j=0;j<12;j++){const y=452-((t*(18+pulse*55)+j*19+i*10)%222),dx=Math.sin(j*2.7+t*.7)*64;ctx.globalAlpha=.08+pulse*.45;circle(x+dx,y,1.3+pulse*.9,'#b9fff0')}
  ctx.restore()}}
-function drawSplitEffects(){for(const fx of splitEffects){const u=clamp01((elapsed-fx.start)/.78),x=fx.side===0?174:1426,y=fx.y,img=specimen(fx.k);ctx.save();ctx.beginPath();ctx.roundRect(x-65,294,130,191,18);ctx.clip();
- if(u<.25){ctx.globalCompositeOperation='screen';ctx.globalAlpha=(1-u/.25)*.85;const g=ctx.createRadialGradient(x,y,0,x,y,45);g.addColorStop(0,'#ffffff');g.addColorStop(.3,types[fx.k].c+'d0');g.addColorStop(1,types[fx.k].c+'00');circle(x,y,45,g);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
+function drawSplitEffects(){for(const fx of splitEffects){const u=clamp01((elapsed-fx.start)/.78),x=fx.side===0?183:1417,y=fx.y,img=specimen(fx.k);ctx.save();ctx.beginPath();ctx.roundRect(x-92,216,184,246,22);ctx.clip();
+ if(u<.25){ctx.globalCompositeOperation='screen';ctx.globalAlpha=(1-u/.25)*.85;const g=ctx.createRadialGradient(x,y,0,x,y,49);g.addColorStop(0,'#ffffff');g.addColorStop(.3,types[fx.k].c+'d0');g.addColorStop(1,types[fx.k].c+'00');circle(x,y,49,g);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
  if(img){const iw=img.width,ih=img.height;for(let j=0;j<12;j++){const a=j*2.39996+fx.seed,r=u*(18+(j%4)*9),px=x+Math.cos(a)*r,py=y+Math.sin(a)*r-u*24,sw=iw/4,sh=ih/3,d=Math.max(.6,13*(1-u));ctx.save();ctx.globalAlpha=(1-u)*(1-u);ctx.translate(px,py);ctx.rotate(a+u*2);ctx.drawImage(img,(j%4)*sw,Math.floor(j/4)*sh,sw,sh,-d/2,-d/2,d,d);ctx.restore()}}
  ctx.globalAlpha=(1-u)*.7;ctx.strokeStyle='#c2fce9';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y,5+u*34,3+u*19,0,0,6.283);ctx.stroke();ctx.restore()}}
 function drawReceiver(t){
- // Preserve the painted gold bezel and optical reflections; only the liquid is animated.
- const x=800,top=451,bottom=638,h=(bottom-top)*visualFill,surface=bottom-h;
- ctx.save();ctx.beginPath();ctx.moveTo(751,454);ctx.quadraticCurveTo(800,445,849,454);ctx.lineTo(849,632);ctx.lineTo(821,638);ctx.lineTo(800,624);ctx.lineTo(779,638);ctx.lineTo(751,632);ctx.closePath();ctx.clip();
- if(h>.3){const g=ctx.createLinearGradient(750,0,850,0);g.addColorStop(0,'#6c1433e0');g.addColorStop(.18,'#962f4ae6');g.addColorStop(.47,'#48162de3');g.addColorStop(.73,'#8b2e48e0');g.addColorStop(1,'#47182ce8');ctx.fillStyle=g;
- ctx.beginPath();ctx.moveTo(750,surface+Math.sin(t*3)*1.5+Math.sin(t*10)*liquidSlosh*4);ctx.bezierCurveTo(780,surface-4,823,surface+Math.sin(t*3.2)*3,850,surface);ctx.lineTo(850,bottom+1);ctx.lineTo(750,bottom+1);ctx.closePath();ctx.fill();
+ const x=800,top=159,bottom=423,h=(bottom-top)*visualFill,surface=bottom-h;
+ ctx.save();ctx.beginPath();ctx.moveTo(731,156);ctx.lineTo(760,154);ctx.lineTo(800,174);ctx.lineTo(840,154);ctx.lineTo(871,156);ctx.lineTo(871,385);ctx.quadraticCurveTo(864,414,828,425);ctx.lineTo(800,405);ctx.lineTo(774,425);ctx.quadraticCurveTo(738,416,731,389);ctx.closePath();ctx.clip();
+ if(h>.3){const g=ctx.createLinearGradient(730,0,872,0);g.addColorStop(0,'#8a2442e0');g.addColorStop(.18,'#ae3654e8');g.addColorStop(.47,'#48162de3');g.addColorStop(.73,'#96314de3');g.addColorStop(1,'#551c34e8');ctx.fillStyle=g;
+ ctx.beginPath();ctx.moveTo(730,surface+Math.sin(t*3)*1.5+Math.sin(t*10)*liquidSlosh*4);ctx.bezierCurveTo(770,surface-4,832,surface+Math.sin(t*3.2)*3,872,surface);ctx.lineTo(872,bottom+4);ctx.lineTo(730,bottom+4);ctx.closePath();ctx.fill();
  if(visualDirt>.001){ctx.save();ctx.globalAlpha=visualDirt*.75;ctx.fillStyle='#653d3a';ctx.fill();ctx.restore()}
- ctx.strokeStyle='#ffc6d49e';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(752,surface);ctx.bezierCurveTo(780,surface-4,822,surface+Math.sin(t*3.2)*3,848,surface);ctx.stroke();
- for(let j=0;j<Math.min(fillCount*3,32);j++){const yy=bottom-((j*13+t*12)%187);if(yy<surface)continue;const px=x+Math.sin(j*2.7+t*.6)*34;circle(px,yy,1.1+(j%3)*.65,j%3===0?'#84f7dcaa':'#fcb1c08e')}
+ ctx.strokeStyle='#ffc6d49e';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(732,surface);ctx.bezierCurveTo(770,surface-4,832,surface+Math.sin(t*3.2)*3,870,surface);ctx.stroke();
+ for(let j=0;j<Math.min(fillCount*3,32);j++){const yy=bottom-((j*13+t*12)%264);if(yy<surface)continue;const px=x+Math.sin(j*2.7+t*.6)*50;circle(px,yy,1.1+(j%3)*.65,j%3===0?'#84f7dcaa':'#fcb1c08e')}
  }
- // Original glass highlights remain visible, even as the real sample rises.
- if(h>.3){ctx.globalAlpha=.18;ctx.drawImage(daylightArt,750,450,100,190,750,450,100,190);ctx.globalAlpha=1}
- if(collectorPulse>0){ctx.globalCompositeOperation='screen';ctx.globalAlpha=collectorPulse*.8;circle(x,532,83,grad(x,532,83,'#b8ffe6bb','#4cffe300'));ctx.globalAlpha=1}ctx.restore()
+ // Restore the original painted vertical glass reflections over the moving fluid.
+ if(h>.3){ctx.globalAlpha=.17;ctx.drawImage(daylightArt,730,156,142,269,730,156,142,269);ctx.globalAlpha=1}
+ if(collectorPulse>0){ctx.globalCompositeOperation='screen';ctx.globalAlpha=collectorPulse*.8;circle(x,380,83,grad(x,380,83,'#b8ffe6bb','#4cffe300'));ctx.globalAlpha=1}ctx.restore()
 }
 
 function drawCatchEffects(){for(const fx of catchEffects){const age=elapsed-fx.start;if(age<0||age>.8)continue;const l=lanes[fx.lane],c=fx.good?types[fx.k].c:'#ff8b89',u=Math.min(1,age/.78),alpha=(1-u)*(1-u),radius=13+64*u;ctx.save();ctx.globalCompositeOperation='lighter';const halo=ctx.createRadialGradient(l.x,l.y,2,l.x,l.y,76);halo.addColorStop(0,c+'bb');halo.addColorStop(.25,c+'60');halo.addColorStop(1,c+'00');ctx.globalAlpha=alpha;circle(l.x,l.y,76,halo);
@@ -183,18 +205,15 @@ function draw(t){
  ctx.setTransform(renderScale,0,0,renderScale,0,0);ctx.clearRect(0,0,W,H);
  if(!daylightReady)return;ctx.drawImage(daylightArt,0,0,W,H);
  drawWaste(t);drawReceiver(t);
- // A subtle real flow within each quadrant of the optical chamber.
- ctx.save();ctx.beginPath();ctx.arc(800,282,207,0,6.283);ctx.clip();
- for(let i=0;i<4;i++){const l=lanes[i];for(let j=0;j<6;j++){const u=(t*(flowing?.19:.12)+j*.17+i*.06)%1,pt=inlet(l,u);ctx.globalAlpha=.19;circle(pt.x,pt.y+Math.sin(j*2+t)*7,1.1+(j%2)*.5,'#c8fff4')}}ctx.restore();
- for(const p of particles){if(p.captured)continue;const l=lanes[p.lane],u=p.done?clamp01(p.exitAge/2.10):p.t,pt=p.done?outlet(l,u):inlet(l,u);let opacity=1,r=19;
- if(!p.done){opacity=clamp01(u/.07)*(1-.66*clamp01((u-.69)/.25));r=19}
- else{if(l.upper&&u>.59&&u<.79)opacity=.2+.8*Math.abs((u-.69)/.10);r=19*(1-.46*clamp01((u-.82)/.18))}
+ // Real particles and fine suspended matter follow the four painted glass tubes.
+ for(let i=0;i<4;i++){const l=lanes[i];for(let j=0;j<6;j++){const u=(t*(flowing?.19:.12)+j*.17+i*.06)%1,pt=inlet(l,u);ctx.save();ctx.globalAlpha=.20*inletOpacity(u);circle(pt.x,pt.y+Math.sin(j*2+t)*6,1.1+(j%2)*.5,'#c8fff4');ctx.restore()}}
+ for(const p of particles){if(p.captured)continue;const l=lanes[p.lane],u=p.done?clamp01(p.exitAge/2.10):p.t,pt=p.done?outlet(l,u):inlet(l,u);let opacity=p.done?outletOpacity(l,u):inletOpacity(u),r=p.done?19*(1-.46*clamp01((u-.82)/.18)):19;
  const reveal=p.k==='anomaly'?(p.done&&u>.82?1:stage===2?(elapsed<focusUntil?1:Math.max(0,Math.min(.24,(Math.sin(t*4+p.a)-.65)*.7))):1):null;
  ctx.save();ctx.globalAlpha=clamp01(opacity);particle(p.k,pt.x,pt.y,r,p.a+t*.36+.13*Math.sin(t*2+p.a),false,reveal);ctx.restore()}
  for(let i=0;i<4;i++)drawValve(lanes[i],i,t);
- for(const p of particles){if(!p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/1.26),pt=catchPath(l,u);ctx.save();ctx.globalAlpha=u>.86?clamp01((1-u)/.14):1;const rad=19*(1-.6*clamp01(u/.7));if(p.k!=='blood'&&u>.05){const behind=catchPath(l,Math.max(0,u-.05));ctx.save();ctx.lineCap='round';ctx.strokeStyle=types[p.k].c+'99';ctx.lineWidth=Math.max(2,rad*.28);ctx.shadowColor=types[p.k].c;ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(behind.x,behind.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();ctx.restore()}particle(p.k,pt.x,pt.y,rad,p.a+t*.8,false);ctx.restore()}
+ for(const p of particles){if(!p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/1.26),pt=catchPath(l,u),opacity=returnOpacity(u);if(opacity<.003)continue;ctx.save();ctx.globalAlpha=opacity;const rad=19*(1-.6*clamp01(u/.7));if(p.k!=='blood'&&u>.05){const behind=catchPath(l,Math.max(0,u-.04));ctx.save();ctx.lineCap='round';ctx.strokeStyle=types[p.k].c+'99';ctx.lineWidth=Math.max(2,rad*.28);ctx.shadowColor=types[p.k].c;ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(behind.x,behind.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();ctx.restore()}particle(p.k,pt.x,pt.y,rad,p.a+t*.8,false);ctx.restore()}
  drawSplitEffects();drawCatchEffects();
- if(stage===2&&elapsed<focusUntil){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.65;circle(800,282,207,null,'#8af9e6',2);ctx.setLineDash([6,14]);circle(800,282,199,null,'#b4fff1',1.2);ctx.restore()}
+ if(stage===2&&elapsed<focusUntil){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.65;for(const l of lanes){ctx.beginPath();for(let j=0;j<=28;j++){const p=inlet(l,j/28);if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}ctx.strokeStyle='#8af9e6';ctx.lineWidth=1.5;ctx.setLineDash([6,14]);ctx.stroke()}ctx.restore()}
 }
 
 function resizeOptics(){const b=cv.getBoundingClientRect();renderScale=Math.max(1,Math.min(2,(window.devicePixelRatio||1)*b.width/W));const w=Math.round(W*renderScale),h=Math.round(H*renderScale);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}addEventListener('resize',resizeOptics);resizeOptics();function frame(ms){let dt=last?Math.min(.045,(ms-last)/1000):0;last=ms;if(mode==='play'&&!document.hidden)advance(dt);for(let i=0;i<4;i++){const goal=openGates[i]?1:0;gateMotion[i]+=(goal-gateMotion[i])*(1-Math.exp(-dt*15));if(Math.abs(goal-gateMotion[i])<.002)gateMotion[i]=goal}draw(ms/1000);requestAnimationFrame(frame)}prep();loadSpecimenAtlas();loadDaylight();requestAnimationFrame(frame);
