@@ -228,7 +228,14 @@ function comparisonControls(stage,chars,id){
  paint();return controls;
 }
 function open(container,characters){host=container;provider=characters;host.hidden=false;draw();store()?.ready.then(()=>{if(host===container&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}).catch(()=>{});}
-const canonPath=id=>'assets/canon/'+id+'.jpeg?v=347';
+const styledCards=new Set(["kelt","gideon","adro","matthew","remi","tom","registrar","clerk","duty","bruno","dario","livia","agata","felix","mira","evelin","silas","ofelia","loran","severin","greta","oswald","naya","gustav","runa","timon","edgar","viola","kassian"]);
+function loadCanon(img,id,source=false,link=null){
+ const styled=!source && styledCards.has(id);
+ const path=styled?'assets/canon/styled/'+id+'.webp?v=533':'assets/canon/'+id+'.jpeg?v=347';
+ img.onerror=styled?()=>loadCanon(img,id,true,link):null;
+ if(link)link.href=path;
+ img.src=path;
+}
 function showCanon(current){
  const id=current.id,profile=window.algarCanon?.profiles?.[id],r=record(id);
  const box=el('dialog'),top=el('div'),body=el('div'),form=el('div');
@@ -241,8 +248,23 @@ function showCanon(current){
  form.style.cssText='flex:1 1 310px;min-width:0';
  const link=(text,path)=>{const a=el('a','',text);a.href=path;a.target='_blank';a.rel='noopener';a.style.color='#65420b';return a;};
  if(profile){
-  const a=link('',canonPath(id)),img=el('img');img.src=a.href;img.alt='Открыть оригинал · '+current.name;
-  a.style.cssText='flex:1 1 330px;min-width:0';img.style.cssText='width:100%;height:auto;display:block';a.append(img,document.createTextNode('Открыть оригинал'));body.append(a);
+  const art=el('div'),a=link('',''),img=el('img');
+  art.style.cssText='flex:1 1 330px;min-width:0';
+  if(styledCards.has(id)){
+   let source=false;
+   const toggle=button('Показать исходную карточку',()=>{
+    source=!source;
+    loadCanon(img,id,source,a);
+    toggle.textContent=source?'Показать новую карточку':'Показать исходную карточку';
+   });
+   toggle.style.cssText='display:block;width:100%;min-height:44px;margin:0 0 8px;background:#302317;color:#ffedc5;border:1px solid #a88149;border-radius:8px;font:inherit;cursor:pointer';
+   art.append(toggle);
+  }
+  img.alt='Канон · '+current.name;
+  img.style.cssText='width:100%;height:auto;display:block';
+  loadCanon(img,id,false,a);
+  a.append(img,document.createTextNode('Открыть в полном размере'));
+  art.append(a);body.append(art);
   form.append(el('strong','',profile[0]),el('p','',profile[1]),el('p','',profile[2]));
  }
  const details=el('details');details.append(el('summary','','Общие пометки по отрисовке'));
@@ -285,7 +307,7 @@ function draw(){
   // Reference sheets belong in the manager, never on the dialogue stage.
   const preview=button('',()=>showCanon(current)),img=el('img');
   img.alt='Канон · '+current.name;
-  img.src=canonPath(current.id);
+  loadCanon(img,current.id);
   img.style.cssText='display:block;max-width:100%;max-height:58dvh;margin:auto';
   preview.append(img);
   card.append(preview);
