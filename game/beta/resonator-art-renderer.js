@@ -35,63 +35,36 @@ void exitFace(vec3 p,vec3 d,vec4 plane,inout float dist,inout vec3 normal){
  float den=dot(plane.xyz,d);if(den>.0001){float t=(plane.w-dot(plane.xyz,p))/den;if(t>.0002&&t<dist){dist=t;normal=plane.xyz;}}
 }
 void coreExit(vec3 p,vec3 d,inout float dist,inout vec3 normal){
- exitFace(p,d,vec4(-0.2183090,0.9502953,-0.2219911,0.4285591),dist,normal);
- exitFace(p,d,vec4(0.0573854,0.9170803,0.3945513,0.4470015),dist,normal);
- exitFace(p,d,vec4(0.3218672,0.8324784,-0.4509781,0.4393999),dist,normal);
- exitFace(p,d,vec4(0.6700497,0.7204054,0.1790234,0.4290583),dist,normal);
- exitFace(p,d,vec4(0.7230520,0.6907804,-0.0042855,0.4214578),dist,normal);
- exitFace(p,d,vec4(-0.2569501,0.9368104,-0.2374089,0.4269458),dist,normal);
- exitFace(p,d,vec4(-0.0489596,0.7784180,0.6258341,0.4323007),dist,normal);
- exitFace(p,d,vec4(-0.6861245,0.6625564,0.3004200,0.4438491),dist,normal);
- exitFace(p,d,vec4(-0.5953225,0.5786956,0.5574070,0.4244574),dist,normal);
- exitFace(p,d,vec4(-0.3346096,0.8501565,-0.4065345,0.4341123),dist,normal);
- exitFace(p,d,vec4(0.3060329,0.6988912,-0.6464479,0.4346566),dist,normal);
- exitFace(p,d,vec4(0.0303045,0.6115853,-0.7905979,0.4350316),dist,normal);
- exitFace(p,d,vec4(0.1335780,0.4879932,0.8625657,0.4128801),dist,normal);
- exitFace(p,d,vec4(0.6575065,0.3773843,0.6521245,0.4127264),dist,normal);
- exitFace(p,d,vec4(0.5667766,0.3397371,0.7505618,0.4064800),dist,normal);
- exitFace(p,d,vec4(-0.7246547,0.5045763,-0.4693382,0.4511644),dist,normal);
- exitFace(p,d,vec4(-0.9447532,0.3068254,-0.1153236,0.4350901),dist,normal);
- exitFace(p,d,vec4(0.8386518,0.5377790,-0.0863539,0.4258214),dist,normal);
- exitFace(p,d,vec4(0.7260116,0.3137875,-0.6119188,0.4335565),dist,normal);
- exitFace(p,d,vec4(-0.6247014,0.3823062,0.6808745,0.4181091),dist,normal);
- exitFace(p,d,vec4(-0.0566960,0.2282410,0.9719525,0.4051000),dist,normal);
- exitFace(p,d,vec4(-0.2739894,0.1622539,0.9479470,0.4067082),dist,normal);
- exitFace(p,d,vec4(-0.0808329,0.2942473,-0.9523049,0.4361006),dist,normal);
- exitFace(p,d,vec4(-0.5143750,0.0183484,-0.8573690,0.4230966),dist,normal);
- exitFace(p,d,vec4(0.9726575,0.1028347,0.2082367,0.4265028),dist,normal);
- exitFace(p,d,vec4(-0.9709488,0.2196956,-0.0948276,0.4333205),dist,normal);
- exitFace(p,d,vec4(-0.8423373,0.0129764,0.5387944,0.4254323),dist,normal);
- exitFace(p,d,vec4(-0.9354492,-0.0415458,0.3510109,0.4303260),dist,normal);
- exitFace(p,d,vec4(0.7225100,0.1022764,-0.6837535,0.4311597),dist,normal);
- exitFace(p,d,vec4(0.2904997,-0.2194530,-0.9313701,0.4127210),dist,normal);
- exitFace(p,d,vec4(0.4184590,-0.0356858,0.9075343,0.4106048),dist,normal);
- exitFace(p,d,vec4(-0.5265508,-0.0410546,-0.8491518,0.4210369),dist,normal);
- exitFace(p,d,vec4(-0.8653882,-0.2796757,-0.4157942,0.4296287),dist,normal);
- exitFace(p,d,vec4(-0.7896018,-0.3011816,-0.5346201,0.4269820),dist,normal);
- exitFace(p,d,vec4(0.9836122,-0.0380798,0.1762299,0.4289090),dist,normal);
- exitFace(p,d,vec4(0.8489174,-0.3638741,-0.3833209,0.4259978),dist,normal);
- exitFace(p,d,vec4(-0.4736090,-0.2269306,0.8509977,0.4241201),dist,normal);
- exitFace(p,d,vec4(0.2740751,-0.2708054,-0.9227932,0.4106187),dist,normal);
- exitFace(p,d,vec4(-0.1475641,-0.5051934,-0.8502967,0.4064970),dist,normal);
- exitFace(p,d,vec4(0.4469131,-0.2138977,0.8686291,0.4197020),dist,normal);
- exitFace(p,d,vec4(0.7758116,-0.4704934,0.4204192,0.4367138),dist,normal);
- exitFace(p,d,vec4(-0.8856196,-0.4635958,0.0275107,0.4462973),dist,normal);
- exitFace(p,d,vec4(0.7878153,-0.4736083,-0.3937541,0.4226749),dist,normal);
- exitFace(p,d,vec4(0.4794174,-0.6110227,-0.6299287,0.4182569),dist,normal);
- exitFace(p,d,vec4(-0.3437133,-0.5189671,0.7826457,0.4360093),dist,normal);
- exitFace(p,d,vec4(0.0727733,-0.6343797,0.7695885,0.4428828),dist,normal);
- exitFace(p,d,vec4(-0.1565084,-0.5433034,-0.8248191,0.4068184),dist,normal);
- exitFace(p,d,vec4(-0.3893478,-0.6322085,-0.6698662,0.4288120),dist,normal);
- exitFace(p,d,vec4(0.6234252,-0.7583052,0.1905629,0.4264165),dist,normal);
- exitFace(p,d,vec4(0.6278067,-0.7729860,0.0913861,0.4289167),dist,normal);
- exitFace(p,d,vec4(-0.5023130,-0.8475563,0.1712601,0.4380761),dist,normal);
- exitFace(p,d,vec4(0.3332705,-0.7455750,-0.5771037,0.4211729),dist,normal);
- exitFace(p,d,vec4(0.2144600,-0.8770973,0.4297757,0.4480806),dist,normal);
- exitFace(p,d,vec4(-0.3123758,-0.9494566,0.0308791,0.4289878),dist,normal);
- exitFace(p,d,vec4(0.3093431,-0.9061407,-0.2884715,0.4374510),dist,normal);
- exitFace(p,d,vec4(-0.1877619,-0.9812722,0.0430149,0.4338131),dist,normal);
+ exitFace(p,d,vec4(-0.1567019,0.8903157,0.4275306,0.4074730),dist,normal);
+ exitFace(p,d,vec4(0.7975943,0.5953648,0.0968717,0.3849887),dist,normal);
+ exitFace(p,d,vec4(-0.3014376,0.8961319,0.3257040,0.3922172),dist,normal);
+ exitFace(p,d,vec4(-0.2091696,0.9055133,-0.3691798,0.4082204),dist,normal);
+ exitFace(p,d,vec4(0.1109455,0.7941731,-0.5974782,0.3947309),dist,normal);
+ exitFace(p,d,vec4(0.6468046,0.6382944,-0.4174017,0.3867784),dist,normal);
+ exitFace(p,d,vec4(0.2232602,0.2947509,0.9291269,0.3725167),dist,normal);
+ exitFace(p,d,vec4(0.8538315,0.4458017,0.2687614,0.3803978),dist,normal);
+ exitFace(p,d,vec4(0.3463083,0.2418737,0.9064037,0.3688703),dist,normal);
+ exitFace(p,d,vec4(-0.8255233,0.2904752,0.4838754,0.3507789),dist,normal);
+ exitFace(p,d,vec4(-0.8742153,0.2025352,-0.4412789,0.3956814),dist,normal);
+ exitFace(p,d,vec4(-0.8193199,0.2523018,0.5148385,0.3504386),dist,normal);
+ exitFace(p,d,vec4(-0.5476717,0.0583029,0.8346595,0.3743756),dist,normal);
+ exitFace(p,d,vec4(-0.0808329,0.2942474,-0.9523049,0.4361006),dist,normal);
+ exitFace(p,d,vec4(-0.7024922,-0.1438361,-0.6970049,0.3635787),dist,normal);
+ exitFace(p,d,vec4(-0.7421287,-0.1213549,-0.6591798,0.3640106),dist,normal);
+ exitFace(p,d,vec4(0.7225099,0.1022766,-0.6837536,0.4311597),dist,normal);
+ exitFace(p,d,vec4(0.2904998,-0.2194529,-0.9313701,0.4127210),dist,normal);
+ exitFace(p,d,vec4(0.8252325,-0.5644703,0.0190940,0.3508608),dist,normal);
+ exitFace(p,d,vec4(0.7915398,-0.5961295,-0.1345155,0.3544382),dist,normal);
+ exitFace(p,d,vec4(0.1771967,-0.5203877,-0.8353430,0.3804645),dist,normal);
+ exitFace(p,d,vec4(-0.3732078,-0.4951326,-0.7845761,0.3897392),dist,normal);
+ exitFace(p,d,vec4(0.4468484,-0.6410738,0.6239799,0.3738961),dist,normal);
+ exitFace(p,d,vec4(-0.8856196,-0.4635958,0.0275106,0.4462973),dist,normal);
+ exitFace(p,d,vec4(0.5227665,-0.7421562,-0.4194274,0.3788525),dist,normal);
+ exitFace(p,d,vec4(-0.1291711,-0.8054018,0.5784832,0.3847477),dist,normal);
+ exitFace(p,d,vec4(-0.3208639,-0.9233042,0.2110821,0.4006478),dist,normal);
+ exitFace(p,d,vec4(-0.2903255,-0.9499385,0.1154470,0.4116730),dist,normal);
 }
+
 // Bright, sharply bounded reflections from the workshop's cold window and
 // warm crystal lantern. Analytic environment, not a screen-space overlay.
 vec3 glassEnvironment(vec3 r,float rough){
@@ -243,6 +216,7 @@ void main(){
   float thickness=mix(clamp((local.z-1.065)/max(.18,-inside.z),.018,.17),clamp(chord,.012,1.02),isCore);
   float active=smoothstep(.70,1.05,uPower);
   float ignition=clamp((uPower-1.42)*2.1,0.,1.);
+  float resonanceGain=mix(5.,1.,isCore);
   // Optically clear regions between sparse internal mineral inclusions.
   // All fields are fixed in the glass; only its internal illumination varies.
   vec3 opticalDepth=vec3(0.),emission=vec3(0.),hueSum=vec3(0.);
@@ -280,7 +254,7 @@ void main(){
    float path=mix(clamp(thickness/.10,.20,1.5),clamp(thickness/.65,.025,1.6),isCore)*.2;
    vec3 through=exp(-opticalDepth);
    float glint=pow(abs(dot(inside,normalize(vec3(.74,-.45,.51)))),4.);
-   float internalLight=(.025+.075*fine+active*(.23+.46*wave*colourVibration+.27*ignition))*(1.-.93*pocket);
+   float internalLight=(.025+.075*fine+active*resonanceGain*(.23+.46*wave*colourVibration+.27*ignition))*(1.-.93*pocket);
    vec3 flash=hue*(sheet*(.10+.29*glint)+vein*(.07+.24*wave));
    emission+=through*(hue*internalLight+flash)*.20;
    opticalDepth+=absorb*path;hueSum+=hue;inclusionSum+=pocket;
@@ -327,7 +301,7 @@ void main(){
   }else if(active>.5){
    // Continuous colour resonance in a seated inlay, no floating glow mask.
    float pulse=.80+.20*sin(uTime*3.2+local.y*8.+local.x*5.);
-   c+=hue*(.22+.43*pulse+.26*ignition)*(1.-.75*pockets);
+   c+=hue*resonanceGain*(.22+.43*pulse+.26*ignition)*(1.-.75*pockets);
   }
   float transmission=dot(through,vec3(.2126,.7152,.0722));
   // Stable alpha: time and power are absent. Core is optically dense at
@@ -336,6 +310,7 @@ void main(){
     clamp(.47+(1.-transmission)*.40+pockets*.20+fresnel*.12,.47,.98);
  }
  vec3 colour=pow(c/(1.+c),vec3(.50));
+ if(m>=9.5&&m<12.5&&uPower>1.0){float peak=max(c.r,max(c.g,c.b));vec3 chromatic=pow(max(vec3(0.),c)/(1.+peak),vec3(.50));colour=mix(colour,chromatic,.42*smoothstep(1.,1.42,uPower));}
  if(uCavity>.001){vec3 a=uAperture.xyz;float cone=smoothstep(.55,.995,dot(normalize(p+vec3(.00001)),a));float trans=.018+cone*exp(-2.8*length(p-a*1.08))*(.12+.82*uAperture.w);colour=mix(vec3(.003,.006,.008),colour,mix(1.,trans,uCavity));colour+=vec3(.004,.017,.021)*cone*uCavity*uAperture.w*exp(-3.3*length(p-a*1.08));}
  gl_FragColor=vec4(colour,alpha*uAlpha);
 }`;
@@ -461,7 +436,8 @@ function seamCurtains(slots){
 }
 // A single massive crystal, cut by supporting planes. Every face is planar,
 // every edge is shared by exactly two faces, and all corners are welded.
-function coreMesh(){const b=builder(),points=[[0.1246773,0.4796165,0],[-0.1634956,0.4430571,0.1268904],[0.0020636,0.3941529,-0.2452712],[0.1750646,0.3729749,0.2405453],[-0.3403095,0.3463005,-0.0635417],[0.2921913,0.3029957,-0.2064751],[-0.1273413,0.2690192,0.3461888],[-0.2112223,0.2547185,-0.3613094],[0.391073,0.2015321,0.121968],[-0.4189791,0.1769315,0.1303182],[0.1725818,0.1529308,-0.425338],[0.124863,0.1065373,0.3990556],[-0.4031617,0.08275,-0.2498364],[0.4621312,0.0494801,-0.1348507],[-0.2847383,0.0155965,0.3440724],[-0.0598411,-0.0164064,-0.4579322],[0.3852658,-0.0491024,0.2728653],[-0.4627085,-0.0797469,-0.016602],[0.3093551,-0.1115141,-0.3203681],[-0.0113068,-0.1514618,0.4516978],[-0.2500348,-0.1720162,-0.3324716],[0.4236542,-0.2079268,0.0242847],[-0.363052,-0.2555982,0.2281702],[0.0949204,-0.258605,-0.3408908],[0.2118178,-0.3135541,0.2969844],[-0.3251282,-0.3488223,-0.1219582],[0.2636617,-0.3548258,-0.1191346],[-0.0906416,-0.4141099,0.2426962],[-0.0548396,-0.4400574,-0.1929524],[0.1088495,-0.4608245,0.047813]];const faces=[[0,2,1,-0.218309,0.9502953,-0.2219911],[0,1,3,0.0573854,0.9170803,0.3945513],[0,5,2,0.3218672,0.8324784,-0.4509781],[0,3,8,0.6700497,0.7204054,0.1790234],[0,8,5,0.723052,0.6907804,-0.0042855],[1,2,4,-0.2569501,0.9368104,-0.2374089],[1,6,3,-0.0489596,0.778418,0.6258341],[1,4,9,-0.6861245,0.6625564,0.30042],[1,9,6,-0.5953225,0.5786956,0.557407],[2,7,4,-0.3346096,0.8501565,-0.4065345],[2,5,10,0.3060329,0.6988912,-0.6464479],[2,10,7,0.0303045,0.6115853,-0.7905979],[3,6,11,0.133578,0.4879932,0.8625657],[3,16,8,0.6575065,0.3773843,0.6521245],[3,11,16,0.5667766,0.3397371,0.7505618],[4,7,12,-0.7246547,0.5045763,-0.4693382],[4,12,9,-0.9447532,0.3068254,-0.1153236],[5,8,13,0.8386518,0.537779,-0.0863539],[5,13,10,0.7260116,0.3137875,-0.6119188],[6,9,14,-0.6247014,0.3823062,0.6808745],[6,19,11,-0.056696,0.228241,0.9719525],[6,14,19,-0.2739894,0.1622539,0.947947],[7,10,15,-0.0808329,0.2942473,-0.9523049],[7,15,12,-0.514375,0.0183484,-0.857369],[8,16,13,0.9726575,0.1028347,0.2082367],[9,12,17,-0.9709488,0.2196956,-0.0948276],[9,22,14,-0.8423373,0.0129764,0.5387944],[9,17,22,-0.9354492,-0.0415458,0.3510109],[10,13,18,0.72251,0.1022764,-0.6837535],[10,18,15,0.2904997,-0.219453,-0.9313701],[11,19,16,0.418459,-0.0356858,0.9075343],[12,15,20,-0.5265508,-0.0410546,-0.8491518],[12,25,17,-0.8653882,-0.2796757,-0.4157942],[12,20,25,-0.7896018,-0.3011816,-0.5346201],[13,16,21,0.9836122,-0.0380798,0.1762299],[13,21,18,0.8489174,-0.3638741,-0.3833209],[14,22,19,-0.473609,-0.2269306,0.8509977],[15,18,23,0.2740751,-0.2708054,-0.9227932],[15,23,20,-0.1475641,-0.5051934,-0.8502967],[16,19,24,0.4469131,-0.2138977,0.8686291],[16,24,21,0.7758116,-0.4704934,0.4204192],[17,25,22,-0.8856196,-0.4635958,0.0275107],[18,21,26,0.7878153,-0.4736083,-0.3937541],[18,26,23,0.4794174,-0.6110227,-0.6299287],[19,22,27,-0.3437133,-0.5189671,0.7826457],[19,27,24,0.0727733,-0.6343797,0.7695885],[20,23,28,-0.1565084,-0.5433034,-0.8248191],[20,28,25,-0.3893478,-0.6322085,-0.6698662],[21,24,29,0.6234252,-0.7583052,0.1905629],[21,29,26,0.6278067,-0.772986,0.0913861],[22,25,27,-0.502313,-0.8475563,0.1712601],[23,26,28,0.3332705,-0.745575,-0.5771037],[24,27,29,0.21446,-0.8770973,0.4297757],[25,28,27,-0.3123758,-0.9494566,0.0308791],[26,29,28,0.3093431,-0.9061407,-0.2884715],[27,28,29,-0.1877619,-0.9812722,0.0430149]];for(let f of faces){let n=f.slice(3);b.tri(points[f[0]],points[f[1]],points[f[2]],13,[n,n,n])}return b.finish()}const core=coreMesh();
+// Simplified closed core: 16 retained original vertices, 28 broad facets.
+function coreMesh(){const b=builder(),points=[[0.1246773,0.4796165,0],[0.1750646,0.3729749,0.2405453],[-0.3403095,0.3463005,-0.0635417],[-0.1273413,0.2690192,0.3461888],[-0.2112223,0.2547185,-0.3613094],[0.1725818,0.1529308,-0.425338],[0.4621312,0.0494801,-0.1348507],[-0.0598411,-0.0164064,-0.4579322],[0.3852658,-0.0491024,0.2728653],[-0.4627085,-0.0797469,-0.016602],[0.3093551,-0.1115141,-0.3203681],[-0.0113068,-0.1514618,0.4516978],[-0.363052,-0.2555982,0.2281702],[-0.3251282,-0.3488223,-0.1219582],[-0.0548396,-0.4400574,-0.1929524],[0.1088495,-0.4608245,0.047813]];const faces=[[0,3,1,-0.1567019,0.8903157,0.4275306],[0,1,6,0.7975943,0.5953648,0.0968717],[0,2,3,-0.3014376,0.8961319,0.325704],[0,4,2,-0.2091696,0.9055133,-0.3691798],[0,5,4,0.1109455,0.7941731,-0.5974782],[0,6,5,0.6468046,0.6382944,-0.4174017],[1,3,11,0.2232602,0.2947509,0.9291269],[1,8,6,0.8538315,0.4458017,0.2687614],[1,11,8,0.3463083,0.2418737,0.9064037],[2,9,3,-0.8255233,0.2904752,0.4838754],[2,4,9,-0.8742153,0.2025352,-0.4412789],[3,9,12,-0.8193199,0.2523018,0.5148385],[3,12,11,-0.5476717,0.0583029,0.8346595],[4,5,7,-0.0808329,0.2942474,-0.9523049],[4,7,13,-0.7024922,-0.1438361,-0.6970049],[4,13,9,-0.7421287,-0.1213549,-0.6591798],[5,6,10,0.7225099,0.1022766,-0.6837536],[5,10,7,0.2904998,-0.2194529,-0.9313701],[6,8,15,0.8252325,-0.5644703,0.019094],[6,15,10,0.7915398,-0.5961295,-0.1345155],[7,10,14,0.1771967,-0.5203877,-0.835343],[7,14,13,-0.3732078,-0.4951326,-0.7845761],[8,11,15,0.4468484,-0.6410738,0.6239799],[9,13,12,-0.8856196,-0.4635958,0.0275106],[10,15,14,0.5227665,-0.7421562,-0.4194274],[11,12,15,-0.1291711,-0.8054018,0.5784832],[12,13,15,-0.3208639,-0.9233042,0.2110821],[13,14,15,-0.2903255,-0.9499385,0.115447]];for(let f of faces){let n=f.slice(3);b.tri(points[f[0]],points[f[1]],points[f[2]],13,[n,n,n])}return b.finish()}const core=coreMesh();
 let last=null;function draw(m,mat=I,o=Z,power=0,alpha=1,seed=0,cavity=0){if(last!==m.buf){last=m.buf;gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.vertexAttribPointer(A.aP,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(A.aN,3,gl.FLOAT,false,28,12);gl.vertexAttribPointer(A.aM,1,gl.FLOAT,false,28,24);Object.values(A).forEach(i=>gl.enableVertexAttribArray(i))}gl.uniformMatrix3fv(U.uModel,false,mat);gl.uniform3fv(U.uOffset,o);gl.uniform1f(U.uPower,power);gl.uniform1f(U.uAlpha,alpha);gl.uniform1f(U.uSeed,seed);gl.uniform1f(U.uCavity,cavity);gl.drawArrays(gl.TRIANGLES,0,m.n)}
 let lost=false,verifiedFrame=false;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});
 // Attach only after all initialization succeeds. The overlay canvas stays above the model.
