@@ -229,12 +229,16 @@ function comparisonControls(stage,chars,id){
 }
 function open(container,characters){host=container;provider=characters;host.hidden=false;draw();store()?.ready.then(()=>{if(host===container&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}).catch(()=>{});}
 const styledCards=new Set(["kelt","gideon","adro","matthew","remi","tom","registrar","clerk","duty","bruno","dario","livia","agata","felix","mira","evelin","silas","ofelia","loran","severin","greta","oswald","naya","gustav","runa","timon","edgar","viola","kassian"]);
-function loadCanon(img,id,source=false,link=null){
- const styled=!source && styledCards.has(id);
- const path=styled?'assets/canon/styled/'+id+'.webp?v=542':'assets/canon/'+id+'.jpeg?v=347';
- img.onerror=styled?()=>loadCanon(img,id,true,link):null;
+const portraitCards=new Set(["agata", "bruno", "clerk", "dario", "duty", "edgar", "evelin", "felix", "gideon", "greta", "gustav", "kassian", "kelt", "livia", "loran", "mira", "naya", "ofelia", "oswald", "registrar", "runa", "severin", "silas", "timon"]);
+function loadCanon(img,id,view='portrait',link=null,onView=null){
+ if(!styledCards.has(id))view='source';
+ else if(view==='portrait'&&!portraitCards.has(id))view='sheet';
+ const path=view==='portrait'?'assets/canon/portraits/'+id+'.webp?v=547':
+  view==='sheet'?'assets/canon/styled/'+id+'.webp?v=542':'assets/canon/'+id+'.jpeg?v=347';
+ img.onerror=view==='source'?null:()=>loadCanon(img,id,view==='portrait'?'sheet':'source',link,onView);
  if(link)link.href=path;
  img.src=path;
+ onView?.(view);
 }
 function showCanon(current){
  const id=current.id,profile=window.algarCanon?.profiles?.[id],r=record(id);
@@ -250,19 +254,29 @@ function showCanon(current){
  if(profile){
   const art=el('div'),a=link('',''),img=el('img');
   art.style.cssText='flex:1 1 330px;min-width:0';
+  const tabs=new Map();
+  const select=view=>loadCanon(img,id,view,a,active=>{
+   for(const [key,b] of tabs){
+    b.setAttribute('aria-pressed',String(key===active));
+    b.style.background=key===active?'#302317':'#fffaf1';
+    b.style.color=key===active?'#ffedc5':'#302317';
+   }
+  });
   if(styledCards.has(id)){
-   let source=false;
-   const toggle=button('Показать исходную карточку',()=>{
-    source=!source;
-    loadCanon(img,id,source,a);
-    toggle.textContent=source?'Показать новую карточку':'Показать исходную карточку';
-   });
-   toggle.style.cssText='display:block;width:100%;min-height:44px;margin:0 0 8px;background:#302317;color:#ffedc5;border:1px solid #a88149;border-radius:8px;font:inherit;cursor:pointer';
-   art.append(toggle);
+   const bar=el('div');
+   bar.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px';
+   for(const [key,title] of [['portrait','В полный рост'],['sheet','Ракурсы'],['source','Исходник']]){
+    if(key==='portrait'&&!portraitCards.has(id))continue;
+    const b=button(title,()=>select(key));
+    b.style.cssText='flex:1 0 auto;min-height:44px;padding:4px 7px;border:1px solid #a88149;border-radius:8px;font:inherit;cursor:pointer';
+    tabs.set(key,b);
+    bar.append(b);
+   }
+   art.append(bar);
   }
   img.alt='Канон · '+current.name;
   img.style.cssText='width:100%;height:auto;display:block';
-  loadCanon(img,id,false,a);
+  select('portrait');
   a.append(img,document.createTextNode('Открыть в полном размере'));
   art.append(a);body.append(art);
   form.append(el('strong','',profile[0]),el('p','',profile[1]),el('p','',profile[2]));
