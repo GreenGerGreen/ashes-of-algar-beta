@@ -2,7 +2,7 @@
 window.createAlgarSlidingRenderer=function(host){
 'use strict';
 const canvas=document.createElement('canvas');canvas.className='resonator-render';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
-const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,preserveDrawingBuffer:false});if(!gl)return null;
+const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:false});if(!gl)return null;
 const VS=`attribute vec3 aP,aN;attribute float aM;uniform mat3 uView,uModel;uniform vec3 uOffset;uniform vec2 uSize,uCenter;uniform float uScale;varying vec3 p,n,local,tangent,localEye,localN;varying float m;void main(){local=aP;m=aM;p=uView*(uModel*aP+uOffset);n=uView*uModel*aN;tangent=uView*uModel*vec3(1.,0.,0.);vec3 eye=vec3(0.,0.,3.9)-p;mat3 basis=uView*uModel;localEye=vec3(dot(eye,basis[0]),dot(eye,basis[1]),dot(eye,basis[2]));localN=aN;float w=3.9-p.z;gl_Position=vec4(p.x*uScale*7.8/uSize.x+uCenter.x*w,p.y*uScale*7.8/uSize.y+uCenter.y*w,-p.z,w);}`;
 const FS=`#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -87,7 +87,7 @@ void main(){
   // the core. Sample absorption and emission behind the actual visible facet.
   float chord=max(.10,-2.*dot(local,inside));
   float thickness=mix(clamp((local.z-1.065)/max(.18,-inside.z),.018,.17),clamp(chord,.12,.87),isCore);
-  float active=smoothstep(.70,.96,uPower);
+  float active=smoothstep(.68,.96,uPower),ignition=clamp((uPower-1.)*3.,0.,1.);
   vec3 volume=vec3(0.),through=vec3(1.);
   float densitySum=0.;
   for(int j=0;j<5;j++){
@@ -99,13 +99,14 @@ void main(){
    vec3 v=q*3.4+vec3(1.1+uSeed*8.,4.7,9.3);
    float broad=mineralNoise(v);
    float detail=mineralNoise(v*2.9+vec3(3.1,7.4,1.8));
-   float grad=smoothstep(-.90,.90,q.y+.21*q.x+.24*(broad-.5));
+   float chroma=active*(.14*sin(uTime*2.8+q.z*3.1+q.y*2.2)+.055*sin(uTime*8.2+q.x*5.));
+   float grad=smoothstep(-.90,.90,q.y+.21*q.x+.24*(broad-.5)+chroma);
    vec3 blue=mix(vec3(.009,.035,.68),vec3(.045,.76,1.0),grad);
    vec3 green=mix(vec3(.006,.43,.09),vec3(.78,1.0,.085),grad);
    vec3 red=mix(vec3(.31,.022,.78),vec3(1.0,.038,.09),grad);
    // Three broad connected regions, not rainbow stripes. Green bridges
    // cobalt and violet; scarlet is confined to the third mineral sector.
-   float axis=q.y*.58+q.x*.65+q.z*.29+.24*(broad-.5);
+   float axis=q.y*.58+q.x*.65+q.z*.29+.24*(broad-.5)+chroma;
    vec3 coreBlue=mix(vec3(.008,.045,.70),vec3(.025,.68,1.),smoothstep(-1.3,-.25,axis));
    vec3 coreGreen=mix(vec3(.008,.60,.29),vec3(.59,.93,.12),grad);
    vec3 coreRed=mix(vec3(.58,.018,.82),vec3(.98,.052,.09),smoothstep(.38,1.05,axis));
@@ -118,31 +119,42 @@ void main(){
    float lamina=smoothstep(.82,.99,strata);
    float fineField=mineralNoise(v*1.65+vec3(detail*1.4));
    float density=smoothstep(.13,.88,broad*.65+detail*.20+fineField*.15);
-   float cloud=smoothstep(.36,.79,density);
+   float cloud=smoothstep(.48,.88,density);
    float vein=pow(clamp(1.-abs(2.*fineField-1.),0.,1.),11.)*(.44+.56*lamina);
+   // Subsurface glass fracture planes: small, irregular, coloured caustics.
+   // Their strength depends on the refracted view direction.
+   float fracture=pow(clamp(1.-abs(sin(plane*2.1+detail*.75)),0.,1.),18.);
+   float glassFlash=fracture*(.18+.82*pow(abs(dot(inside,normalize(vec3(.74,-.45,.51)))),3.));
+   float clearZone=1.-smoothstep(.26,.65,density);
    // Internal vibrating light source: phase varies with position and depth.
    // Absorption makes dark inclusions stay dark even when the light surges.
    float pulse=.64+.36*sin(uTime*3.4+q.y*4.1+q.x*2.3+q.z*3.2);
    float fine=.86+.14*sin(uTime*9.1+q.z*9.+q.x*4.);
    float trapped=pow(.5+.5*sin(q.x*5.7+q.y*4.2+detail*5.),7.)*vein+.23*lamina*(1.-cloud);
-   vec3 absorb=mix(vec3(.13,.11,.10),vec3(2.3,2.08,1.91),cloud);
-   absorb+= (vec3(1.)-colour)*.65;
+   vec3 absorb=mix(vec3(.035,.045,.055),vec3(2.6,2.32,2.14),cloud);
+   absorb+=(vec3(1.)-colour)*(.32+.45*cloud);
    vec3 transmit=exp(-absorb*(.34+.31*isCore));
-   float localLight=(.035+.85*(1.-cloud))*(.53+.47*detail);
-   float inner=(.08+.52*active*pulse*fine)*(1.-.92*cloud);
-   vec3 emission=colour*(localLight+inner+vein*(.18+.68*active*pulse)+trapped*.56);
+   float localLight=(.025+.58*(1.-cloud))*(.53+.47*detail);
+   float inner=(.055+active*(.38+.55*pulse*fine+.42*ignition))*(1.-.88*cloud);
+   vec3 emission=colour*(localLight+inner+vein*(.12+.55*active*pulse)+trapped*.37+glassFlash*(.38+.52*active)+clearZone*.12);
    volume+=through*emission*(.38+.10*isCore);
    through*=transmit;densitySum+=density;
   }
   float density=densitySum*.2;
-  float fresnel=.035+.69*pow(1.-nv,5.);
+  float fresnel=.045+.82*pow(1.-nv,4.);
   float gloss=pow(max(0.,dot(N,normalize(E+normalize(vec3(-.69,.67,.53))))),86.);
   vec3 sky=studio(R,.16);
   // Specular reflection is a physical facet highlight, not the animated light.
-  float contrast=mix(1.46,.38,smoothstep(.27,.75,density));
-  c=volume*(.68+.37*key)*contrast+sky*fresnel*.30+vec3(.77,.91,.96)*gloss*.43;
-  if(isCore>.5)c*=1.23;
-  alpha=clamp(1.-dot(through,vec3(.3333))*.95,.48,.985);
+  float contrast=mix(1.24,.39,smoothstep(.38,.83,density));
+  // Transmitted studio light and an approximate internal reflection at the
+  // far wall give clear glass thickness rather than a cloudy stone surface.
+  vec3 exitPos=local+inside*thickness;
+  vec3 exitN=normalize(mix(vec3(exitPos.xy*3.,-1.),exitPos/vec3(.41,.38,.41),isCore));
+  float internalFresnel=.06+.75*pow(1.-clamp(abs(dot(inside,exitN)),0.,1.),4.);
+  vec3 backlight=studio(-R,.32)*through*(.13+.28*internalFresnel);
+  c=volume*(.78+.26*key)*contrast+backlight+sky*fresnel*.58+vec3(.77,.91,.96)*gloss*.78;
+  if(isCore>.5)c*=1.33;
+  alpha=clamp(1.-dot(through,vec3(.3333))*.99+.10*fresnel,.35,.985);
  }
  vec3 colour=pow(c/(1.+c),vec3(.50));
  if(uCavity>.001){vec3 a=uAperture.xyz;float cone=smoothstep(.55,.995,dot(normalize(p+vec3(.00001)),a));float trans=.018+cone*exp(-2.8*length(p-a*1.08))*(.12+.82*uAperture.w);colour=mix(vec3(.003,.006,.008),colour,mix(1.,trans,uCavity));colour+=vec3(.004,.017,.021)*cone*uCavity*uAperture.w*exp(-3.3*length(p-a*1.08));}
@@ -264,15 +276,40 @@ function seamCurtains(slots){
  }
  curtainCache.set(slots,curtains);return curtains
 }
+// A single massive crystal, cut by supporting planes. Every face is planar,
+// every edge is shared by exactly two faces, and all corners are welded.
 function coreMesh(){
- const b=builder(),N=11;
- const ring=(y,r,shift,seed)=>Array.from({length:N},(_,i)=>{
-  let a=i*T/N+shift+.07*Math.sin(i*2.9+seed),d=r*(1+.12*Math.sin(i*2.17+seed)+.065*Math.cos(i*4.3+seed));
-  return v(Math.cos(a)*d+.025*Math.sin(seed),y+.033*Math.sin(i*2.7+seed),Math.sin(a)*d*.91+.018*Math.cos(seed))
- });
- const rings=[ring(-.265,.23,.16,2),ring(-.105,.385,.04,5),ring(.105,.395,.23,8),ring(.255,.255,.12,12)],top=v(.035,.404,-.045),bottom=v(-.052,-.365,.037);
- function facet(a,c,d){let n=cross(sub(c,a),sub(d,a));if(dot(n,add(add(a,c),d))<0)b.tri(a,d,c,13);else b.tri(a,c,d,13)}
- for(let i=0;i<N;i++){let j=(i+1)%N;facet(bottom,rings[0][j],rings[0][i]);for(let k=0;k<rings.length-1;k++){let l=rings[k],h=rings[k+1];if((i+k)%2){facet(l[i],l[j],h[i]);facet(l[j],h[j],h[i])}else{facet(l[i],l[j],h[j]);facet(l[i],h[j],h[i])}}facet(top,rings[2][i],rings[2][j])}
+ const b=builder(),planes=[],N=7;
+ function plane(n,d){planes.push({n:unit(n),d})}
+ for(let i=0;i<N;i++){
+  let a=i*T/N+.09*Math.sin(i*2.7),x=Math.cos(a),z=Math.sin(a);
+  plane(v(x,.065*Math.sin(i*1.9),z),.401+.023*Math.sin(i*2.31+.8));
+  let u=a+.20+.07*Math.sin(i*1.4);
+  plane(v(Math.cos(u),.91+.13*Math.cos(i*2.1),Math.sin(u)),.415+.018*Math.sin(i*2.8));
+  let l=a-.18+.06*Math.sin(i*2.4);
+  plane(v(Math.cos(l),-.96+.14*Math.sin(i*1.8),Math.sin(l)),.401+.019*Math.cos(i*2.7));
+ }
+ plane(v(.14,1,-.12),.375);plane(v(-.18,-1,.10),.353);
+ const vertices=[];
+ for(let i=0;i<planes.length-2;i++)for(let j=i+1;j<planes.length-1;j++)for(let k=j+1;k<planes.length;k++){
+  let A=planes[i],B=planes[j],C=planes[k],bc=cross(B.n,C.n),ca=cross(C.n,A.n),ab=cross(A.n,B.n),det=dot(A.n,bc);
+  if(Math.abs(det)<1e-8)continue;
+  let p=mul(add(add(mul(bc,A.d),mul(ca,B.d)),mul(ab,C.d)),1/det);
+  if(planes.some(q=>dot(q.n,p)>q.d+1e-7))continue;
+  if(!vertices.some(q=>Math.hypot(...sub(p,q))<1e-6))vertices.push(p);
+ }
+ let edges=new Map(),faces=0;
+ for(let {n,d} of planes){
+  let ids=vertices.map((p,i)=>Math.abs(dot(n,p)-d)<1e-6?i:-1).filter(i=>i>=0);
+  if(ids.length<3)continue;
+  let centre=mul(ids.reduce((sum,i)=>add(sum,vertices[i]),Z),1/ids.length);
+  let u=unit(cross(Math.abs(n[1])>.85?v(1,0,0):v(0,1,0),n)),w=unit(cross(n,u));
+  ids.sort((i,j)=>{let a=sub(vertices[i],centre),b=sub(vertices[j],centre);return Math.atan2(dot(a,w),dot(a,u))-Math.atan2(dot(b,w),dot(b,u))});
+  for(let j=0;j<ids.length;j++){let i=ids[j],k=ids[(j+1)%ids.length],key=[i,k].sort((a,b)=>a-b).join(',');edges.set(key,(edges.get(key)||0)+1)}
+  for(let j=1;j<ids.length-1;j++){let A=vertices[ids[0]],B=vertices[ids[j]],C=vertices[ids[j+1]];if(dot(cross(sub(B,A),sub(C,A)),n)<=1e-9)throw Error('Invalid core facet');b.tri(A,B,C,13,[n,n,n])}
+  faces++;
+ }
+ if([...edges.values()].some(n=>n!==2)||vertices.length-edges.size+faces!==2)throw Error('Non-manifold core');
  return b.finish()
 }const core=coreMesh();
 let last=null;function draw(m,mat=I,o=Z,power=0,alpha=1,seed=0,cavity=0){if(last!==m.buf){last=m.buf;gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.vertexAttribPointer(A.aP,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(A.aN,3,gl.FLOAT,false,28,12);gl.vertexAttribPointer(A.aM,1,gl.FLOAT,false,28,24);Object.values(A).forEach(i=>gl.enableVertexAttribArray(i))}gl.uniformMatrix3fv(U.uModel,false,mat);gl.uniform3fv(U.uOffset,o);gl.uniform1f(U.uPower,power);gl.uniform1f(U.uAlpha,alpha);gl.uniform1f(U.uSeed,seed);gl.uniform1f(U.uCavity,cavity);gl.drawArrays(gl.TRIANGLES,0,m.n)}
@@ -282,7 +319,7 @@ host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.st
 function dispose(){canvas.remove();try{gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}}
 return {canvas,dispose,rays:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);gl.uniform1f(U.uScale,S);gl.uniform1f(U.uTime,time*.001);let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
-function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0){if(alpha<.005)return;let m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],fading=alpha<.999;last=null;function offset(n){let a=dot(n,X),b=dot(n,Y),r=Math.hypot(a,b),dir=r>.1?add(mul(X,a/r),mul(Y,b/r)):X;return add(mul(dir,fly*(compact?.74:2.5)*scale),mul(n,fly*.13*scale))}function tile(t){let p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=((t.id??t.slot??0)*.173)%1;draw(m.plates[t.fixed?4:k],mat,p,power,alpha,seed,cavity);if(k){let g=gems[k],light=(t.resonant?1.0:.54)*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){if(!map.has(i)&&fly<.01)draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity);let t=map.get(i);if(t)tile(t)}}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);for(let i=0;i<ss.length;i++){let s=ss[i];if(!map.has(i)&&!(compact&&fly>.01))draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity)}}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);if(seal>=0&&!map.has(seal)){let s=ss[seal];draw(m.plates[0],M(s.matrix),offset(s.normal),power,alpha)}}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false)}
+function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0){if(alpha<.005)return;let m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],fading=alpha<.999;last=null;function offset(n){let a=dot(n,X),b=dot(n,Y),r=Math.hypot(a,b),dir=r>.1?add(mul(X,a/r),mul(Y,b/r)):X;return add(mul(dir,fly*(compact?.74:2.5)*scale),mul(n,fly*.13*scale))}function tile(t){let p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=((t.id??t.slot??0)*.173)%1;let plateMesh=m.plates[t.fixed?4:k];if(fading){gl.colorMask(false,false,false,false);gl.depthMask(true);draw(plateMesh,mat,p,power,1,seed,cavity);if(k)draw(gems[k].metal,mat,p,0,1,seed,cavity);gl.colorMask(true,true,true,true);gl.depthMask(false)}draw(plateMesh,mat,p,power,alpha,seed,cavity);if(k){let g=gems[k],light=(t.resonant?1.0+.29*(1-(t.runeFresh??1)):.54)*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){if(!map.has(i)&&fly<.01)draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity);let t=map.get(i);if(t)tile(t)}}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);for(let i=0;i<ss.length;i++){let s=ss[i];if(!map.has(i)&&!(compact&&fly>.01))draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity)}}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);if(seal>=0&&!map.has(seal)){let s=ss[seal];draw(m.plates[0],M(s.matrix),offset(s.normal),power,alpha)}}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false)}
 // Closing plate arrives from outside; all tiles lift and rotate about their
 // own normal, then settle without changing the solved board or orientation.
 function closed(l){let s=l.slots[l.hole];return [...l.tiles,{matrix:s.matrix,normal:s.normal,slot:l.hole,id:99,kind:0,fixed:false}]}
