@@ -32,30 +32,83 @@ void exitFace(vec3 p,vec3 d,vec4 plane,inout float dist,inout vec3 normal){
  float den=dot(plane.xyz,d);if(den>.0001){float t=(plane.w-dot(plane.xyz,p))/den;if(t>.0002&&t<dist){dist=t;normal=plane.xyz;}}
 }
 void coreExit(vec3 p,vec3 d,inout float dist,inout vec3 normal){
- exitFace(p,d,vec4(1.0000000,0.0000000,0.0000000,0.4174992),dist,normal);
- exitFace(p,d,vec4(0.6792927,0.7208331,0.1376994,0.4150000),dist,normal);
- exitFace(p,d,vec4(0.7097324,-0.6925318,-0.1291497,0.4200000),dist,normal);
- exitFace(p,d,vec4(0.5918450,0.0613935,0.8037104,0.4017265),dist,normal);
- exitFace(p,d,vec4(0.2732671,0.6451476,0.7135192,0.4210298),dist,normal);
- exitFace(p,d,vec4(0.5396593,-0.6357679,0.5518759,0.3838226),dist,normal);
- exitFace(p,d,vec4(-0.1541107,-0.0397393,0.9872541,0.3835219),dist,normal);
- exitFace(p,d,vec4(-0.2819343,0.6459922,0.7093710,0.4036372),dist,normal);
- exitFace(p,d,vec4(0.0593201,-0.7147419,0.6968681,0.4130592),dist,normal);
- exitFace(p,d,vec4(-0.9347656,-0.0357717,0.3534596,0.4238235),dist,normal);
- exitFace(p,d,vec4(-0.6760260,0.7208269,0.1529618,0.4303828),dist,normal);
- exitFace(p,d,vec4(-0.6017508,-0.7300231,0.3239789,0.3963727),dist,normal);
- exitFace(p,d,vec4(-0.9338690,0.0627906,-0.3520598,0.3877258),dist,normal);
- exitFace(p,d,vec4(-0.6650696,0.6443090,-0.3775558,0.3973748),dist,normal);
- exitFace(p,d,vec4(-0.7513614,-0.6471555,-0.1290189,0.3973077),dist,normal);
- exitFace(p,d,vec4(-0.1514718,-0.0048848,-0.9884495,0.3960622),dist,normal);
- exitFace(p,d,vec4(0.0715281,0.6468424,-0.7592619,0.4328309),dist,normal);
- exitFace(p,d,vec4(-0.2644966,-0.6699090,-0.6937315,0.4123035),dist,normal);
- exitFace(p,d,vec4(0.5886444,-0.0596499,-0.8061883,0.4209274),dist,normal);
- exitFace(p,d,vec4(0.5388341,0.7208086,-0.4359963,0.3990238),dist,normal);
- exitFace(p,d,vec4(0.3280085,-0.7391261,-0.5883052,0.3842539),dist,normal);
- exitFace(p,d,vec4(0.1376790,0.9834216,-0.1180106,0.3750000),dist,normal);
- exitFace(p,d,vec4(-0.1763012,-0.9794512,0.0979451,0.3530000),dist,normal);
+ exitFace(p,d,vec4(-0.2183090,0.9502953,-0.2219911,0.4285591),dist,normal);
+ exitFace(p,d,vec4(0.0573854,0.9170803,0.3945513,0.4470015),dist,normal);
+ exitFace(p,d,vec4(0.3218672,0.8324784,-0.4509781,0.4393999),dist,normal);
+ exitFace(p,d,vec4(0.6700497,0.7204054,0.1790234,0.4290583),dist,normal);
+ exitFace(p,d,vec4(0.7230520,0.6907804,-0.0042855,0.4214578),dist,normal);
+ exitFace(p,d,vec4(-0.2569501,0.9368104,-0.2374089,0.4269458),dist,normal);
+ exitFace(p,d,vec4(-0.0489596,0.7784180,0.6258341,0.4323007),dist,normal);
+ exitFace(p,d,vec4(-0.6861245,0.6625564,0.3004200,0.4438491),dist,normal);
+ exitFace(p,d,vec4(-0.5953225,0.5786956,0.5574070,0.4244574),dist,normal);
+ exitFace(p,d,vec4(-0.3346096,0.8501565,-0.4065345,0.4341123),dist,normal);
+ exitFace(p,d,vec4(0.3060329,0.6988912,-0.6464479,0.4346566),dist,normal);
+ exitFace(p,d,vec4(0.0303045,0.6115853,-0.7905979,0.4350316),dist,normal);
+ exitFace(p,d,vec4(0.1335780,0.4879932,0.8625657,0.4128801),dist,normal);
+ exitFace(p,d,vec4(0.6575065,0.3773843,0.6521245,0.4127264),dist,normal);
+ exitFace(p,d,vec4(0.5667766,0.3397371,0.7505618,0.4064800),dist,normal);
+ exitFace(p,d,vec4(-0.7246547,0.5045763,-0.4693382,0.4511644),dist,normal);
+ exitFace(p,d,vec4(-0.9447532,0.3068254,-0.1153236,0.4350901),dist,normal);
+ exitFace(p,d,vec4(0.8386518,0.5377790,-0.0863539,0.4258214),dist,normal);
+ exitFace(p,d,vec4(0.7260116,0.3137875,-0.6119188,0.4335565),dist,normal);
+ exitFace(p,d,vec4(-0.6247014,0.3823062,0.6808745,0.4181091),dist,normal);
+ exitFace(p,d,vec4(-0.0566960,0.2282410,0.9719525,0.4051000),dist,normal);
+ exitFace(p,d,vec4(-0.2739894,0.1622539,0.9479470,0.4067082),dist,normal);
+ exitFace(p,d,vec4(-0.0808329,0.2942473,-0.9523049,0.4361006),dist,normal);
+ exitFace(p,d,vec4(-0.5143750,0.0183484,-0.8573690,0.4230966),dist,normal);
+ exitFace(p,d,vec4(0.9726575,0.1028347,0.2082367,0.4265028),dist,normal);
+ exitFace(p,d,vec4(-0.9709488,0.2196956,-0.0948276,0.4333205),dist,normal);
+ exitFace(p,d,vec4(-0.8423373,0.0129764,0.5387944,0.4254323),dist,normal);
+ exitFace(p,d,vec4(-0.9354492,-0.0415458,0.3510109,0.4303260),dist,normal);
+ exitFace(p,d,vec4(0.7225100,0.1022764,-0.6837535,0.4311597),dist,normal);
+ exitFace(p,d,vec4(0.2904997,-0.2194530,-0.9313701,0.4127210),dist,normal);
+ exitFace(p,d,vec4(0.4184590,-0.0356858,0.9075343,0.4106048),dist,normal);
+ exitFace(p,d,vec4(-0.5265508,-0.0410546,-0.8491518,0.4210369),dist,normal);
+ exitFace(p,d,vec4(-0.8653882,-0.2796757,-0.4157942,0.4296287),dist,normal);
+ exitFace(p,d,vec4(-0.7896018,-0.3011816,-0.5346201,0.4269820),dist,normal);
+ exitFace(p,d,vec4(0.9836122,-0.0380798,0.1762299,0.4289090),dist,normal);
+ exitFace(p,d,vec4(0.8489174,-0.3638741,-0.3833209,0.4259978),dist,normal);
+ exitFace(p,d,vec4(-0.4736090,-0.2269306,0.8509977,0.4241201),dist,normal);
+ exitFace(p,d,vec4(0.2740751,-0.2708054,-0.9227932,0.4106187),dist,normal);
+ exitFace(p,d,vec4(-0.1475641,-0.5051934,-0.8502967,0.4064970),dist,normal);
+ exitFace(p,d,vec4(0.4469131,-0.2138977,0.8686291,0.4197020),dist,normal);
+ exitFace(p,d,vec4(0.7758116,-0.4704934,0.4204192,0.4367138),dist,normal);
+ exitFace(p,d,vec4(-0.8856196,-0.4635958,0.0275107,0.4462973),dist,normal);
+ exitFace(p,d,vec4(0.7878153,-0.4736083,-0.3937541,0.4226749),dist,normal);
+ exitFace(p,d,vec4(0.4794174,-0.6110227,-0.6299287,0.4182569),dist,normal);
+ exitFace(p,d,vec4(-0.3437133,-0.5189671,0.7826457,0.4360093),dist,normal);
+ exitFace(p,d,vec4(0.0727733,-0.6343797,0.7695885,0.4428828),dist,normal);
+ exitFace(p,d,vec4(-0.1565084,-0.5433034,-0.8248191,0.4068184),dist,normal);
+ exitFace(p,d,vec4(-0.3893478,-0.6322085,-0.6698662,0.4288120),dist,normal);
+ exitFace(p,d,vec4(0.6234252,-0.7583052,0.1905629,0.4264165),dist,normal);
+ exitFace(p,d,vec4(0.6278067,-0.7729860,0.0913861,0.4289167),dist,normal);
+ exitFace(p,d,vec4(-0.5023130,-0.8475563,0.1712601,0.4380761),dist,normal);
+ exitFace(p,d,vec4(0.3332705,-0.7455750,-0.5771037,0.4211729),dist,normal);
+ exitFace(p,d,vec4(0.2144600,-0.8770973,0.4297757,0.4480806),dist,normal);
+ exitFace(p,d,vec4(-0.3123758,-0.9494566,0.0308791,0.4289878),dist,normal);
+ exitFace(p,d,vec4(0.3093431,-0.9061407,-0.2884715,0.4374510),dist,normal);
+ exitFace(p,d,vec4(-0.1877619,-0.9812722,0.0430149,0.4338131),dist,normal);
 }
+// Bright, sharply bounded reflections from the workshop's cold window and
+// warm crystal lantern. Analytic environment, not a screen-space overlay.
+vec3 glassEnvironment(vec3 r,float rough){
+ vec3 q=normalize(r);vec3 win=normalize(vec3(.71,.34,.61)),wx=normalize(cross(vec3(0.,1.,0.),win)),wy=cross(win,wx);
+ float forward=dot(q,win),x=dot(q,wx)/max(.2,forward),y=dot(q,wy)/max(.2,forward);
+ float frame=(1.-smoothstep(.34,.38+rough,abs(x)))*(1.-smoothstep(.57,.61+rough,abs(y)))*smoothstep(.30,.55,forward);
+ float mullion=smoothstep(.021,.055+rough,abs(x))*smoothstep(.026,.050+rough,abs(y+.12));
+ float window=frame*(.18+.82*mullion);
+ float lantern=pow(max(0.,dot(q,normalize(vec3(-.69,.67,.53)))),mix(90.,17.,rough));
+ float fill=pow(max(0.,dot(q,normalize(vec3(-.38,-.44,-.80)))),12.);
+ return vec3(.012,.029,.045)+vec3(.27,1.10,2.50)*window+vec3(3.1,2.0,1.12)*lantern+vec3(.035,.42,.26)*fill;
+}
+// A real plane intersection inside the optical path gives crisp angular
+// cleavage reflections; the edge does not swim across the crystal surface.
+float cleavage(vec3 p,vec3 dir,float len,vec3 n,float offset,float width){
+ float den=dot(dir,n);if(abs(den)<.002)return 0.;float t=(offset-dot(p,n))/den;if(t<=.0||t>=len)return 0.;
+ vec3 x=p+dir*t;float extent=max(abs(dot(x,normalize(cross(n,vec3(.31,.72,.44))))),abs(dot(x,normalize(cross(n,vec3(-.63,.24,.71))))));
+ return (1.-smoothstep(width*.75,width,extent))*(.22+.78*pow(1.-abs(den),3.));
+}
+
 void main(){
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=clamp(dot(N,E),0.,1.),rim=pow(1.-nv,3.);
  float key=max(0.,dot(N,normalize(vec3(-.65,.72,.7)))),fill=max(0.,dot(N,normalize(vec3(.8,-.25,.4))));
@@ -82,25 +135,27 @@ void main(){
  }else if(m<3.5||m>13.5){
   float mm=m>13.5?(mod(floor(m+.5),2.)<.5?0.:3.):m;
   bool copper=mm<.5,brass=mm>.5&&mm<1.5,black=mm>1.5&&mm<2.5;
-  vec3 metal=copper?vec3(.67,.295,.125):brass?vec3(.96,.77,.44):black?vec3(.018,.028,.031):vec3(.34,.14,.067);
-  float rough=copper?.47:brass?.23:black?.87:.60;
-  float worn=smoothstep(.23,.77,fract(uSeed*6.173+.31));
-  float stain=1.+(w.r-.57)*mix(.55,2.35,worn);
-  float exposed=smoothstep(.25,.55,length(local.xy));
-  stain+=worn*exposed*max(0.,w.r-.58)*.32;
+  vec3 metal=copper?vec3(.35,.29,.225):brass?vec3(.83,.63,.36):black?vec3(.018,.028,.036):vec3(.25,.18,.12);
+  float rough=copper?.49:brass?.28:black?.87:.57;
+  float worn=.43+.57*smoothstep(.12,.87,fract(uSeed*6.173+.31));
+  float stain=1.+(w.r-.57)*mix(1.45,3.0,worn);
+  float exposed=smoothstep(.24,.57,length(local.xy));
+  stain+=worn*exposed*(.09+max(0.,w.r-.58)*.55);
   // Patina and polish use the immutable plate coordinates, never the camera.
   vec4 patina=texture2D(uWear,local.xy*.38+vec2(uSeed*.72,.41));
   float aged=clamp((.59-patina.r)*2.8,0.,.20)*worn;
-  metal=mix(metal,metal*vec3(.61,.74,.72),aged);
-  rough=clamp(rough+(1.-w.a)*.17+worn*.05,.17,.94);
+  metal=mix(metal,metal*vec3(.54,.79,.80),aged);
+  rough=clamp(rough+(1.-w.a)*.21+worn*.05,.17,.94);
+  vec3 mt=normalize(tangent-N*dot(tangent,N)+vec3(.0001));vec3 mb=normalize(cross(N,mt));
+  N=normalize(N+(mt*(w.g-.5)+mb*(w.b-.5))*worn*.46);R=reflect(-E,N);key=max(0.,dot(N,normalize(vec3(-.65,.72,.7))));fill=max(0.,dot(N,normalize(vec3(.8,-.25,.4))));
   vec3 reflectance=metal+(vec3(1.)-metal)*rim*.13;
-  vec3 broad=studio(R,rough);
+  vec3 broad=studio(R,rough)*vec3(.80,.89,1.02)+glassEnvironment(R,rough)*.15;
   vec3 T=tangent-N*dot(tangent,N);
   T=normalize(T+vec3(.0001));
   vec3 halfKey=normalize(E+normalize(vec3(-.69,.67,.53)));
   float grainAxis=dot(halfKey,T)*(copper?2.7:4.5);
   float sheen=pow(max(0.,dot(N,halfKey)),copper?9.:22.)*exp(-grainAxis*grainAxis);
-  c=metal*(.105+.25*key+.075*fill)*stain+reflectance*broad*(copper?.78:brass?1.05:.56)*stain;
+  c=metal*(.13+.25*key+.10*fill)*stain+reflectance*broad*(copper?.78:brass?1.05:.56)*stain;
   if(!black)c+=metal*vec3(1.10,.81,.55)*sheen*(brass?.45:.19);
   c+=vec3(.012,.065,.074)*rim*(.25+.75*fill)*(black?.20:1.);
   if(black)c*=.36;
@@ -135,26 +190,27 @@ void main(){
    vec3 cobalt=mix(vec3(.012,.065,.88),vec3(.018,.73,1.),smoothstep(-1.3,-.25,axis));
    vec3 emerald=mix(vec3(.006,.65,.25),vec3(.44,.94,.13),grad);
    vec3 ruby=mix(vec3(.55,.018,.87),vec3(.98,.043,.095),smoothstep(.38,1.05,axis));
-   vec3 coreHue=mix(cobalt,emerald,smoothstep(-.55,-.12,axis));
-   coreHue=mix(coreHue,ruby,smoothstep(.25,.62,axis));
+   float boundary=q.x*.86+q.y*.20+q.z*.38+.12*(broad-.5);
+   vec3 coreHue=mix(emerald,cobalt,smoothstep(-.30,.42,boundary));
+   coreHue=mix(coreHue,ruby,.13*smoothstep(.72,1.18,axis));
    vec3 hue=isCore>.5?coreHue:(k<.5?blue:k<1.5?green:red);
    // Sparse dark pockets and thin irregular cleavage planes instead of
    // many overlapping cloudy bands. A clear path retains sharp reflections.
-   float pocket=smoothstep(.64,.86,broad*.82+fine*.18);
+   float pocket=smoothstep(.54,.80,broad*.87+fine*.13);
    float plane=dot(q,vec3(1.3,-1.7,.85))+.28*(fine-.5);
    float split=abs(plane-.20);
    float sheet=exp(-split*split*150.)*smoothstep(.35,.68,broad);
    float second=abs(dot(q,vec3(-.72,.92,1.31))+.32*(broad-.5)+.37);
    float vein=exp(-second*second*245.)*smoothstep(.41,.70,fine);
-   float wave=.70+.30*sin(uTime*2.4+q.y*2.5+q.z*3.1);
+   float wave=.74+.26*sin(uTime*2.4+q.y*2.5+q.z*3.1);
    float colourVibration=.88+.12*sin(uTime*7.4+q.x*4.+q.z*3.);
-   vec3 pigment=hue*(.86+.14*wave);
-   vec3 absorb=(vec3(1.)-pigment)*mix(1.25,1.65,isCore)+vec3(.04)+pocket*3.8;
+   vec3 pigment=hue;
+   vec3 absorb=(vec3(1.)-pigment)*mix(1.05,1.92,isCore)+vec3(.025)+pocket*3.1;
    float path=mix(clamp(thickness/.10,.20,1.5),clamp(thickness/.65,.025,1.6),isCore)*.2;
    vec3 through=exp(-opticalDepth);
    float glint=pow(abs(dot(inside,normalize(vec3(.74,-.45,.51)))),4.);
-   float internalLight=(.05+.12*fine+active*(.32+.42*wave*colourVibration+.30*ignition))*(1.-.91*pocket);
-   vec3 flash=hue*(sheet*(.20+.50*glint)+vein*(.13+.48*wave));
+   float internalLight=(.025+.075*fine+active*(.23+.46*wave*colourVibration+.27*ignition))*(1.-.93*pocket);
+   vec3 flash=hue*(sheet*(.10+.29*glint)+vein*(.07+.24*wave));
    emission+=through*(hue*internalLight+flash)*.20;
    opticalDepth+=absorb*path;hueSum+=hue;inclusionSum+=pocket;
   }
@@ -170,26 +226,43 @@ void main(){
   float fresnel=.04+.96*pow(1.-nv,5.);
   // Strong, sharp reflections at the interfaces; coloured light from the
   // rear facet is filtered through the actual optical path.
-  vec3 env=studio(exitDirection,.065);
-  vec3 bounce=studio(normalize(uView*uModel*reflect(inside,-exitN)),.10);
-  vec3 filter=mix(vec3(.12),hue,.88);
-  vec3 transmitted=(vec3(.14,.20,.27)+env*.82)*through*filter;
-  vec3 reflected=bounce*filter*(.08+.60*internalFresnel)*(1.-.80*pockets);
+  vec3 env=glassEnvironment(exitDirection,.04);
+  vec3 bounceDir=reflect(inside,-exitN);
+  vec3 bounce=glassEnvironment(normalize(uView*uModel*bounceDir),.065);
+  if(isCore>.5&&tir>.5){
+   float secondLen=1.5;vec3 secondN=-exitN;
+   coreExit(exitPos+bounceDir*.001,bounceDir,secondLen,secondN);
+   vec3 secondExit=refract(bounceDir,-secondN,1.60);
+   if(length(secondExit)>.001)bounce=mix(bounce,glassEnvironment(normalize(uView*uModel*secondExit),.03),.72);
+  }
+  vec3 filter=mix(vec3(.045),hue,.955);
+  vec3 transmitted=(vec3(.12,.17,.21)+env*1.15)*through*filter;
+  vec3 reflected=bounce*filter*(.20+1.05*internalFresnel)*(1.-.72*pockets);
   float gloss=pow(max(0.,dot(N,normalize(E+normalize(vec3(-.69,.67,.53))))),115.);
   float coldGloss=pow(max(0.,dot(N,normalize(E+normalize(vec3(.77,.23,.39))))),95.);
-  vec3 surfaceReflection=studio(R,.055)*fresnel*.70+vec3(.94,.97,1.)*gloss*1.15+vec3(.32,.68,.94)*coldGloss*.65;
-  c=transmitted+reflected+emission*(1.1+.8*active)+surfaceReflection;
+  vec3 surfaceReflection=glassEnvironment(R,.045)*fresnel*.94+vec3(.94,.97,1.)*gloss*1.25+vec3(.32,.68,.94)*coldGloss*.72;
+  c=transmitted+reflected+emission*(.83+.65*active)+surfaceReflection;
   if(isCore>.5){
-   vec3 dispersion=normalize(uView*uModel*normalize(redirected+vec3(.018,-.013,.024)));
-   vec3 spectral=vec3(studio(dispersion,.09).r,env.g,studio(normalize(exitDirection-vec3(.020,.008,.015)),.09).b);
-   float w=.62+.38*sin(uTime*1.5+thickness*6.5+local.y*4.);
-   c+=spectral*through*filter*(.10+.18*w);
+   float sheetA=cleavage(local,inside,thickness,normalize(vec3(.65,-.48,.57)),-.045,.39);
+   float sheetB=cleavage(local,inside,thickness,normalize(vec3(-.37,.78,.51)),.095,.32);
+   float sheetC=cleavage(local,inside,thickness,normalize(vec3(.24,.35,-.91)),-.12,.26);
+   float flow=.67+.33*sin(uTime*1.8+local.y*6.+local.x*4.+thickness*4.);
+   vec3 caustic=mix(vec3(.025,1.35,.72),vec3(.025,.56,1.72),smoothstep(-.25,.25,local.x));
+   // Coloured light sheets brighten along the interior rather than changing
+   // the material's optical density or opacity.
+   c+=caustic*(sheetA*.57+sheetB*.39+sheetC*.27)*(.5+.65*flow)*through;
+   c+=hue*pow(max(0.,1.-pockets),3.)*(.035+.16*flow);
+   c+=glassEnvironment(normalize(uView*uModel*normalize(redirected+vec3(.017,-.010,.018))),.02)*filter*through*.16;
+  }else if(active>.5){
+   // Continuous colour resonance in a seated inlay, no floating glow mask.
+   float pulse=.80+.20*sin(uTime*3.2+local.y*8.+local.x*5.);
+   c+=hue*(.22+.43*pulse+.26*ignition)*(1.-.75*pockets);
   }
-  // Clear areas really transmit the background; dark inclusions retain
-  // opacity, and reflective grazing facets remain bright.
   float transmission=dot(through,vec3(.2126,.7152,.0722));
-  alpha=clamp(mix(.30,.20,isCore)+(1.-transmission)*.60+pockets*.28+fresnel*.25+active*.13,.26,.97);
-
+  // Stable alpha: time and power are absent. Core is optically dense at
+  // its boundary while its internal transmitted/reflected light remains live.
+  alpha=isCore>.5?clamp(.89+(1.-transmission)*.08+fresnel*.03,.89,.995):
+    clamp(.47+(1.-transmission)*.40+pockets*.20+fresnel*.12,.47,.98);
  }
  vec3 colour=pow(c/(1.+c),vec3(.50));
  if(uCavity>.001){vec3 a=uAperture.xyz;float cone=smoothstep(.55,.995,dot(normalize(p+vec3(.00001)),a));float trans=.018+cone*exp(-2.8*length(p-a*1.08))*(.12+.82*uAperture.w);colour=mix(vec3(.003,.006,.008),colour,mix(1.,trans,uCavity));colour+=vec3(.004,.017,.021)*cone*uCavity*uAperture.w*exp(-3.3*length(p-a*1.08));}
@@ -198,7 +271,7 @@ void main(){
 function compile(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,VS));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
 const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uSeed','uTime','uPower','uAlpha','uCavity','uAperture'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
 const T=Math.PI*2,I=[1,0,0,0,1,0,0,0,1],Z=[0,0,0],v=(x,y,z)=>[x,y,z],add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,n)=>a.map(x=>x*n),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>v(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]),unit=a=>mul(a,1/(Math.hypot(...a)||1)),mix=(a,b,f)=>add(mul(a,1-f),mul(b,f)),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
-function bake(){const N=512,L=N*N,tone=new Float32Array(L);const grain=atob('YmiAMnpEUJhKPoBQdHRWMsh6DqR6AAI4mKo4CHRKpJhQvD6Abj6Aekp0UJKAaCDImA62hiAIFIbsbgh0XIzgRKRoephQXIBEmFCYklZcjLYmmLwmLABu/qpESmiM/ow4mICeelxcRJJiesI4nmiGMozmOEoAFOD+YiaAUPLaJmikYoZ6PjiSXHS2aKSkJmhc/0p6FACq8qQsVj62+EQ+nm5iej4OkpJiwoZ08hQ4sOCwXHoAPv/mRCBQgPiGFICMdJ5KAFywVtSqaOBKCMLC4FC2CADa/qoIaD7U4BQ+qmKwnhQIznSkmKS8eg6YtryMqmIAaP//Sjhihv5oGoCSaM5WAKqeeqRo2pIsevhc4HS8AAj+/84aaFDm2hQ4tmiqpABW1IBodPKqDnrmhryqnlAAhv//OCBQhv5iAoCYgOYaGtqqSlza5j4atraG4HS2AA7y/pgAUGLO1Ag4tmLItgiq5oAmvPhEJoyqULxWwiAAnrzaGj6YdPh0AJKAmOBuhvK2Dp7sXBp6noZ0enR6ADi8tno4koy85kQstnrOmIDa4CZW7JIIYrxWqoxEtgAA5nTURIykev6qAJKMtqposNRcGtS8FFaqjJK2dIBuAIywvJ5Wnm7C8j4gtpi8YpikkhS2+GgsnrCAyM5iqggy5oD4VpKSdPKwAIC2pG50tpIySuC2MnSqdLbgpGKMANrCkqpisGi2/zgyvMJoSryGpCaqwko+toaA4OBKjAgC8oC2kpKSgP+kAJ7UhjKYtoy2jMiMJpJ0gLbstg7sALy2Vsh0yFzC/xoyzs5KYtR6sJK8tm5igICqzvI4kp4A/5iktqp6bviSAKTUmFa2nqS8VrCAjGJ0zqryyAD/AHTajOySkj6q5hpizsJimLCAvJhEkoxWXLCGyPg+aKoA/4yYsHQ4evh0GrzOknS2Ypi2blyYaDh6sIDUqgD+AHT/brY+VmLa7CZuyKqGnpJ6qqp6mIw+aIx6pM4gStQA/7CkmBSAjP9oILywkrZ0sIyqnoy8aFBimHS8qgD4AET/gLZEVqrsyAJiwozIjIa2gMKGhsIgYlCSmOBKYv8A+PiGhiyqvP9KDrCApMJWwpKYsGiSsAA+enTUyBr+PgD/nqo+aNTyvBR0qnrIaGLCXLaASrCYGm56ev96RP8Anv96qhSw1PJKILaAsLA4npJ0tlxWwoaMkkrg/xryngD/zp4+YuDOqghipIbOVlC8Vp6MRICwaKpubv+qIP8ARP90gAjCtuZEIKR0vJgmeoxopGJQqoCGbiyq/wC8mAD/wnQyaJK2vABWmHrIRCaSOJKSMpJ0gIw4FNSGAP8AAv9EbiB6es4+AIB6vJgOSmI4mFBEgHSGOA==');let seed=7911;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};for(let y=0;y<N;y++)for(let x=0;x<N;x++){let gx=(x+Math.floor(y*.39))%64,gy=y%64;gx=gx>31?63-gx:gx;gy=gy>31?63-gy:gy;let detail=(grain.charCodeAt(gy*32+gx)-128)/255;tone[y*N+x]=.57+(rand()-.5)*.03+detail*.18+Math.sin(y*.82+Math.sin(x*.035)*.6)*.014};function stamp(x,y,r,z){let k=Math.ceil(r);for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){let q=(a*a+b*b)/(r*r);if(q<1)tone[((Math.round(y)+b+N)%N)*N+(Math.round(x)+a+N)%N]+=z*(1-q)*(1-q)}}for(let k=0;k<110;k++){let x=rand()*N,y=rand()*N,l=5+rand()*65,a=(rand()-.5)*1.3;for(let j=0;j<l;j++){let f=Math.sin(Math.PI*j/l);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j,1.3,-.26*f);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j+1.5,1.0,.15*f)}}for(let k=0;k<25;k++){let x=rand()*N,y=rand()*N,r=3+rand()*10;stamp(x,y,r,-.14);stamp(x-r*.4,y-r*.4,r*.5,.17)}let bytes=new Uint8Array(L*4);for(let i=0;i<L;i++){bytes[i*4]=Math.round(clamp(tone[i])*255);bytes[i*4+1]=bytes[i*4+2]=128;bytes[i*4+3]=Math.round(clamp(.7+(tone[i]-.57)*.8)*255)}let t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D);return t}const tex=bake();gl.uniform1i(U.uWear,0);
+function bake(){const N=512,L=N*N,tone=new Float32Array(L);const grain=atob('YmiAMnpEUJhKPoBQdHRWMsh6DqR6AAI4mKo4CHRKpJhQvD6Abj6Aekp0UJKAaCDImA62hiAIFIbsbgh0XIzgRKRoephQXIBEmFCYklZcjLYmmLwmLABu/qpESmiM/ow4mICeelxcRJJiesI4nmiGMozmOEoAFOD+YiaAUPLaJmikYoZ6PjiSXHS2aKSkJmhc/0p6FACq8qQsVj62+EQ+nm5iej4OkpJiwoZ08hQ4sOCwXHoAPv/mRCBQgPiGFICMdJ5KAFywVtSqaOBKCMLC4FC2CADa/qoIaD7U4BQ+qmKwnhQIznSkmKS8eg6YtryMqmIAaP//Sjhihv5oGoCSaM5WAKqeeqRo2pIsevhc4HS8AAj+/84aaFDm2hQ4tmiqpABW1IBodPKqDnrmhryqnlAAhv//OCBQhv5iAoCYgOYaGtqqSlza5j4atraG4HS2AA7y/pgAUGLO1Ag4tmLItgiq5oAmvPhEJoyqULxWwiAAnrzaGj6YdPh0AJKAmOBuhvK2Dp7sXBp6noZ0enR6ADi8tno4koy85kQstnrOmIDa4CZW7JIIYrxWqoxEtgAA5nTURIykev6qAJKMtqposNRcGtS8FFaqjJK2dIBuAIywvJ5Wnm7C8j4gtpi8YpikkhS2+GgsnrCAyM5iqggy5oD4VpKSdPKwAIC2pG50tpIySuC2MnSqdLbgpGKMANrCkqpisGi2/zgyvMJoSryGpCaqwko+toaA4OBKjAgC8oC2kpKSgP+kAJ7UhjKYtoy2jMiMJpJ0gLbstg7sALy2Vsh0yFzC/xoyzs5KYtR6sJK8tm5igICqzvI4kp4A/5iktqp6bviSAKTUmFa2nqS8VrCAjGJ0zqryyAD/AHTajOySkj6q5hpizsJimLCAvJhEkoxWXLCGyPg+aKoA/4yYsHQ4evh0GrzOknS2Ypi2blyYaDh6sIDUqgD+AHT/brY+VmLa7CZuyKqGnpJ6qqp6mIw+aIx6pM4gStQA/7CkmBSAjP9oILywkrZ0sIyqnoy8aFBimHS8qgD4AET/gLZEVqrsyAJiwozIjIa2gMKGhsIgYlCSmOBKYv8A+PiGhiyqvP9KDrCApMJWwpKYsGiSsAA+enTUyBr+PgD/nqo+aNTyvBR0qnrIaGLCXLaASrCYGm56ev96RP8Anv96qhSw1PJKILaAsLA4npJ0tlxWwoaMkkrg/xryngD/zp4+YuDOqghipIbOVlC8Vp6MRICwaKpubv+qIP8ARP90gAjCtuZEIKR0vJgmeoxopGJQqoCGbiyq/wC8mAD/wnQyaJK2vABWmHrIRCaSOJKSMpJ0gIw4FNSGAP8AAv9EbiB6es4+AIB6vJgOSmI4mFBEgHSGOA==');let seed=7911;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};for(let y=0;y<N;y++)for(let x=0;x<N;x++){let gx=(x+Math.floor(y*.39))%64,gy=y%64;gx=gx>31?63-gx:gx;gy=gy>31?63-gy:gy;let detail=(grain.charCodeAt(gy*32+gx)-128)/255;tone[y*N+x]=.57+(rand()-.5)*.03+detail*.18+Math.sin(y*.82+Math.sin(x*.035)*.6)*.014};function stamp(x,y,r,z){let k=Math.ceil(r);for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){let q=(a*a+b*b)/(r*r);if(q<1)tone[((Math.round(y)+b+N)%N)*N+(Math.round(x)+a+N)%N]+=z*(1-q)*(1-q)}}for(let k=0;k<110;k++){let x=rand()*N,y=rand()*N,l=5+rand()*65,a=(rand()-.5)*1.3;for(let j=0;j<l;j++){let f=Math.sin(Math.PI*j/l);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j,1.3,-.26*f);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j+1.5,1.0,.15*f)}}for(let k=0;k<25;k++){let x=rand()*N,y=rand()*N,r=3+rand()*10;stamp(x,y,r,-.14);stamp(x-r*.4,y-r*.4,r*.5,.17)}for(let k=0;k<34;k++){let x=rand()*N,y=rand()*N,r=6+rand()*19;stamp(x,y,r,-.035-rand()*.035);stamp(x-r*.28,y-r*.18,r*.53,.045)}let bytes=new Uint8Array(L*4);for(let i=0;i<L;i++){bytes[i*4]=Math.round(clamp(tone[i])*255);let x=i%N,y=Math.floor(i/N),dx=tone[y*N+(x+1)%N]-tone[y*N+(x+N-1)%N],dy=tone[((y+1)%N)*N+x]-tone[((y+N-1)%N)*N+x];bytes[i*4+1]=Math.round(clamp(.5-dx*1.6)*255);bytes[i*4+2]=Math.round(clamp(.5-dy*1.6)*255);bytes[i*4+3]=Math.round(clamp(.7+(tone[i]-.57)*.8)*255)}let t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D);return t}const tex=bake();gl.uniform1i(U.uWear,0);
 function builder(){let a=[];function tri(p,q,r,m,ns){let n=unit(cross(sub(q,p),sub(r,p)));[p,q,r].forEach((x,i)=>a.push(...x,...(ns?ns[i]:n),Array.isArray(m)?m[i]:m))}function quad(p,q,r,s,m,ns){tri(p,q,r,Array.isArray(m)?[m[0],m[1],m[2]]:m,ns&&[ns[0],ns[1],ns[2]]);tri(p,r,s,Array.isArray(m)?[m[0],m[2],m[3]]:m,ns&&[ns[0],ns[2],ns[3]])}function tube(points,r,m){for(let i=0;i<points.length-1;i++){let p=points[i],q=points[i+1],d=unit(sub(q,p)),u=unit(cross(d,Math.abs(d[1])>.9?v(1,0,0):v(0,1,0))),w=unit(cross(d,u));for(let j=0;j<6;j++){let k=j*T/6,l=(j+1)*T/6,A=add(mul(u,Math.cos(k)),mul(w,Math.sin(k))),B=add(mul(u,Math.cos(l)),mul(w,Math.sin(l)));quad(add(p,mul(A,r)),add(p,mul(B,r)),add(q,mul(B,r)),add(q,mul(A,r)),m,[A,B,B,A])}}}function finish(){let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return {buf,n:a.length/7}}return {tri,quad,tube,finish}}
 const pole=v(0,0,1),P=(a,r,h)=>v(Math.sin(r)*Math.cos(a)*h,Math.sin(r)*Math.sin(a)*h,Math.cos(r)*h);
 // Smooth fillets, including rounded leaf tips. A single contour is shared by the lip, slide and socket.
@@ -313,40 +386,7 @@ function seamCurtains(slots){
 }
 // A single massive crystal, cut by supporting planes. Every face is planar,
 // every edge is shared by exactly two faces, and all corners are welded.
-function coreMesh(){
- const b=builder(),planes=[],N=7;
- function plane(n,d){planes.push({n:unit(n),d})}
- for(let i=0;i<N;i++){
-  let a=i*T/N+.09*Math.sin(i*2.7),x=Math.cos(a),z=Math.sin(a);
-  plane(v(x,.065*Math.sin(i*1.9),z),.401+.023*Math.sin(i*2.31+.8));
-  let u=a+.20+.07*Math.sin(i*1.4);
-  plane(v(Math.cos(u),.91+.13*Math.cos(i*2.1),Math.sin(u)),.415+.018*Math.sin(i*2.8));
-  let l=a-.18+.06*Math.sin(i*2.4);
-  plane(v(Math.cos(l),-.96+.14*Math.sin(i*1.8),Math.sin(l)),.401+.019*Math.cos(i*2.7));
- }
- plane(v(.14,1,-.12),.375);plane(v(-.18,-1,.10),.353);
- const vertices=[];
- for(let i=0;i<planes.length-2;i++)for(let j=i+1;j<planes.length-1;j++)for(let k=j+1;k<planes.length;k++){
-  let A=planes[i],B=planes[j],C=planes[k],bc=cross(B.n,C.n),ca=cross(C.n,A.n),ab=cross(A.n,B.n),det=dot(A.n,bc);
-  if(Math.abs(det)<1e-8)continue;
-  let p=mul(add(add(mul(bc,A.d),mul(ca,B.d)),mul(ab,C.d)),1/det);
-  if(planes.some(q=>dot(q.n,p)>q.d+1e-7))continue;
-  if(!vertices.some(q=>Math.hypot(...sub(p,q))<1e-6))vertices.push(p);
- }
- let edges=new Map(),faces=0;
- for(let {n,d} of planes){
-  let ids=vertices.map((p,i)=>Math.abs(dot(n,p)-d)<1e-6?i:-1).filter(i=>i>=0);
-  if(ids.length<3)continue;
-  let centre=mul(ids.reduce((sum,i)=>add(sum,vertices[i]),Z),1/ids.length);
-  let u=unit(cross(Math.abs(n[1])>.85?v(1,0,0):v(0,1,0),n)),w=unit(cross(n,u));
-  ids.sort((i,j)=>{let a=sub(vertices[i],centre),b=sub(vertices[j],centre);return Math.atan2(dot(a,w),dot(a,u))-Math.atan2(dot(b,w),dot(b,u))});
-  for(let j=0;j<ids.length;j++){let i=ids[j],k=ids[(j+1)%ids.length],key=[i,k].sort((a,b)=>a-b).join(',');edges.set(key,(edges.get(key)||0)+1)}
-  for(let j=1;j<ids.length-1;j++){let A=vertices[ids[0]],B=vertices[ids[j]],C=vertices[ids[j+1]];if(dot(cross(sub(B,A),sub(C,A)),n)<=1e-9)throw Error('Invalid core facet');b.tri(A,B,C,13,[n,n,n])}
-  faces++;
- }
- if([...edges.values()].some(n=>n!==2)||vertices.length-edges.size+faces!==2)throw Error('Non-manifold core');
- return b.finish()
-}const core=coreMesh();
+function coreMesh(){const b=builder(),points=[[0.1246773,0.4796165,0],[-0.1634956,0.4430571,0.1268904],[0.0020636,0.3941529,-0.2452712],[0.1750646,0.3729749,0.2405453],[-0.3403095,0.3463005,-0.0635417],[0.2921913,0.3029957,-0.2064751],[-0.1273413,0.2690192,0.3461888],[-0.2112223,0.2547185,-0.3613094],[0.391073,0.2015321,0.121968],[-0.4189791,0.1769315,0.1303182],[0.1725818,0.1529308,-0.425338],[0.124863,0.1065373,0.3990556],[-0.4031617,0.08275,-0.2498364],[0.4621312,0.0494801,-0.1348507],[-0.2847383,0.0155965,0.3440724],[-0.0598411,-0.0164064,-0.4579322],[0.3852658,-0.0491024,0.2728653],[-0.4627085,-0.0797469,-0.016602],[0.3093551,-0.1115141,-0.3203681],[-0.0113068,-0.1514618,0.4516978],[-0.2500348,-0.1720162,-0.3324716],[0.4236542,-0.2079268,0.0242847],[-0.363052,-0.2555982,0.2281702],[0.0949204,-0.258605,-0.3408908],[0.2118178,-0.3135541,0.2969844],[-0.3251282,-0.3488223,-0.1219582],[0.2636617,-0.3548258,-0.1191346],[-0.0906416,-0.4141099,0.2426962],[-0.0548396,-0.4400574,-0.1929524],[0.1088495,-0.4608245,0.047813]];const faces=[[0,2,1,-0.218309,0.9502953,-0.2219911],[0,1,3,0.0573854,0.9170803,0.3945513],[0,5,2,0.3218672,0.8324784,-0.4509781],[0,3,8,0.6700497,0.7204054,0.1790234],[0,8,5,0.723052,0.6907804,-0.0042855],[1,2,4,-0.2569501,0.9368104,-0.2374089],[1,6,3,-0.0489596,0.778418,0.6258341],[1,4,9,-0.6861245,0.6625564,0.30042],[1,9,6,-0.5953225,0.5786956,0.557407],[2,7,4,-0.3346096,0.8501565,-0.4065345],[2,5,10,0.3060329,0.6988912,-0.6464479],[2,10,7,0.0303045,0.6115853,-0.7905979],[3,6,11,0.133578,0.4879932,0.8625657],[3,16,8,0.6575065,0.3773843,0.6521245],[3,11,16,0.5667766,0.3397371,0.7505618],[4,7,12,-0.7246547,0.5045763,-0.4693382],[4,12,9,-0.9447532,0.3068254,-0.1153236],[5,8,13,0.8386518,0.537779,-0.0863539],[5,13,10,0.7260116,0.3137875,-0.6119188],[6,9,14,-0.6247014,0.3823062,0.6808745],[6,19,11,-0.056696,0.228241,0.9719525],[6,14,19,-0.2739894,0.1622539,0.947947],[7,10,15,-0.0808329,0.2942473,-0.9523049],[7,15,12,-0.514375,0.0183484,-0.857369],[8,16,13,0.9726575,0.1028347,0.2082367],[9,12,17,-0.9709488,0.2196956,-0.0948276],[9,22,14,-0.8423373,0.0129764,0.5387944],[9,17,22,-0.9354492,-0.0415458,0.3510109],[10,13,18,0.72251,0.1022764,-0.6837535],[10,18,15,0.2904997,-0.219453,-0.9313701],[11,19,16,0.418459,-0.0356858,0.9075343],[12,15,20,-0.5265508,-0.0410546,-0.8491518],[12,25,17,-0.8653882,-0.2796757,-0.4157942],[12,20,25,-0.7896018,-0.3011816,-0.5346201],[13,16,21,0.9836122,-0.0380798,0.1762299],[13,21,18,0.8489174,-0.3638741,-0.3833209],[14,22,19,-0.473609,-0.2269306,0.8509977],[15,18,23,0.2740751,-0.2708054,-0.9227932],[15,23,20,-0.1475641,-0.5051934,-0.8502967],[16,19,24,0.4469131,-0.2138977,0.8686291],[16,24,21,0.7758116,-0.4704934,0.4204192],[17,25,22,-0.8856196,-0.4635958,0.0275107],[18,21,26,0.7878153,-0.4736083,-0.3937541],[18,26,23,0.4794174,-0.6110227,-0.6299287],[19,22,27,-0.3437133,-0.5189671,0.7826457],[19,27,24,0.0727733,-0.6343797,0.7695885],[20,23,28,-0.1565084,-0.5433034,-0.8248191],[20,28,25,-0.3893478,-0.6322085,-0.6698662],[21,24,29,0.6234252,-0.7583052,0.1905629],[21,29,26,0.6278067,-0.772986,0.0913861],[22,25,27,-0.502313,-0.8475563,0.1712601],[23,26,28,0.3332705,-0.745575,-0.5771037],[24,27,29,0.21446,-0.8770973,0.4297757],[25,28,27,-0.3123758,-0.9494566,0.0308791],[26,29,28,0.3093431,-0.9061407,-0.2884715],[27,28,29,-0.1877619,-0.9812722,0.0430149]];for(let f of faces){let n=f.slice(3);b.tri(points[f[0]],points[f[1]],points[f[2]],13,[n,n,n])}return b.finish()}const core=coreMesh();
 let last=null;function draw(m,mat=I,o=Z,power=0,alpha=1,seed=0,cavity=0){if(last!==m.buf){last=m.buf;gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.vertexAttribPointer(A.aP,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(A.aN,3,gl.FLOAT,false,28,12);gl.vertexAttribPointer(A.aM,1,gl.FLOAT,false,28,24);Object.values(A).forEach(i=>gl.enableVertexAttribArray(i))}gl.uniformMatrix3fv(U.uModel,false,mat);gl.uniform3fv(U.uOffset,o);gl.uniform1f(U.uPower,power);gl.uniform1f(U.uAlpha,alpha);gl.uniform1f(U.uSeed,seed);gl.uniform1f(U.uCavity,cavity);gl.drawArrays(gl.TRIANGLES,0,m.n)}
 let lost=false,verifiedFrame=false;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});
 // Attach only after all initialization succeeds. The overlay canvas stays above the model.
@@ -354,7 +394,7 @@ host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.st
 function dispose(){canvas.remove();try{gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}}
 return {canvas,dispose,rays:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);gl.uniform1f(U.uScale,S);gl.uniform1f(U.uTime,time*.001);let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
-function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0){if(alpha<.005)return;let m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],fading=alpha<.999;last=null;function offset(n){let a=dot(n,X),b=dot(n,Y),r=Math.hypot(a,b),dir=r>.1?add(mul(X,a/r),mul(Y,b/r)):X;return add(mul(dir,fly*(compact?.74:2.5)*scale),mul(n,fly*.13*scale))}function tile(t){let p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=((t.id??t.slot??0)*.173)%1;let plateMesh=m.plates[t.fixed?4:k];if(fading){gl.colorMask(false,false,false,false);gl.depthMask(true);draw(plateMesh,mat,p,power,1,seed,cavity);if(k)draw(gems[k].metal,mat,p,0,1,seed,cavity);gl.colorMask(true,true,true,true);gl.depthMask(false)}draw(plateMesh,mat,p,power,alpha,seed,cavity);if(k){let g=gems[k],light=(t.resonant?1.42+.45*(1-(t.runeFresh??1)):.54)*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){if(!map.has(i)&&fly<.01)draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity);let t=map.get(i);if(t)tile(t)}}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);for(let i=0;i<ss.length;i++){let s=ss[i];if(!map.has(i)&&!(compact&&fly>.01))draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity)}}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);if(seal>=0&&!map.has(seal)){let s=ss[seal];draw(m.plates[0],M(s.matrix),offset(s.normal),power,alpha)}}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false)}
+function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0){if(alpha<.005)return;let m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],fading=alpha<.999;last=null;function offset(n){let a=dot(n,X),b=dot(n,Y),r=Math.hypot(a,b),dir=r>.1?add(mul(X,a/r),mul(Y,b/r)):X;return add(mul(dir,fly*(compact?.74:2.5)*scale),mul(n,fly*.13*scale))}function tile(t){let p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;let plateMesh=m.plates[t.fixed?4:k];if(fading){gl.colorMask(false,false,false,false);gl.depthMask(true);draw(plateMesh,mat,p,power,1,seed,cavity);if(k)draw(gems[k].metal,mat,p,0,1,seed,cavity);gl.colorMask(true,true,true,true);gl.depthMask(false)}draw(plateMesh,mat,p,power,alpha,seed,cavity);if(k){let g=gems[k],light=(t.resonant?1.42+.45*(1-(t.runeFresh??1)):.54)*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){if(!map.has(i)&&fly<.01)draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity);let t=map.get(i);if(t)tile(t)}}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);for(let i=0;i<ss.length;i++){let s=ss[i];if(!map.has(i)&&!(compact&&fly>.01))draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity)}}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);if(seal>=0&&!map.has(seal)){let s=ss[seal];draw(m.plates[0],M(s.matrix),offset(s.normal),power,alpha)}}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false)}
 // Closing plate arrives from outside; all tiles lift and rotate about their
 // own normal, then settle without changing the solved board or orientation.
 function closed(l){let s=l.slots[l.hole];return [...l.tiles,{matrix:s.matrix,normal:s.normal,slot:l.hole,id:99,kind:0,fixed:false}]}
@@ -370,8 +410,8 @@ function coreDraw(scale,lit){let a=time*.00023,c=Math.cos(a),s=Math.sin(a),mat=[
 if(assembly&&assembly.layers.length===3){
  let ls=assembly.layers,p=assembly.progress,pulse=.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034),power=ease((p-.90)/.10)*pulse;
  if(assembly.settled||p>=.999){layer(ls[0].slots,closed(ls[0]),[],1,0,pulse,ls[0].hole);finalRays(ls[0],pulse);return true}
- if(p<.51){let f=ease(p/.16)*(1-ease((p-.34)/.17));layer(ls[2].slots,closed(ls[2]),[],1,f,0,-1,1,true);if(p>.025)coreDraw(.98,ease((p-.025)/.13)*(.86+.14*Math.sin(time*.006)))}
- else{let shrink=1-.6156*ease((p-.49)/.19),mid=ease((p-.64)/.16),out=ease((p-.80)/.17);layer(ls[2].slots,closed(ls[2]),[],shrink,0,.24,ls[2].hole);coreDraw(shrink,.9);
+ if(p<.51){let f=ease(p/.16)*(1-ease((p-.34)/.17));layer(ls[2].slots,closed(ls[2]),[],1,f,0,-1,1,true);coreDraw(1.10,1.10+.10*Math.sin(time*.0028))}
+ else{let shrink=1-.6156*ease((p-.49)/.19),mid=ease((p-.64)/.16),out=ease((p-.80)/.17);layer(ls[2].slots,closed(ls[2]),[],shrink,0,.24,ls[2].hole);coreDraw(shrink*1.10,1.10);
  if(p>.64)layer(ls[1].slots,closed(ls[1]),[],.62,1-mid,.26,ls[1].hole,ease(mid/.68));if(p>.80)layer(ls[0].slots,closed(ls[0]),[],1,1-out,power,ls[0].hole,ease(out/.68));if(p>.97)finalRays(ls[0],power*ease((p-.97)/.03))}
 }else if(transition){
  let q=transition.progress,cal=ease(clamp(q/transition.calibrationPart)),fly=phase<2?ease(clamp((q-transition.calibrationPart)/(1-transition.calibrationPart))):0;
@@ -380,7 +420,7 @@ if(assembly&&assembly.layers.length===3){
  layer(slots,tt,[],1,fly,0,-1,1-ease(clamp((fly-.04)/.92)));
  // The same physical core exists during third-shell calibration. Depth
  // testing hides it behind intact plates and reveals it through the gaps.
- if(phase===2)coreDraw(.98,1.10);
+ if(phase===2)coreDraw(1.10,1.10);
 }else{layer(slots,tiles,targets,1);if(inner&&phase<2)layer(inner.slots,inner.tiles,[],.62,0,0,-1,1,false,1)}
 // Verify the first real frame, not just successful draw calls. A transparent
 // framebuffer means that the host should switch to the previous renderer.
