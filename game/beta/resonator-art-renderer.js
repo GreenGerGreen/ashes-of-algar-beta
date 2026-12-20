@@ -32,12 +32,21 @@ void main(){
  float key=max(0.,dot(N,normalize(vec3(-.65,.72,.7)))),fill=max(0.,dot(N,normalize(vec3(.8,-.25,.4))));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
  if(m>=19.9){
-  float radius=length(local),reach=1.65+.33*fract(uSeed*6.37+.17),tail=1.-smoothstep(1.20,reach,radius),crossFade=smoothstep(20.,21.,m);
-  float phase=uTime*2.35+uSeed*17.3+local.y*4.6+local.x*2.4;
-  float pulse=.35+.65*pow(.5+.5*sin(phase),2.);
-  vec3 ray=mix(vec3(.015,.55,2.4),vec3(.06,2.1,.55),.5+.5*sin(phase*.63));
-  c=ray*(1.9+3.1*crossFade)*uPower;
-  alpha=tail*crossFade*crossFade*pulse*min(1.,uPower)*.73;
+  // UV-like data in localN: longitudinal coordinate, outward height, sheet weight.
+  float u=clamp(localN.x,0.,1.),h=clamp(localN.y,0.,1.);
+  float arch=pow(max(0.,sin(3.14159265*u)),.82);
+  float phase=uSeed*31.4159;
+  float globalPulse=.87+.13*sin(uTime*2.15);
+  float drift=.72+.18*sin(uTime*1.35+phase+u*3.1)+.10*sin(uTime*.73-phase*1.31-u*6.);
+  float crest=.81+.12*sin(uTime*1.19+phase+u*4.2)+.07*sin(uTime*.68+phase*2.4);
+  float tip=1.-smoothstep(.10,max(.22,crest),h);
+  float base=exp(-h*4.7);
+  float colourPhase=.5+.5*sin(uTime*.78+phase+u*2.8-h*2.2);
+  vec3 ray=mix(vec3(.015,.42,2.1),vec3(.025,1.9,.37),colourPhase);
+  ray=mix(ray,vec3(.035,1.45,1.65),.37+.20*sin(uTime*.51+phase+u*4.1));
+  float power=max(0.,uPower)*globalPulse;
+  c=ray*(1.15+2.7*base)*power+vec3(.42,.95,.90)*base*power*.63;
+  alpha=arch*arch*tip*tip*drift*localN.z*min(1.,power)*(.36+.50*base);
  }else if(m>=16.){
   vec3 marker=m<16.5?vec3(.025,.55,1.):m<17.5?vec3(.31,.97,.12):vec3(1.,.09,.06);
   c=marker*(.42+.75*uPower);
@@ -85,28 +94,43 @@ void main(){
    float f=(float(j)+.48)/5.;
    vec3 samplePos=local+inside*thickness*f;
    vec3 q=mix(vec3(samplePos.xy*6.6,(samplePos.z-1.10)*15.),samplePos*2.65,isCore);
-   float grad=smoothstep(-.86,.86,q.y+.12*q.x+.15*sin(q.z*2.));
-   vec3 blue=mix(vec3(.006,.085,.66),vec3(.008,.83,.57),grad);
-   vec3 green=mix(vec3(.007,.31,.52),vec3(.055,.91,.12),grad);
-   vec3 red=mix(vec3(.37,.009,.05),vec3(.96,.105,.025),grad);
-   vec3 colour=isCore>.5?mix(vec3(.005,.15,.78),vec3(.012,.93,.35),grad):(k<.5?blue:k<1.5?green:red);
+   // Domain-warped optical layers, fine mineral cleavage, and distinct
+   // conductor palettes. The gradients and inclusions are fixed in the stone.
    vec3 v=q*3.4+vec3(1.1+uSeed*8.,4.7,9.3);
    float broad=mineralNoise(v);
    float detail=mineralNoise(v*2.9+vec3(3.1,7.4,1.8));
-   float density=smoothstep(.16,.84,broad*.74+detail*.26);
-   float cloud=smoothstep(.42,.82,density);
-   float vein=pow(clamp(1.-abs(2.*mineralNoise(v*1.65+vec3(detail*1.4))-1.),0.,1.),13.);
+   float grad=smoothstep(-.90,.90,q.y+.21*q.x+.24*(broad-.5));
+   vec3 blue=mix(vec3(.009,.035,.68),vec3(.045,.76,1.0),grad);
+   vec3 green=mix(vec3(.006,.43,.09),vec3(.78,1.0,.085),grad);
+   vec3 red=mix(vec3(.31,.022,.78),vec3(1.0,.038,.09),grad);
+   // Three broad connected regions, not rainbow stripes. Green bridges
+   // cobalt and violet; scarlet is confined to the third mineral sector.
+   float axis=q.y*.58+q.x*.65+q.z*.29+.24*(broad-.5);
+   vec3 coreBlue=mix(vec3(.008,.045,.70),vec3(.025,.68,1.),smoothstep(-1.3,-.25,axis));
+   vec3 coreGreen=mix(vec3(.008,.60,.29),vec3(.59,.93,.12),grad);
+   vec3 coreRed=mix(vec3(.58,.018,.82),vec3(.98,.052,.09),smoothstep(.38,1.05,axis));
+   vec3 coreColour=mix(coreBlue,coreGreen,smoothstep(-.70,-.06,axis));
+   coreColour=mix(coreColour,coreRed,smoothstep(.22,.80,axis));
+   vec3 colour=isCore>.5?coreColour:(k<.5?blue:k<1.5?green:red);
+   // Irregular cleavage planes and finer inclusions beneath the surface.
+   float plane=dot(q,vec3(2.4,-3.1,1.6))+(broad-.5)*2.8;
+   float strata=.5+.5*sin(plane*4.9);
+   float lamina=smoothstep(.82,.99,strata);
+   float fineField=mineralNoise(v*1.65+vec3(detail*1.4));
+   float density=smoothstep(.13,.88,broad*.65+detail*.20+fineField*.15);
+   float cloud=smoothstep(.36,.79,density);
+   float vein=pow(clamp(1.-abs(2.*fineField-1.),0.,1.),11.)*(.44+.56*lamina);
    // Internal vibrating light source: phase varies with position and depth.
    // Absorption makes dark inclusions stay dark even when the light surges.
    float pulse=.64+.36*sin(uTime*3.4+q.y*4.1+q.x*2.3+q.z*3.2);
    float fine=.86+.14*sin(uTime*9.1+q.z*9.+q.x*4.);
-   float trapped=pow(.5+.5*sin(q.x*5.7+q.y*4.2+detail*5.),7.)*vein;
-   vec3 absorb=mix(vec3(.21,.17,.16),vec3(1.65,1.5,1.42),cloud);
+   float trapped=pow(.5+.5*sin(q.x*5.7+q.y*4.2+detail*5.),7.)*vein+.23*lamina*(1.-cloud);
+   vec3 absorb=mix(vec3(.13,.11,.10),vec3(2.3,2.08,1.91),cloud);
    absorb+= (vec3(1.)-colour)*.65;
    vec3 transmit=exp(-absorb*(.34+.31*isCore));
-   float localLight=(.08+.68*(1.-cloud))*(.64+.36*detail);
-   float inner=(.10+.47*active*pulse*fine)*(1.-.84*cloud);
-   vec3 emission=colour*(localLight+inner+vein*(.15+.66*active*pulse)+trapped*.46);
+   float localLight=(.035+.85*(1.-cloud))*(.53+.47*detail);
+   float inner=(.08+.52*active*pulse*fine)*(1.-.92*cloud);
+   vec3 emission=colour*(localLight+inner+vein*(.18+.68*active*pulse)+trapped*.56);
    volume+=through*emission*(.38+.10*isCore);
    through*=transmit;densitySum+=density;
   }
@@ -115,10 +139,10 @@ void main(){
   float gloss=pow(max(0.,dot(N,normalize(E+normalize(vec3(-.69,.67,.53))))),86.);
   vec3 sky=studio(R,.16);
   // Specular reflection is a physical facet highlight, not the animated light.
-  float contrast=mix(1.38,.46,smoothstep(.30,.75,density));
+  float contrast=mix(1.46,.38,smoothstep(.27,.75,density));
   c=volume*(.68+.37*key)*contrast+sky*fresnel*.30+vec3(.77,.91,.96)*gloss*.43;
   if(isCore>.5)c*=1.23;
-  alpha=clamp(1.-dot(through,vec3(.3333))*.75,.58,.98);
+  alpha=clamp(1.-dot(through,vec3(.3333))*.95,.48,.985);
  }
  vec3 colour=pow(c/(1.+c),vec3(.50));
  if(uCavity>.001){vec3 a=uAperture.xyz;float cone=smoothstep(.55,.995,dot(normalize(p+vec3(.00001)),a));float trans=.018+cone*exp(-2.8*length(p-a*1.08))*(.12+.82*uAperture.w);colour=mix(vec3(.003,.006,.008),colour,mix(1.,trans,uCavity));colour+=vec3(.004,.017,.021)*cone*uCavity*uAperture.w*exp(-3.3*length(p-a*1.08));}
@@ -204,26 +228,41 @@ function jewel(k){
  return {metal:b.finish(),glass:glass.finish()}
 }
 const gems=[null,jewel(1),jewel(2),jewel(3)];
-let cache=new Map();function meshes(ss){let key=ss[0].shape||ss.length;if(!cache.has(key)){let c=contour(ss[0].corners);cache.set(key,{plates:[plate(c,0,false),plate(c,1,false),plate(c,2,false),plate(c,3,false),plate(c,0,true)],socket:socket(c),seam:seam(c),rays:beamMesh(ss[0].corners),goals:[null,goal(c,1),goal(c,2),goal(c,3)]})}return cache.get(key)}
-function beamMesh(c){
- let b=builder();
- for(let i=0;i<c.length;i+=Math.max(1,Math.floor(c.length/2))){
-  let d=unit(add(c[i],c[(i+1)%c.length])),x=unit(cross(d,v(0,0,1))),y=unit(cross(d,x));
-  if(Math.hypot(...x)<.1)continue;
-  for(let side of [x,y]){
-   let rows=[1.035,1.20,1.48,1.77,1.98];
-   function pt(r,f){let width=.0055+(r-1.035)*.076;return add(mul(d,r),mul(side,width*f))}
-   // Interpolate intensity continuously across the beam cross-section.
-   const widths=[-1,-.48,-.17,0,.17,.48,1],intensity=[20,20.35,20.83,21,20.83,20.35,20];
-   for(let j=0;j<rows.length-1;j++){
-    let lo=rows[j],hi=rows[j+1];
-    for(let k=0;k<widths.length-1;k++){
-     let l=widths[k],r=widths[k+1],a=intensity[k],c=intensity[k+1];
-     b.quad(pt(lo,l),pt(lo,r),pt(hi,r),pt(hi,l),[a,c,c,a],[d,d,d,d])
-    }
+let cache=new Map();function meshes(ss){let key=ss[0].shape||ss.length;if(!cache.has(key)){let c=contour(ss[0].corners);cache.set(key,{plates:[plate(c,0,false),plate(c,1,false),plate(c,2,false),plate(c,3,false),plate(c,0,true)],socket:socket(c),seam:seam(c),goals:[null,goal(c,1),goal(c,2),goal(c,3)]})}return cache.get(key)}
+const curtainCache=new WeakMap();
+function seamCurtains(slots){
+ if(curtainCache.has(slots))return curtainCache.get(slots);
+ const key=p=>p.map(x=>Math.round(x*100000)).join(',');
+ const world=(m,p)=>unit(v(m[0]*p[0]+m[3]*p[1]+m[6]*p[2],m[1]*p[0]+m[4]*p[1]+m[7]*p[2],m[2]*p[0]+m[5]*p[1]+m[8]*p[2]));
+ const edges=new Map();
+ for(let s of slots){let c=s.corners.map(p=>world(s.matrix,p));for(let i=0;i<c.length;i++){
+  let a=c[i],b=c[(i+1)%c.length],ka=key(a),kb=key(b),id=[ka,kb].sort().join('|');
+  if(!edges.has(id))edges.set(id,{a,b,count:1});else edges.get(id).count++;
+ }}
+ let curtains=[],index=0;
+ for(let {a,b,count} of edges.values()){
+  if(count!==2)throw Error('Unpaired shell seam');
+  let builder3=builder(),side=unit(cross(a,b)),seed=((index+1)*.61803398875)%1;
+  let height=.27+.43*seed,steps=24,rows=9;
+  // Three very close radial sheets give the luminous curtain a subtle
+  // thickness. Longitudinal height tapers naturally into the shared corners.
+  for(let sheet of [-1,0,1]){
+   let weight=sheet===0?.85:.22;
+   function sample(u,h){
+    let d=unit(mix(a,b,u)),arch=Math.pow(Math.max(0,Math.sin(Math.PI*u)),.84);
+    let irregular=.90+.10*Math.sin(u*6.283+seed*6.283);
+    let rise=(.018+height*arch*irregular)*h;
+    let offset=sheet*(.004+rise*.016);
+    return {p:add(mul(d,1.045+rise),mul(side,offset)),uv:v(u,h,weight)}
+   }
+   for(let i=0;i<steps;i++)for(let j=0;j<rows;j++){
+    let p=sample(i/steps,j/rows),q=sample((i+1)/steps,j/rows),r=sample((i+1)/steps,(j+1)/rows),s=sample(i/steps,(j+1)/rows);
+    builder3.quad(p.p,q.p,r.p,s.p,20,[p.uv,q.uv,r.uv,s.uv])
    }
   }
- }return b.finish()
+  curtains.push({mesh:builder3.finish(),seed});index++;
+ }
+ curtainCache.set(slots,curtains);return curtains
 }
 function coreMesh(){
  const b=builder(),N=11;
@@ -254,10 +293,10 @@ function calibration(ss,tt,h,progress){
   return {...t,lift,matrix:[a[0]*c+a[3]*s,a[1]*c+a[4]*s,a[2]*c+a[5]*s,a[3]*c-a[0]*s,a[4]*c-a[1]*s,a[5]*c-a[2]*s,...a.slice(6,9)]}
  });return [...result,seal]
 }
-function finalRays(l,power){if(power<.01)return;let m=meshes(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let i=0;i<l.slots.length;i++){let s=l.slots[i];draw(m.rays,s.matrix,Z,power,1,(i*.173)%1,0)}blend(false)}
+function finalRays(l,power){if(power<.01)return;let curtains=seamCurtains(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let ray of curtains)draw(ray.mesh,I,Z,power,1,ray.seed,0);blend(false)}
 function coreDraw(scale,lit){let a=time*.00023,c=Math.cos(a),s=Math.sin(a),mat=[c,0,-s,0,1,0,s,0,c].map(x=>x*scale);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(core,mat,Z,lit);gl.disable(gl.CULL_FACE);blend(false)}
 if(assembly&&assembly.layers.length===3){
- let ls=assembly.layers,p=assembly.progress,pulse=.72+.28*Math.sin(time*.0046)+.16*Math.sin(time*.0092),power=ease((p-.90)/.10)*pulse;
+ let ls=assembly.layers,p=assembly.progress,pulse=.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034),power=ease((p-.90)/.10)*pulse;
  if(assembly.settled||p>=.999){layer(ls[0].slots,closed(ls[0]),[],1,0,pulse,ls[0].hole);finalRays(ls[0],pulse);return true}
  if(p<.51){let f=ease(p/.16)*(1-ease((p-.34)/.17));layer(ls[2].slots,closed(ls[2]),[],1,f,0,-1,1,true);if(p>.025)coreDraw(.98,ease((p-.025)/.13)*(.86+.14*Math.sin(time*.006)))}
  else{let shrink=1-.6156*ease((p-.49)/.19),mid=ease((p-.64)/.16),out=ease((p-.80)/.17);layer(ls[2].slots,closed(ls[2]),[],shrink,0,.24,ls[2].hole);coreDraw(shrink,.9);
