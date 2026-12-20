@@ -231,7 +231,7 @@ function open(container,characters){host=container;provider=characters;host.hidd
 const styledCards=new Set(["kelt","gideon","adro","matthew","remi","tom","registrar","clerk","duty","bruno","dario","livia","agata","felix","mira","evelin","silas","ofelia","loran","severin","greta","oswald","naya","gustav","runa","timon","edgar","viola","kassian"]);
 function loadCanon(img,id,source=false,link=null){
  const styled=!source && styledCards.has(id);
- const path=styled?'assets/canon/styled/'+id+'.webp?v=533':'assets/canon/'+id+'.jpeg?v=347';
+ const path=styled?'assets/canon/styled/'+id+'.webp?v=536':'assets/canon/'+id+'.jpeg?v=347';
  img.onerror=styled?()=>loadCanon(img,id,true,link):null;
  if(link)link.href=path;
  img.src=path;
