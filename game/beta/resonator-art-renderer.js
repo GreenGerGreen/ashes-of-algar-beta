@@ -112,98 +112,84 @@ void main(){
   vec3 localView=normalize(localEye),surface=normalize(localN);
   if(dot(surface,localView)<0.)surface=-surface;
   vec3 inside=refract(-localView,surface,.625);
-  // A short optical path through the shallow inlay, or a full chord through
-  // the core. Sample absorption and emission behind the actual visible facet.
   float chord=1.5;vec3 rearN=vec3(0.,0.,-1.);
   if(isCore>.5)coreExit(local+inside*.0004,inside,chord,rearN);
-  float thickness=mix(clamp((local.z-1.065)/max(.18,-inside.z),.018,.17),clamp(chord,.01,1.02),isCore);
-  float active=smoothstep(.68,.96,uPower),ignition=clamp((uPower-1.42)*2.1,0.,1.);
-  vec3 volume=vec3(0.),through=vec3(1.),hueSum=vec3(0.);
-  float densitySum=0.;
+  float thickness=mix(clamp((local.z-1.065)/max(.18,-inside.z),.018,.17),clamp(chord,.012,1.02),isCore);
+  float active=smoothstep(.70,1.05,uPower);
+  float ignition=clamp((uPower-1.42)*2.1,0.,1.);
+  // Optically clear regions between sparse internal mineral inclusions.
+  // All fields are fixed in the glass; only its internal illumination varies.
+  vec3 opticalDepth=vec3(0.),emission=vec3(0.),hueSum=vec3(0.);
+  float inclusionSum=0.;
   for(int j=0;j<5;j++){
-   float f=(float(j)+.48)/5.;
-   vec3 samplePos=local+inside*thickness*f;
-   vec3 q=mix(vec3(samplePos.xy*6.6,(samplePos.z-1.10)*15.),samplePos*2.65,isCore);
-   // Domain-warped optical layers, fine mineral cleavage, and distinct
-   // conductor palettes. The gradients and inclusions are fixed in the stone.
-   vec3 v=q*3.4+vec3(1.1+uSeed*8.,4.7,9.3);
-   float broad=mineralNoise(v);
-   float detail=mineralNoise(v*2.9+vec3(3.1,7.4,1.8));
-   float chroma=active*(mix(.18,.37,isCore)*sin(uTime*2.1+q.z*3.1+q.y*2.2)+.045*sin(uTime*7.5+q.x*5.));
-   float grad=smoothstep(-.90,.90,q.y+.21*q.x+.24*(broad-.5)+chroma);
-   vec3 blue=mix(vec3(.009,.035,.68),vec3(.045,.76,1.0),grad);
-   vec3 green=mix(vec3(.006,.43,.09),vec3(.78,1.0,.085),grad);
-   vec3 red=mix(vec3(.31,.022,.78),vec3(1.0,.038,.09),grad);
-   // Three broad connected regions, not rainbow stripes. Green bridges
-   // cobalt and violet; scarlet is confined to the third mineral sector.
-   float axis=q.y*.58+q.x*.65+q.z*.29+.24*(broad-.5)+chroma;
-   vec3 coreBlue=mix(vec3(.008,.045,.70),vec3(.025,.68,1.),smoothstep(-1.3,-.25,axis));
-   vec3 coreGreen=mix(vec3(.008,.60,.29),vec3(.59,.93,.12),grad);
-   vec3 coreRed=mix(vec3(.58,.018,.82),vec3(.98,.052,.09),smoothstep(.38,1.05,axis));
-   vec3 coreColour=mix(coreBlue,coreGreen,smoothstep(-.70,-.06,axis));
-   coreColour=mix(coreColour,coreRed,smoothstep(.22,.80,axis));
-   vec3 colour=isCore>.5?coreColour:(k<.5?blue:k<1.5?green:red);
-   // Irregular cleavage planes and finer inclusions beneath the surface.
-   float plane=dot(q,vec3(2.4,-3.1,1.6))+(broad-.5)*2.8;
-   float strata=.5+.5*sin(plane*4.9);
-   float lamina=smoothstep(.82,.99,strata);
-   float fineField=mineralNoise(v*1.65+vec3(detail*1.4));
-   float density=smoothstep(.13,.88,broad*.65+detail*.20+fineField*.15);
-   float cloud=smoothstep(mix(.53,.62,isCore),.90,density);
-   float vein=pow(clamp(1.-abs(2.*fineField-1.),0.,1.),11.)*(.44+.56*lamina);
-   // Subsurface glass fracture planes: small, irregular, coloured caustics.
-   // Their strength depends on the refracted view direction.
-   float fracture=pow(clamp(1.-abs(sin(plane*2.1+detail*.75)),0.,1.),18.);
-   float glassFlash=fracture*(.18+.82*pow(abs(dot(inside,normalize(vec3(.74,-.45,.51)))),3.));
-   float splitPlane=abs(dot(q,vec3(-1.7,2.4,1.25))+.40*(detail-.5));
-   float splitGlint=exp(-splitPlane*splitPlane*42.)*smoothstep(.21,.60,broad);
-   float clearZone=1.-smoothstep(.26,.65,density);
-   // Internal vibrating light source: phase varies with position and depth.
-   // Absorption makes dark inclusions stay dark even when the light surges.
-   float pulse=.64+.36*sin(uTime*3.4+q.y*4.1+q.x*2.3+q.z*3.2);
-   float fine=.86+.14*sin(uTime*9.1+q.z*9.+q.x*4.);
-   float trapped=pow(.5+.5*sin(q.x*5.7+q.y*4.2+detail*5.),7.)*vein+.23*lamina*(1.-cloud);
-   vec3 absorb=mix(vec3(.012,.018,.024),vec3(2.6,2.32,2.14),cloud);
-   absorb+=(vec3(1.)-colour)*(mix(.85,.38,isCore)+.63*cloud);
-   vec3 transmit=exp(-absorb*mix(.24,.62*clamp(thickness/.72,.16,1.3),isCore));
-   float localLight=(.025+.48*(1.-cloud))*(.55+.45*detail);
-   float inner=(.055+active*(.78+1.36*pulse*fine+1.02*ignition))*(1.-.78*cloud);
-   vec3 emission=colour*(localLight+inner+vein*(.12+.55*active*pulse)+trapped*.37+glassFlash*(.55+.50*active)+splitGlint*.38+clearZone*.085);
-   volume+=through*emission*(.38+.10*isCore);
-   through*=transmit;densitySum+=density;hueSum+=colour;
+   float f=(float(j)+.5)/5.;
+   vec3 sp=local+inside*thickness*f;
+   vec3 q=mix(vec3(sp.xy*6.6,(sp.z-1.10)*15.),sp*2.65,isCore);
+   vec3 v=q*2.1+vec3(1.1+uSeed*8.,4.7,9.3);
+   float broad=mineralNoise(v),fine=mineralNoise(v*2.2+vec3(3.1,7.4,1.8));
+   float grad=smoothstep(-.85,.85,q.y+.20*q.x+.16*(broad-.5));
+   vec3 blue=mix(vec3(.015,.09,.91),vec3(.025,.80,1.),grad);
+   vec3 green=mix(vec3(.015,.62,.075),vec3(.76,.97,.095),grad);
+   vec3 red=mix(vec3(.43,.025,.85),vec3(.99,.035,.065),grad);
+   float axis=q.y*.58+q.x*.65+q.z*.29+.18*(broad-.5);
+   vec3 cobalt=mix(vec3(.012,.065,.88),vec3(.018,.73,1.),smoothstep(-1.3,-.25,axis));
+   vec3 emerald=mix(vec3(.006,.65,.25),vec3(.44,.94,.13),grad);
+   vec3 ruby=mix(vec3(.55,.018,.87),vec3(.98,.043,.095),smoothstep(.38,1.05,axis));
+   vec3 coreHue=mix(cobalt,emerald,smoothstep(-.55,-.12,axis));
+   coreHue=mix(coreHue,ruby,smoothstep(.25,.62,axis));
+   vec3 hue=isCore>.5?coreHue:(k<.5?blue:k<1.5?green:red);
+   // Sparse dark pockets and thin irregular cleavage planes instead of
+   // many overlapping cloudy bands. A clear path retains sharp reflections.
+   float pocket=smoothstep(.64,.86,broad*.82+fine*.18);
+   float plane=dot(q,vec3(1.3,-1.7,.85))+.28*(fine-.5);
+   float split=abs(plane-.20);
+   float sheet=exp(-split*split*150.)*smoothstep(.35,.68,broad);
+   float second=abs(dot(q,vec3(-.72,.92,1.31))+.32*(broad-.5)+.37);
+   float vein=exp(-second*second*245.)*smoothstep(.41,.70,fine);
+   float wave=.70+.30*sin(uTime*2.4+q.y*2.5+q.z*3.1);
+   float colourVibration=.88+.12*sin(uTime*7.4+q.x*4.+q.z*3.);
+   vec3 pigment=hue*(.86+.14*wave);
+   vec3 absorb=(vec3(1.)-pigment)*mix(1.25,1.65,isCore)+vec3(.04)+pocket*3.8;
+   float path=mix(clamp(thickness/.10,.20,1.5),clamp(thickness/.65,.025,1.6),isCore)*.2;
+   vec3 through=exp(-opticalDepth);
+   float glint=pow(abs(dot(inside,normalize(vec3(.74,-.45,.51)))),4.);
+   float internalLight=(.05+.12*fine+active*(.32+.42*wave*colourVibration+.30*ignition))*(1.-.91*pocket);
+   vec3 flash=hue*(sheet*(.20+.50*glint)+vein*(.13+.48*wave));
+   emission+=through*(hue*internalLight+flash)*.20;
+   opticalDepth+=absorb*path;hueSum+=hue;inclusionSum+=pocket;
   }
-  float density=densitySum*.2;
-  float fresnel=.045+.82*pow(1.-nv,4.);
-  float gloss=pow(max(0.,dot(N,normalize(E+normalize(vec3(-.69,.67,.53))))),86.);
-  vec3 sky=studio(R,.16);
-  // Specular reflection is a physical facet highlight, not the animated light.
-  float contrast=mix(1.24,.39,smoothstep(.38,.83,density));
-  // Transmitted studio light and an approximate internal reflection at the
-  // far wall give clear glass thickness rather than a cloudy stone surface.
+  vec3 through=exp(-opticalDepth),hue=hueSum*.2;
+  float pockets=inclusionSum*.2;
   vec3 exitPos=local+inside*thickness;
   vec3 exitN=normalize(mix(vec3(exitPos.xy*3.,-1.),rearN,isCore));
   vec3 leaving=refract(inside,-exitN,1.60);
   float tir=1.-step(.001,length(leaving));
   vec3 redirected=normalize(mix(leaving,reflect(inside,-exitN),tir));
   vec3 exitDirection=normalize(uView*uModel*redirected);
-  float internalFresnel=mix(.06+.75*pow(1.-clamp(abs(dot(inside,exitN)),0.,1.),4.),1.,tir);
-  vec3 hue=hueSum*.2;
-  vec3 filter=mix(vec3(.10),hue,.92);
-  vec3 backlight=studio(exitDirection,.16)*through*filter*(.24+.74*internalFresnel);
-  vec3 deepReflection=studio(normalize(uView*uModel*reflect(inside,-exitN)),.12)*filter*(.035+.16*internalFresnel)*(1.-density*.6);
-  c=volume*(.74+.29*key)*contrast+backlight+deepReflection+sky*fresnel*.54+vec3(.77,.91,.96)*gloss*.85;
-  // Colour-selective internal refraction and a moving, transmitted caustic.
+  float internalFresnel=mix(.04+.90*pow(1.-clamp(abs(dot(inside,exitN)),0.,1.),5.),1.,tir);
+  float fresnel=.04+.96*pow(1.-nv,5.);
+  // Strong, sharp reflections at the interfaces; coloured light from the
+  // rear facet is filtered through the actual optical path.
+  vec3 env=studio(exitDirection,.065);
+  vec3 bounce=studio(normalize(uView*uModel*reflect(inside,-exitN)),.10);
+  vec3 filter=mix(vec3(.12),hue,.88);
+  vec3 transmitted=(vec3(.14,.20,.27)+env*.82)*through*filter;
+  vec3 reflected=bounce*filter*(.08+.60*internalFresnel)*(1.-.80*pockets);
+  float gloss=pow(max(0.,dot(N,normalize(E+normalize(vec3(-.69,.67,.53))))),115.);
+  float coldGloss=pow(max(0.,dot(N,normalize(E+normalize(vec3(.77,.23,.39))))),95.);
+  vec3 surfaceReflection=studio(R,.055)*fresnel*.70+vec3(.94,.97,1.)*gloss*1.15+vec3(.32,.68,.94)*coldGloss*.65;
+  c=transmitted+reflected+emission*(1.1+.8*active)+surfaceReflection;
   if(isCore>.5){
-   vec3 dispersion=normalize(uView*uModel*normalize(redirected+vec3(.022,-.016,.031)));
-   vec3 spectrum=vec3(studio(dispersion,.15).r,studio(exitDirection,.15).g,studio(normalize(exitDirection-vec3(.024,.009,.018)),.15).b);
-   float pathPulse=.55+.45*sin(uTime*1.7+thickness*8.1+local.y*5.7);
-   c+=spectrum*through*filter*(.14+.26*pathPulse)+hue*through*.16;
-   c*=1.34;
-  }else if(active>.5){
-   float glowWave=.78+.22*sin(uTime*3.1+local.y*13.+uSeed*6.);
-   c+=hue*(.46+.76*glowWave+.70*ignition)*(1.-.68*density);
+   vec3 dispersion=normalize(uView*uModel*normalize(redirected+vec3(.018,-.013,.024)));
+   vec3 spectral=vec3(studio(dispersion,.09).r,env.g,studio(normalize(exitDirection-vec3(.020,.008,.015)),.09).b);
+   float w=.62+.38*sin(uTime*1.5+thickness*6.5+local.y*4.);
+   c+=spectral*through*filter*(.10+.18*w);
   }
-  alpha=clamp(1.-dot(through,vec3(.3333))*mix(.91,1.10,isCore)+.10*fresnel,mix(.45,.24,isCore),.985);
+  // Clear areas really transmit the background; dark inclusions retain
+  // opacity, and reflective grazing facets remain bright.
+  float transmission=dot(through,vec3(.2126,.7152,.0722));
+  alpha=clamp(mix(.30,.20,isCore)+(1.-transmission)*.60+pockets*.28+fresnel*.25+active*.13,.26,.97);
+
  }
  vec3 colour=pow(c/(1.+c),vec3(.50));
  if(uCavity>.001){vec3 a=uAperture.xyz;float cone=smoothstep(.55,.995,dot(normalize(p+vec3(.00001)),a));float trans=.018+cone*exp(-2.8*length(p-a*1.08))*(.12+.82*uAperture.w);colour=mix(vec3(.003,.006,.008),colour,mix(1.,trans,uCavity));colour+=vec3(.004,.017,.021)*cone*uCavity*uAperture.w*exp(-3.3*length(p-a*1.08));}
@@ -372,11 +358,11 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
 // Closing plate arrives from outside; all tiles lift and rotate about their
 // own normal, then settle without changing the solved board or orientation.
 function closed(l){let s=l.slots[l.hole];return [...l.tiles,{matrix:s.matrix,normal:s.normal,slot:l.hole,id:99,kind:0,fixed:false}]}
-function calibration(ss,tt,h,progress){
+function calibration(ss,tt,h,progress,showCore=false){
  let incoming=ss[h],arrival=ease(clamp((progress-.08)/.63)),extra=add(mul(X,2.95*(1-arrival)),mul(Y,.95*(1-arrival)));
  let seal={matrix:incoming.matrix,normal:incoming.normal,slot:h,id:99,kind:0,fixed:false,lift:.82*(1-arrival),extra};
- let result=tt.map(t=>{let q=clamp((progress-.09-(t.slot%5)*.018)/.82),lift=.135*Math.sin(Math.PI*q),angle=.44*Math.sin(Math.PI*q)*Math.sin(T*q),c=Math.cos(angle),s=Math.sin(angle),a=t.matrix;
-  return {...t,lift,matrix:[a[0]*c+a[3]*s,a[1]*c+a[4]*s,a[2]*c+a[5]*s,a[3]*c-a[0]*s,a[4]*c-a[1]*s,a[5]*c-a[2]*s,...a.slice(6,9)]}
+ let result=tt.map(t=>{let q=clamp((progress-.09-(t.slot%5)*.018)/.82),lift=(showCore?.245:.135)*Math.sin(Math.PI*q),angle=.44*Math.sin(Math.PI*q)*Math.sin(T*q),c=Math.cos(angle),s=Math.sin(angle),a=t.matrix;
+  let extra=showCore?mul(unit(add(mul(X,dot(t.normal,X)),mul(Y,dot(t.normal,Y)))),.15*Math.sin(Math.PI*q)):Z;return {...t,lift,extra,matrix:[a[0]*c+a[3]*s,a[1]*c+a[4]*s,a[2]*c+a[5]*s,a[3]*c-a[0]*s,a[4]*c-a[1]*s,a[5]*c-a[2]*s,...a.slice(6,9)]}
  });return [...result,seal]
 }
 function finalRays(l,power){if(power<.01)return;let curtains=seamCurtains(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let ray of curtains)draw(ray.mesh,I,Z,power,1,ray.seed,0);blend(false)}
@@ -389,9 +375,12 @@ if(assembly&&assembly.layers.length===3){
  if(p>.64)layer(ls[1].slots,closed(ls[1]),[],.62,1-mid,.26,ls[1].hole,ease(mid/.68));if(p>.80)layer(ls[0].slots,closed(ls[0]),[],1,1-out,power,ls[0].hole,ease(out/.68));if(p>.97)finalRays(ls[0],power*ease((p-.97)/.03))}
 }else if(transition){
  let q=transition.progress,cal=ease(clamp(q/transition.calibrationPart)),fly=phase<2?ease(clamp((q-transition.calibrationPart)/(1-transition.calibrationPart))):0;
- let tt=calibration(slots,tiles,holeIndex,cal);
+ let tt=calibration(slots,tiles,holeIndex,cal,phase===2);
  if(inner){let f=ease(clamp((fly-.18)/.70));layer(inner.slots,inner.tiles,f>.92?inner.targets:[],.62,0,0,-1,1,false,1-f)}
  layer(slots,tt,[],1,fly,0,-1,1-ease(clamp((fly-.04)/.92)));
+ // The same physical core exists during third-shell calibration. Depth
+ // testing hides it behind intact plates and reveals it through the gaps.
+ if(phase===2)coreDraw(.98,1.10);
 }else{layer(slots,tiles,targets,1);if(inner&&phase<2)layer(inner.slots,inner.tiles,[],.62,0,0,-1,1,false,1)}
 // Verify the first real frame, not just successful draw calls. A transparent
 // framebuffer means that the host should switch to the previous renderer.
