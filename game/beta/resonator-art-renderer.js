@@ -9,7 +9,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform sampler2D uWear;uniform float uSeed,uTime,uPower,uAlpha,uCavity;uniform vec4 uAperture;
+varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear;uniform float uSeed,uTime,uPower,uAlpha,uCavity;uniform vec4 uAperture;
 vec3 studio(vec3 r,float rough){
  vec3 a=normalize(vec3(-.69,.67,.53)),b=normalize(vec3(.77,.23,.39)),d=normalize(vec3(-.14,-.88,.36));
  float A=max(0.,dot(r,a)),B=max(0.,dot(r,b)),D=max(0.,dot(r,d));
@@ -26,6 +26,35 @@ float mineralNoise(vec3 v){
  vec3 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);
  return mix(mix(mix(mineralHash(i),mineralHash(i+vec3(1,0,0)),f.x),mix(mineralHash(i+vec3(0,1,0)),mineralHash(i+vec3(1,1,0)),f.x),f.y),
  mix(mix(mineralHash(i+vec3(0,0,1)),mineralHash(i+vec3(1,0,1)),f.x),mix(mineralHash(i+vec3(0,1,1)),mineralHash(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+// Find the actual rear facet of the closed core along the refracted ray.
+void exitFace(vec3 p,vec3 d,vec4 plane,inout float dist,inout vec3 normal){
+ float den=dot(plane.xyz,d);if(den>.0001){float t=(plane.w-dot(plane.xyz,p))/den;if(t>.0002&&t<dist){dist=t;normal=plane.xyz;}}
+}
+void coreExit(vec3 p,vec3 d,inout float dist,inout vec3 normal){
+ exitFace(p,d,vec4(1.0000000,0.0000000,0.0000000,0.4174992),dist,normal);
+ exitFace(p,d,vec4(0.6792927,0.7208331,0.1376994,0.4150000),dist,normal);
+ exitFace(p,d,vec4(0.7097324,-0.6925318,-0.1291497,0.4200000),dist,normal);
+ exitFace(p,d,vec4(0.5918450,0.0613935,0.8037104,0.4017265),dist,normal);
+ exitFace(p,d,vec4(0.2732671,0.6451476,0.7135192,0.4210298),dist,normal);
+ exitFace(p,d,vec4(0.5396593,-0.6357679,0.5518759,0.3838226),dist,normal);
+ exitFace(p,d,vec4(-0.1541107,-0.0397393,0.9872541,0.3835219),dist,normal);
+ exitFace(p,d,vec4(-0.2819343,0.6459922,0.7093710,0.4036372),dist,normal);
+ exitFace(p,d,vec4(0.0593201,-0.7147419,0.6968681,0.4130592),dist,normal);
+ exitFace(p,d,vec4(-0.9347656,-0.0357717,0.3534596,0.4238235),dist,normal);
+ exitFace(p,d,vec4(-0.6760260,0.7208269,0.1529618,0.4303828),dist,normal);
+ exitFace(p,d,vec4(-0.6017508,-0.7300231,0.3239789,0.3963727),dist,normal);
+ exitFace(p,d,vec4(-0.9338690,0.0627906,-0.3520598,0.3877258),dist,normal);
+ exitFace(p,d,vec4(-0.6650696,0.6443090,-0.3775558,0.3973748),dist,normal);
+ exitFace(p,d,vec4(-0.7513614,-0.6471555,-0.1290189,0.3973077),dist,normal);
+ exitFace(p,d,vec4(-0.1514718,-0.0048848,-0.9884495,0.3960622),dist,normal);
+ exitFace(p,d,vec4(0.0715281,0.6468424,-0.7592619,0.4328309),dist,normal);
+ exitFace(p,d,vec4(-0.2644966,-0.6699090,-0.6937315,0.4123035),dist,normal);
+ exitFace(p,d,vec4(0.5886444,-0.0596499,-0.8061883,0.4209274),dist,normal);
+ exitFace(p,d,vec4(0.5388341,0.7208086,-0.4359963,0.3990238),dist,normal);
+ exitFace(p,d,vec4(0.3280085,-0.7391261,-0.5883052,0.3842539),dist,normal);
+ exitFace(p,d,vec4(0.1376790,0.9834216,-0.1180106,0.3750000),dist,normal);
+ exitFace(p,d,vec4(-0.1763012,-0.9794512,0.0979451,0.3530000),dist,normal);
 }
 void main(){
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=clamp(dot(N,E),0.,1.),rim=pow(1.-nv,3.);
@@ -85,10 +114,11 @@ void main(){
   vec3 inside=refract(-localView,surface,.625);
   // A short optical path through the shallow inlay, or a full chord through
   // the core. Sample absorption and emission behind the actual visible facet.
-  float chord=max(.10,-2.*dot(local,inside));
-  float thickness=mix(clamp((local.z-1.065)/max(.18,-inside.z),.018,.17),clamp(chord,.12,.87),isCore);
+  float chord=1.5;vec3 rearN=vec3(0.,0.,-1.);
+  if(isCore>.5)coreExit(local+inside*.0004,inside,chord,rearN);
+  float thickness=mix(clamp((local.z-1.065)/max(.18,-inside.z),.018,.17),clamp(chord,.01,1.02),isCore);
   float active=smoothstep(.68,.96,uPower),ignition=clamp((uPower-1.)*3.,0.,1.);
-  vec3 volume=vec3(0.),through=vec3(1.);
+  vec3 volume=vec3(0.),through=vec3(1.),hueSum=vec3(0.);
   float densitySum=0.;
   for(int j=0;j<5;j++){
    float f=(float(j)+.48)/5.;
@@ -119,12 +149,14 @@ void main(){
    float lamina=smoothstep(.82,.99,strata);
    float fineField=mineralNoise(v*1.65+vec3(detail*1.4));
    float density=smoothstep(.13,.88,broad*.65+detail*.20+fineField*.15);
-   float cloud=smoothstep(.48,.88,density);
+   float cloud=smoothstep(.53,.87,density);
    float vein=pow(clamp(1.-abs(2.*fineField-1.),0.,1.),11.)*(.44+.56*lamina);
    // Subsurface glass fracture planes: small, irregular, coloured caustics.
    // Their strength depends on the refracted view direction.
    float fracture=pow(clamp(1.-abs(sin(plane*2.1+detail*.75)),0.,1.),18.);
-   float glassFlash=fracture*(.18+.82*pow(abs(dot(inside,normalize(vec3(.74,-.45,.51)))),3.));
+   float glassFlash=fracture*(.25+.75*pow(abs(dot(inside,normalize(vec3(.74,-.45,.51)))),3.));
+   float splitPlane=abs(dot(q,vec3(-1.7,2.4,1.25))+.40*(detail-.5));
+   float splitGlint=exp(-splitPlane*splitPlane*42.)*smoothstep(.21,.60,broad);
    float clearZone=1.-smoothstep(.26,.65,density);
    // Internal vibrating light source: phase varies with position and depth.
    // Absorption makes dark inclusions stay dark even when the light surges.
@@ -132,13 +164,13 @@ void main(){
    float fine=.86+.14*sin(uTime*9.1+q.z*9.+q.x*4.);
    float trapped=pow(.5+.5*sin(q.x*5.7+q.y*4.2+detail*5.),7.)*vein+.23*lamina*(1.-cloud);
    vec3 absorb=mix(vec3(.035,.045,.055),vec3(2.6,2.32,2.14),cloud);
-   absorb+=(vec3(1.)-colour)*(.32+.45*cloud);
-   vec3 transmit=exp(-absorb*(.34+.31*isCore));
-   float localLight=(.025+.58*(1.-cloud))*(.53+.47*detail);
+   absorb+=(vec3(1.)-colour)*(.85+.56*cloud);
+   vec3 transmit=exp(-absorb*mix(.24,.62*clamp(thickness/.72,.16,1.3),isCore));
+   float localLight=(.025+.48*(1.-cloud))*(.55+.45*detail);
    float inner=(.055+active*(.38+.55*pulse*fine+.42*ignition))*(1.-.88*cloud);
-   vec3 emission=colour*(localLight+inner+vein*(.12+.55*active*pulse)+trapped*.37+glassFlash*(.38+.52*active)+clearZone*.12);
+   vec3 emission=colour*(localLight+inner+vein*(.12+.55*active*pulse)+trapped*.37+glassFlash*(.55+.50*active)+splitGlint*.38+clearZone*.085);
    volume+=through*emission*(.38+.10*isCore);
-   through*=transmit;densitySum+=density;
+   through*=transmit;densitySum+=density;hueSum+=colour;
   }
   float density=densitySum*.2;
   float fresnel=.045+.82*pow(1.-nv,4.);
@@ -149,12 +181,19 @@ void main(){
   // Transmitted studio light and an approximate internal reflection at the
   // far wall give clear glass thickness rather than a cloudy stone surface.
   vec3 exitPos=local+inside*thickness;
-  vec3 exitN=normalize(mix(vec3(exitPos.xy*3.,-1.),exitPos/vec3(.41,.38,.41),isCore));
-  float internalFresnel=.06+.75*pow(1.-clamp(abs(dot(inside,exitN)),0.,1.),4.);
-  vec3 backlight=studio(-R,.32)*through*(.13+.28*internalFresnel);
-  c=volume*(.78+.26*key)*contrast+backlight+sky*fresnel*.58+vec3(.77,.91,.96)*gloss*.78;
-  if(isCore>.5)c*=1.33;
-  alpha=clamp(1.-dot(through,vec3(.3333))*.99+.10*fresnel,.35,.985);
+  vec3 exitN=normalize(mix(vec3(exitPos.xy*3.,-1.),rearN,isCore));
+  vec3 leaving=refract(inside,-exitN,1.60);
+  float tir=1.-step(.001,length(leaving));
+  vec3 redirected=normalize(mix(leaving,reflect(inside,-exitN),tir));
+  vec3 exitDirection=normalize(uView*uModel*redirected);
+  float internalFresnel=mix(.06+.75*pow(1.-clamp(abs(dot(inside,exitN)),0.,1.),4.),1.,tir);
+  vec3 hue=hueSum*.2;
+  vec3 filter=mix(vec3(.10),hue,.92);
+  vec3 backlight=studio(exitDirection,.21)*through*filter*(.18+.55*internalFresnel);
+  vec3 deepReflection=studio(normalize(uView*uModel*reflect(inside,-exitN)),.12)*filter*(.035+.16*internalFresnel)*(1.-density*.6);
+  c=volume*(.74+.29*key)*contrast+backlight+deepReflection+sky*fresnel*.54+vec3(.77,.91,.96)*gloss*.85;
+  if(isCore>.5)c*=1.45;
+  alpha=clamp(1.-dot(through,vec3(.3333))*.91+.10*fresnel,.42,.985);
  }
  vec3 colour=pow(c/(1.+c),vec3(.50));
  if(uCavity>.001){vec3 a=uAperture.xyz;float cone=smoothstep(.55,.995,dot(normalize(p+vec3(.00001)),a));float trans=.018+cone*exp(-2.8*length(p-a*1.08))*(.12+.82*uAperture.w);colour=mix(vec3(.003,.006,.008),colour,mix(1.,trans,uCavity));colour+=vec3(.004,.017,.021)*cone*uCavity*uAperture.w*exp(-3.3*length(p-a*1.08));}
