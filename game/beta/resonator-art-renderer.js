@@ -185,7 +185,7 @@ function closed(l){let s=l.slots[l.hole];return [...l.tiles,{matrix:s.matrix,nor
 function calibration(ss,tt,h,progress){
  let incoming=ss[h],arrival=ease(clamp((progress-.08)/.63)),extra=add(mul(X,2.95*(1-arrival)),mul(Y,.95*(1-arrival)));
  let seal={matrix:incoming.matrix,normal:incoming.normal,slot:h,id:99,kind:0,fixed:false,lift:.82*(1-arrival),extra};
- let result=tt.map(t=>{let q=clamp((progress-.09-(t.slot%5)*.018)/.82),lift=.105*Math.sin(Math.PI*q),angle=T*ease(q),c=Math.cos(angle),s=Math.sin(angle),a=t.matrix;
+ let result=tt.map(t=>{let q=clamp((progress-.09-(t.slot%5)*.018)/.82),lift=.135*Math.sin(Math.PI*q),angle=.44*Math.sin(Math.PI*q)*Math.sin(T*q),c=Math.cos(angle),s=Math.sin(angle),a=t.matrix;
   return {...t,lift,matrix:[a[0]*c+a[3]*s,a[1]*c+a[4]*s,a[2]*c+a[5]*s,a[3]*c-a[0]*s,a[4]*c-a[1]*s,a[5]*c-a[2]*s,...a.slice(6,9)]}
  });return [...result,seal]
 }
@@ -200,7 +200,7 @@ if(assembly&&assembly.layers.length===3){
  let q=transition.progress,cal=ease(clamp(q/transition.calibrationPart)),fly=phase<2?ease(clamp((q-transition.calibrationPart)/(1-transition.calibrationPart))):0;
  let tt=calibration(slots,tiles,holeIndex,cal);
  if(inner){let f=ease(clamp((fly-.18)/.70));layer(inner.slots,inner.tiles,f>.92?inner.targets:[],.62,0,0,-1,1,false,1-f)}
- layer(slots,tt,[],1,fly,.10*(1-fly),-1,1-ease(clamp((fly-.04)/.92)));
+ layer(slots,tt,[],1,fly,0,-1,1-ease(clamp((fly-.04)/.92)));
 }else{layer(slots,tiles,targets,1);if(inner&&phase<2)layer(inner.slots,inner.tiles,[],.62,0,0,-1,1,false,1)}
 // Verify the first real frame, not just successful draw calls. A transparent
 // framebuffer means that the host should switch to the previous renderer.
