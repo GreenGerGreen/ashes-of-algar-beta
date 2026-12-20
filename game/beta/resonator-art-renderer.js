@@ -10,15 +10,18 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity;uniform vec4 uAperture;
+// Workshop illumination: near warm lantern at left, broad blue window at right.
+vec3 lampDir(){return normalize(vec3(-2.8,.85,1.65)-p);}
+vec3 windowDir(){return normalize(vec3(3.8,2.1,2.2)-p);}
 vec3 studio(vec3 r,float rough){
- vec3 a=normalize(vec3(-.69,.67,.53)),b=normalize(vec3(.77,.23,.39)),d=normalize(vec3(-.14,-.88,.36));
+ vec3 a=lampDir(),b=windowDir(),d=normalize(vec3(-.14,-.88,.36));
  float A=max(0.,dot(r,a)),B=max(0.,dot(r,b)),D=max(0.,dot(r,d));
  // Long rectangular reflections soften the broad face and brighten the bevel.
  float stripAxis=dot(r,normalize(vec3(.73,.65,.18)))*mix(5.5,2.4,rough);
  float strip=exp(-stripAxis*stripAxis)*pow(A,mix(9.,3.,rough));
  float cool=pow(B,mix(23.,5.,rough));
- return vec3(.026,.034,.039)+vec3(3.35,2.28,1.32)*pow(A,mix(34.,5.,rough))
-   +vec3(1.7,1.18,.72)*strip+vec3(.19,.87,1.10)*cool+vec3(.78,.40,.16)*pow(D,7.);
+ return vec3(.022,.028,.034)+vec3(3.75,2.28,1.02)*pow(A,mix(29.,5.,rough))
+   +vec3(1.6,.96,.46)*strip+vec3(.58,1.23,2.30)*cool+vec3(.32,.23,.15)*pow(D,7.);
 }
 // Smooth, nonperiodic-looking 3D mineral density. All inputs are object-local.
 float mineralHash(vec3 v){v=fract(v*.1031);v+=dot(v,v.yzx+19.19);return fract((v.x+v.y)*v.z);}
@@ -92,14 +95,14 @@ void coreExit(vec3 p,vec3 d,inout float dist,inout vec3 normal){
 // Bright, sharply bounded reflections from the workshop's cold window and
 // warm crystal lantern. Analytic environment, not a screen-space overlay.
 vec3 glassEnvironment(vec3 r,float rough){
- vec3 q=normalize(r);vec3 win=normalize(vec3(.71,.34,.61)),wx=normalize(cross(vec3(0.,1.,0.),win)),wy=cross(win,wx);
+ vec3 q=normalize(r);vec3 win=windowDir(),wx=normalize(cross(vec3(0.,1.,0.),win)),wy=cross(win,wx);
  float forward=dot(q,win),x=dot(q,wx)/max(.2,forward),y=dot(q,wy)/max(.2,forward);
  float frame=(1.-smoothstep(.34,.38+rough,abs(x)))*(1.-smoothstep(.57,.61+rough,abs(y)))*smoothstep(.30,.55,forward);
  float mullion=smoothstep(.021,.055+rough,abs(x))*smoothstep(.026,.050+rough,abs(y+.12));
  float window=frame*(.18+.82*mullion);
- float lantern=pow(max(0.,dot(q,normalize(vec3(-.69,.67,.53)))),mix(90.,17.,rough));
+ float lantern=pow(max(0.,dot(q,lampDir())),mix(90.,17.,rough));
  float fill=pow(max(0.,dot(q,normalize(vec3(-.38,-.44,-.80)))),12.);
- return vec3(.012,.029,.045)+vec3(.27,1.10,2.50)*window+vec3(3.1,2.0,1.12)*lantern+vec3(.035,.42,.26)*fill;
+ return vec3(.012,.029,.045)+vec3(.43,1.13,2.55)*window+vec3(3.6,2.05,.86)*lantern+vec3(.035,.42,.26)*fill;
 }
 // A real plane intersection inside the optical path gives crisp angular
 // cleavage reflections; the edge does not swim across the crystal surface.
@@ -125,6 +128,12 @@ vec3 artLinear(vec3 rgb){
  vec3 q=rgb*rgb;
  return q/max(vec3(.08),1.-q);
 }
+vec3 sharpArt(vec3 x){
+ vec3 c=artAt(x);
+ const float pixel=1./192.;
+ vec3 near=(artAt(x+vec3(pixel,0.,0.))+artAt(x-vec3(pixel,0.,0.))+artAt(x+vec3(0.,pixel,0.))+artAt(x-vec3(0.,pixel,0.)))*.25;
+ return clamp(c+clamp((c-near)*.75,vec3(-.065),vec3(.065)),0.,1.);
+}
 vec3 referenceGlass(vec3 N,vec3 E,vec3 R){
  vec3 V=normalize(localEye),F=normalize(localN);
  if(dot(V,F)<0.)F=-F;
@@ -133,30 +142,41 @@ vec3 referenceGlass(vec3 N,vec3 E,vec3 R){
  coreExit(local+inside*.0004,inside,distanceToRear,rearN);
  float depth=clamp(distanceToRear,.012,1.02);
  vec3 rear=local+inside*depth;
- vec3 art=artAt(local);
- vec3 interior=artAt(rear);
- vec3 base=artLinear(art);
- vec3 internal=artLinear(interior);
+ vec3 art=sharpArt(local);
+ vec3 mid=local+inside*depth*.57;
+ float stria=mineralNoise(mid*13.2+vec3(3.2,8.1,1.7))-.5;
+ float wave=mineralNoise(mid*6.8+vec3(1.1,3.8,7.2))-.5;
+ vec3 shift=vec3(stria*.027,wave*.032,-stria*.019)*smoothstep(.06,.50,depth);
+ vec3 interior=artAt(rear+shift);
+ vec3 deeper=artAt(mid+shift*.6);
+ vec3 base=artLinear(art),internal=artLinear(interior);
  float grazing=pow(1.-clamp(dot(N,E),0.,1.),4.);
- float broadLight=.89+.11*max(0.,dot(N,normalize(vec3(-.69,.67,.53))));
- vec3 colour=base*broadLight;
- // Preserve the artwork's dark, saturated zones; only selected internal
- // optical paths and real facet highlights move with the lighting.
- float sheen=pow(max(0.,dot(N,normalize(E+normalize(vec3(.77,.23,.39))))),48.);
+ float warm=max(0.,dot(N,lampDir())),cool=max(0.,dot(N,windowDir()));
+ vec3 colour=base*(vec3(.88)+vec3(.10,.065,.028)*warm+vec3(.025,.075,.12)*cool);
+ float sheen=pow(max(0.,dot(N,normalize(E+windowDir()))),74.);
+ float lanternGlint=pow(max(0.,dot(N,normalize(E+lampDir()))),98.);
  vec3 leave=refract(inside,-rearN,1.6);
  vec3 bend=length(leave)>.001?leave:reflect(inside,-rearN);
- vec3 light=glassEnvironment(normalize(uView*uModel*bend),.065);
+ vec3 light=glassEnvironment(normalize(uView*uModel*bend),.045);
  float lum=dot(art,vec3(.2126,.7152,.0722));
- float pulse=.68+.32*sin(uTime*1.7+local.y*6.+local.x*4.+depth*4.);
+ float pulse=.80+.20*sin(uTime*1.7+local.y*6.+local.x*4.+depth*4.);
  float window=smoothstep(.15,.55,lum);
+ float planeA=cleavage(local,inside,depth,normalize(vec3(.65,-.48,.57)),-.045,.34);
+ float planeB=cleavage(local,inside,depth,normalize(vec3(-.37,.78,.51)),.095,.27);
+ float fleck=smoothstep(.78,.94,mineralNoise(mid*24.3+vec3(5.2,3.1,8.4)));
+ vec3 glassTint=mix(vec3(.035,.80,.52),vec3(.055,.48,1.),smoothstep(-.30,.30,local.x));
  colour+=internal*vec3(.03,.13,.16)*window*(.6+.4*pulse);
+ colour+=artLinear(deeper)*vec3(.025,.060,.075)*(planeA+planeB)*(.40+.60*window);
+ colour+=glassTint*(.055*planeA+.035*planeB+.025*fleck)*window*pulse;
  colour+=light*vec3(.045,.15,.20)*window*(.3+.7*grazing);
- colour+=glassEnvironment(R,.04)*grazing*.18+vec3(.32,.68,.94)*sheen*.24;
+ colour+=glassEnvironment(R,.032)*grazing*.21+vec3(.32,.68,.94)*sheen*.29;
+ colour+=vec3(.95,.60,.29)*lanternGlint*.15;
  return max(colour,vec3(0.));
 }
+
 void main(){
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=clamp(dot(N,E),0.,1.),rim=pow(1.-nv,3.);
- float key=max(0.,dot(N,normalize(vec3(-.65,.72,.7)))),fill=max(0.,dot(N,normalize(vec3(.8,-.25,.4))));
+ float key=max(0.,dot(N,lampDir())),fill=max(0.,dot(N,windowDir()));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
  if(m>=19.9){
   // UV-like data in localN: longitudinal coordinate, outward height, sheet weight.
@@ -173,7 +193,7 @@ void main(){
   ray=mix(ray,vec3(.035,1.45,1.65),.37+.20*sin(uTime*.51+phase+u*4.1));
   float power=max(0.,uPower)*globalPulse;
   c=ray*(1.15+2.7*base)*power+vec3(.42,.95,.90)*base*power*.63;
-  alpha=arch*arch*tip*tip*drift*localN.z*min(1.,power)*(.36+.50*base);
+  alpha=arch*arch*tip*tip*drift*localN.z*min(1.,power*.67)*(.36+.50*base);
  }else if(m>=16.){
   vec3 marker=m<16.5?vec3(.025,.55,1.):m<17.5?vec3(.31,.97,.12):vec3(1.,.09,.06);
   c=marker*(.42+.75*uPower);
@@ -192,20 +212,25 @@ void main(){
   metal=mix(metal,metal*vec3(.54,.79,.80),aged);
   rough=clamp(rough+(1.-w.a)*.21+worn*.05,.17,.94);
   vec3 mt=normalize(tangent-N*dot(tangent,N)+vec3(.0001));vec3 mb=normalize(cross(N,mt));
-  N=normalize(N+(mt*(w.g-.5)+mb*(w.b-.5))*worn*.46);R=reflect(-E,N);key=max(0.,dot(N,normalize(vec3(-.65,.72,.7))));fill=max(0.,dot(N,normalize(vec3(.8,-.25,.4))));
+  N=normalize(N+(mt*(w.g-.5)+mb*(w.b-.5))*worn*.46);R=reflect(-E,N);key=max(0.,dot(N,lampDir()));fill=max(0.,dot(N,windowDir()));
   vec3 reflectance=metal+(vec3(1.)-metal)*rim*.13;
   vec3 broad=studio(R,rough)*vec3(.80,.89,1.02)+glassEnvironment(R,rough)*.15;
   vec3 T=tangent-N*dot(tangent,N);
   T=normalize(T+vec3(.0001));
-  vec3 halfKey=normalize(E+normalize(vec3(-.69,.67,.53)));
+  vec3 halfKey=normalize(E+lampDir());
   float grainAxis=dot(halfKey,T)*(copper?2.7:4.5);
   float sheen=pow(max(0.,dot(N,halfKey)),copper?9.:22.)*exp(-grainAxis*grainAxis);
-  c=metal*(.13+.25*key+.10*fill)*stain+reflectance*broad*(copper?.78:brass?1.05:.56)*stain;
+  float lampFalloff=clamp(10./dot(vec3(-2.8,.85,1.65)-p,vec3(-2.8,.85,1.65)-p),.48,1.8);
+  vec3 illumination=vec3(.115,.115,.12)+vec3(.39,.245,.12)*key*lampFalloff+vec3(.14,.28,.48)*fill;
+  c=metal*illumination*stain+reflectance*broad*(copper?.78:brass?1.05:.56)*stain;
+  float windowSheen=pow(max(0.,dot(N,normalize(E+windowDir()))),mix(29.,8.,rough));
+  if(!black)c+=vec3(.15,.32,.61)*windowSheen*(.18+.26*rim);
   if(!black)c+=metal*vec3(1.10,.81,.55)*sheen*(brass?.45:.19);
   c+=vec3(.012,.065,.074)*rim*(.25+.75*fill)*(black?.20:1.);
+  if(uPower>.9&&!black)c+=vec3(.025,.23,.19)*rim*min(uPower,2.)*.38;
   if(black)c*=.36;
  }else if(m<4.5){float depth=clamp((1.05-length(local))/.29,0.,1.);c=vec3(.0006,.001,.0014)+exp(-5.4*depth)*vec3(.019,.032,.039)*(.25+.75*key);c+=vec3(.04,.65,.18)*uPower*.28;}
- else if(m<5.5){c=mix(vec3(.002,.018,.022),mix(vec3(.026,.74,.64),vec3(.06,1.,.24),smoothstep(.4,.9,uPower)),.12+.88*uPower);}
+ else if(m<5.5){float strength=max(0.,uPower);c=mix(vec3(.002,.018,.022),mix(vec3(.026,.74,.64),vec3(.06,1.,.24),smoothstep(.4,.9,strength)),clamp(.12+.88*strength,0.,1.))*max(1.,strength);}
  else if(m<6.5){float wave=.50+.50*sin(uTime*3.1+local.y*9.+local.x*7.);vec3 light=mix(vec3(.015,.72,1.8),vec3(.07,1.9,.47),wave);c=light*(.28+3.4*uPower);}
  else if(m>12.5&&m<13.5&&uCoreArtReady>.5){c=referenceGlass(N,E,R);alpha=1.;}
  else {
@@ -284,8 +309,8 @@ void main(){
   vec3 filter=mix(vec3(.045),hue,.955);
   vec3 transmitted=(vec3(.12,.17,.21)+env*1.15)*through*filter;
   vec3 reflected=bounce*filter*(.20+1.05*internalFresnel)*(1.-.72*pockets);
-  float gloss=pow(max(0.,dot(N,normalize(E+normalize(vec3(-.69,.67,.53))))),115.);
-  float coldGloss=pow(max(0.,dot(N,normalize(E+normalize(vec3(.77,.23,.39))))),95.);
+  float gloss=pow(max(0.,dot(N,normalize(E+lampDir()))),115.);
+  float coldGloss=pow(max(0.,dot(N,normalize(E+windowDir()))),95.);
   vec3 surfaceReflection=glassEnvironment(R,.045)*fresnel*.94+vec3(.94,.97,1.)*gloss*1.25+vec3(.32,.68,.94)*coldGloss*.72;
   c=transmitted+reflected+emission*(.83+.65*active)+surfaceReflection;
   if(isCore>.5){
@@ -458,7 +483,7 @@ function calibration(ss,tt,h,progress,showCore=false){
 function finalRays(l,power){if(power<.01)return;let curtains=seamCurtains(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let ray of curtains)draw(ray.mesh,I,Z,power,1,ray.seed,0);blend(false)}
 function coreDraw(scale,lit){if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let a=.32*Math.sin((time-coreStart)*.00044),c=Math.cos(a),s=Math.sin(a),B=coreBasis,mat=[B[0]*c-B[6]*s,B[1]*c-B[7]*s,B[2]*c-B[8]*s,B[3],B[4],B[5],B[0]*s+B[6]*c,B[1]*s+B[7]*c,B[2]*s+B[8]*c].map(x=>x*scale);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(core,mat,Z,lit);gl.disable(gl.CULL_FACE);blend(false)}
 if(assembly&&assembly.layers.length===3){
- let ls=assembly.layers,p=assembly.progress,pulse=.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034),power=ease((p-.90)/.10)*pulse;
+ let ls=assembly.layers,p=assembly.progress,pulse=2*(.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034)),power=ease((p-.90)/.10)*pulse;
  if(assembly.settled||p>=.999){layer(ls[0].slots,closed(ls[0]),[],1,0,pulse,ls[0].hole);finalRays(ls[0],pulse);return true}
  if(p<.51){let f=ease(p/.16)*(1-ease((p-.34)/.17));layer(ls[2].slots,closed(ls[2]),[],1,f,0,-1,1,true);coreDraw(1.10,1.10+.10*Math.sin(time*.0028))}
  else{let shrink=1-.6156*ease((p-.49)/.19),mid=ease((p-.64)/.16),out=ease((p-.80)/.17);layer(ls[2].slots,closed(ls[2]),[],shrink,0,.24,ls[2].hole);coreDraw(shrink*1.10,1.10);
