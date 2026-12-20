@@ -14,7 +14,8 @@ vec3 studio(vec3 r,float rough){
  vec3 a=normalize(vec3(-.69,.67,.53)),b=normalize(vec3(.77,.23,.39)),d=normalize(vec3(-.14,-.88,.36));
  float A=max(0.,dot(r,a)),B=max(0.,dot(r,b)),D=max(0.,dot(r,d));
  // Long rectangular reflections soften the broad face and brighten the bevel.
- float strip=exp(-pow(dot(r,normalize(vec3(.73,.65,.18)))*mix(5.5,2.4,rough),2.))*pow(A,mix(9.,3.,rough));
+ float stripAxis=dot(r,normalize(vec3(.73,.65,.18)))*mix(5.5,2.4,rough);
+ float strip=exp(-stripAxis*stripAxis)*pow(A,mix(9.,3.,rough));
  float cool=pow(B,mix(23.,5.,rough));
  return vec3(.026,.034,.039)+vec3(3.35,2.28,1.32)*pow(A,mix(34.,5.,rough))
    +vec3(1.7,1.18,.72)*strip+vec3(.19,.87,1.10)*cool+vec3(.78,.40,.16)*pow(D,7.);
@@ -45,7 +46,8 @@ void main(){
   vec3 T=tangent-N*dot(tangent,N);
   T=normalize(T+vec3(.0001));
   vec3 halfKey=normalize(E+normalize(vec3(-.69,.67,.53)));
-  float sheen=pow(max(0.,dot(N,halfKey)),copper?9.:22.)*exp(-pow(dot(halfKey,T)*(copper?2.7:4.5),2.));
+  float grainAxis=dot(halfKey,T)*(copper?2.7:4.5);
+  float sheen=pow(max(0.,dot(N,halfKey)),copper?9.:22.)*exp(-grainAxis*grainAxis);
   c=metal*(.105+.25*key+.075*fill)*stain+reflectance*broad*(copper?.78:brass?1.05:.56)*stain;
   if(!black)c+=metal*vec3(1.10,.81,.55)*sheen*(brass?.45:.19);
   c+=vec3(.012,.065,.074)*rim*(.25+.75*fill)*(black?.20:1.);
