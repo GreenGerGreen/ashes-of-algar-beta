@@ -110,22 +110,20 @@ footer button{border-radius:11px 4px;box-shadow:inset 0 0 0 2px #0b1c20,inset 0 
 #devPreview button[aria-pressed="true"]{border-color:#f1ce86;color:#ffe0a2}
 #devPreview #devState{font-size:11px;color:#b5c8c0}
 @media(max-width:600px){#devPreview{gap:4px}#devPreview button{font-size:11px;padding:5px 8px;min-height:32px}#devPreview .dev-label{display:none}#devPreview #devState{flex-basis:100%;text-align:center}}
-/* Selected ritual hall. Architecture stays fixed; only light and air move. */
-#depthAtmosphere{background:linear-gradient(180deg,#01090e22,#020b1433 62%,#020b143b),url("assets/locations/resonator-ritual-hall.svg?v=531") center 58%/cover no-repeat,#06141c}
-.depth-cloud.a{animation:ritualMistA 75s ease-in-out infinite alternate}
-.depth-cloud.b{animation:ritualMistB 94s ease-in-out infinite alternate}
-.depth-cloud.c{display:none}
-@keyframes ritualMistA{from{transform:translate(-3%,7%) scale(1.05);opacity:.11}to{transform:translate(3%,2%) scale(1.09);opacity:.23}}
-@keyframes ritualMistB{from{transform:translate(2%,6%) scale(1.04);opacity:.08}to{transform:translate(-3%,3%) scale(1.12);opacity:.17}}
-.ritual-lights{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 9% 55%,#ffd09d30,transparent 11%),radial-gradient(ellipse at 91% 55%,#ffc5862a,transparent 11%);animation:ritualFire 4.7s ease-in-out infinite alternate}
-@keyframes ritualFire{0%{opacity:.42}35%{opacity:.69}70%{opacity:.51}100%{opacity:.83}}
-#atmosphere{opacity:.63}
-@media(prefers-reduced-motion:reduce){.depth-cloud,.ritual-lights{animation:none}}
+/* Rémy's workshop — approved second artwork, original 1881 × 836.
+   Keep the art behind the entire interface. No blur or duplicated platform. */
+body{background:#071019 url("assets/locations/resonator-remy-workshop.webp?v=534") center bottom/cover no-repeat}
+#depthAtmosphere{background:transparent}
+#depthAtmosphere .depth-cloud,#depthAtmosphere .depth-shafts,#depthAtmosphere .ritual-lights,#atmosphere,#mistArt{display:none!important}
+#scene:before{display:none}
+#mistBack{opacity:.64}
+#legend,#guide{background-color:#07171bd9}
+@media(max-width:850px){#guide{background:linear-gradient(90deg,transparent,#08181ac7,transparent)}}
 </style></head><body>
 <audio id="resonatorMusic" src="assets/music/hall.mp3" preload="auto" loop></audio><header><button id="close" aria-label="Закрыть">←</button><div class="heading"><h1><i class="title-gem"></i>РЕЗОНАТОР<i class="title-gem"></i></h1><small>Сферический магико-механический замок</small></div><button id="sound" aria-label="Звук" aria-pressed="true">♪</button></header>
 <main id="scene"><div id="depthAtmosphere" aria-hidden="true"><div class="depth-cloud a"></div><div class="depth-cloud b"></div><div class="depth-cloud c"></div><div class="depth-shafts"></div><div class="ritual-lights"></div></div><canvas id="mistBack" class="air-mist air-mist-back" aria-hidden="true"></canvas><svg id="mistArt" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="softFog" x="-35%" y="-70%" width="170%" height="240%"><feGaussianBlur stdDeviation="17"/></filter><linearGradient id="fogColor"><stop stop-color="#0b5967" stop-opacity="0"/><stop offset=".42" stop-color="#287d83" stop-opacity=".65"/><stop offset=".8" stop-color="#0e424e" stop-opacity=".35"/><stop offset="1" stop-color="#0a3038" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#fogColor)" filter="url(#softFog)"><path d="M-70 390Q95 260 195 405T405 452" stroke-width="31"/><path d="M620 457Q820 515 914 342T1090 380" stroke-width="28"/><path d="M-80 530Q190 465 355 552T680 550T1100 477" stroke-width="33"/></g></svg><svg id="atmosphere" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="halo"><stop offset="0" stop-color="#66dace" stop-opacity=".13"/><stop offset=".68" stop-color="#52aebc" stop-opacity=".05"/><stop offset="1" stop-color="#52aebc" stop-opacity="0"/></radialGradient><radialGradient id="ground"><stop offset="0" stop-color="#62e7d0" stop-opacity=".28"/><stop offset=".45" stop-color="#218c87" stop-opacity=".12"/><stop offset="1" stop-color="#62e7d0" stop-opacity="0"/></radialGradient></defs><circle cx="500" cy="325" r="290" fill="url(#halo)"/><circle class="orbit" cx="500" cy="325" r="257"/><circle class="cold" cx="500" cy="325" r="270" stroke-dasharray="2 12"/><circle class="orbit" cx="500" cy="325" r="279" stroke-dasharray="60 15 2 15"/><path class="orbit" d="M500 40V67M500 583V610M215 325H242M758 325H785"/><g class="node"><path d="M500 60l4 5-4 5-4-5z"/><path d="M500 580l4 5-4 5-4-5z"/><path d="M238 325l5-4 5 4-5 4z"/><path d="M752 325l5-4 5 4-5 4z"/></g><ellipse cx="500" cy="566" rx="300" ry="55" fill="url(#ground)"/><ellipse class="orbit" cx="500" cy="566" rx="253" ry="37"/><ellipse cx="500" cy="566" rx="229" ry="33" fill="none" stroke="#52d8d2" stroke-opacity=".72" stroke-width="1.4"/><ellipse cx="500" cy="566" rx="188" ry="24" fill="none" stroke="#80ece0" stroke-opacity=".28"/><ellipse cx="500" cy="566" rx="280" ry="46" fill="none" stroke="#d6b070" stroke-opacity=".25"/><path d="M500 530V600M251 566H749M315 542L685 590M315 590L685 542" fill="none" stroke="#ae9668" stroke-opacity=".18" stroke-width=".8"/><ellipse class="cold" cx="500" cy="566" rx="210" ry="29"/><ellipse class="orbit" cx="500" cy="566" rx="273" ry="44" stroke-dasharray="12 6 2 6"/></svg><canvas id="orb" aria-label="Вращайте сферу перетаскиванием, нажмите на соседнюю с пустым гнездом пластину, чтобы сдвинуть её."></canvas><canvas id="mistFront" class="air-mist air-mist-front" aria-hidden="true"></canvas><div id="guide"><svg class="guide-ornament" viewBox="0 0 180 16" aria-hidden="true"><path d="M5 8H69L79 2 90 8 101 2 111 8H175M69 8L79 14 90 8 101 14 111 8" fill="none" stroke="#ad8955" stroke-width=".75"/><path d="M90 3l5 5-5 5-5-5z" fill="#6ba6a2" stroke="#d3b47a" stroke-width=".6"/></svg><div id="phase"></div><div id="hint"></div></div><div id="legend"><span><i class="swatch"></i> Кристалл</span><span><i class="swatch goal"></i> Целевое гнездо</span><span><i class="swatch hole"></i> Свободная ячейка</span><span id="greenLegend" hidden><i class="swatch green"></i> Второй кристалл</span><span id="amberLegend" hidden><i class="swatch amber"></i> Последний кристалл</span><span id="fixedLegend" hidden><i class="swatch fixed"></i> Закреплено</span></div><div id="thought" role="status" hidden></div><div id="status" role="status" aria-live="polite"></div><div id="toast" hidden><article><h2>Резонатор запущен</h2><p>Три оболочки соединены. Магический поток восстановлен.</p><button id="again">Начать заново</button><button id="done">Завершить</button></article></div></main>
 <footer><span id="moves">Ходы: 0</span><button id="undo">↶ Отменить ход</button><button id="view">Повернуть к цели</button><button id="reset">↻ Сброс</button><button id="next" hidden>Раскрыть оболочку</button><div id="devPreview" hidden role="group" aria-label="Тестирование анимаций"><span class="dev-label">ТЕСТ АНИМАЦИЙ</span><button id="devStage1" type="button" aria-pressed="false">Собрать I</button><button id="devStage2" type="button" aria-pressed="false">Собрать II</button><button id="devStage3" type="button" aria-pressed="false">Собрать III · ядро</button><span id="devState" hidden>Без сохранения прогресса</span></div></footer>
-<svg id="frameArt" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true"><defs><g id="orn"><path d="M8 47V8H58M12 38Q13 13 40 12M8 20Q24 20 24 8M15 15L33 33M13 46Q22 26 44 14M15 15L21 8M15 15L8 21" fill="none" stroke="currentColor" stroke-width=".8" opacity=".8"/><path d="M13 13l4-3 3 3-3 4z" fill="#6ba6a2" stroke="currentColor" stroke-width=".6"/></g></defs><use href="#orn"/><use href="#orn" transform="translate(1000 0) scale(-1 1)"/><use href="#orn" transform="translate(0 650) scale(1 -1)"/><use href="#orn" transform="translate(1000 650) scale(-1 -1)"/></svg><script src="resonator-sliding-renderer.js?v=514"></script><script>window.createAlgarSlidingFallback=window.createAlgarSlidingRenderer;</script><script src="resonator-art-renderer.js?v=531"></script>
+<svg id="frameArt" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true"><defs><g id="orn"><path d="M8 47V8H58M12 38Q13 13 40 12M8 20Q24 20 24 8M15 15L33 33M13 46Q22 26 44 14M15 15L21 8M15 15L8 21" fill="none" stroke="currentColor" stroke-width=".8" opacity=".8"/><path d="M13 13l4-3 3 3-3 4z" fill="#6ba6a2" stroke="currentColor" stroke-width=".6"/></g></defs><use href="#orn"/><use href="#orn" transform="translate(1000 0) scale(-1 1)"/><use href="#orn" transform="translate(0 650) scale(1 -1)"/><use href="#orn" transform="translate(1000 650) scale(-1 -1)"/></svg><script src="resonator-sliding-renderer.js?v=514"></script><script>window.createAlgarSlidingFallback=window.createAlgarSlidingRenderer;</script><script src="resonator-art-renderer.js?v=534"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('orb'),ctx=canvas.getContext('2d'),TAU=Math.PI*2,PHI=(1+Math.sqrt(5))/2;
@@ -194,6 +192,7 @@ function awakenFinal(){if(phase!==2||finalActive||secured.size<2)return;
  cam={from:view.slice(),to:targetView(i,true),start:performance.now(),duration:1250,lock:true};note('Активировался красный кристалл');
 }
 let W=0,H=0,S=1,CX=0,CY=0,phase=0,board=[],orientations=[],historyMoves=[],moveCount=0,view=I.slice(),gesture=null,move=null,cam=null,last=0,opening=0,openTarget=0,win=false,sound=true,audio=null,doneSent=false,notice='',noticeUntil=0,ui='',detail=null,celebrateAt=0;
+let workshopBase=1,workshopGround=0;
 let triedLegacy=false;
 function makeLegacyRenderer(){if(triedLegacy)return null;triedLegacy=true;try{return window.createAlgarSlidingFallback?.(canvas)||null}catch(e){console.warn('Legacy renderer unavailable',e);return null}}
 try{detail=window.createAlgarSlidingRenderer?.(canvas)||null}catch(e){console.warn('Art renderer unavailable',e)}if(!detail)detail=makeLegacyRenderer();
@@ -303,7 +302,12 @@ function draw(t){
  if(!ok){ctx.save();if(opening>0)ctx.globalAlpha=1-slideProgress(clamp((opening-.06)/.84,0,1));if(assemblyAt&&savedLayers[0]){let prev=slots;slots=savedLayers[0].slots;fallback(savedLayers[0].tiles);slots=prev}else fallback(tileList);ctx.restore()}
  if(assemblyAt&&savedLayers[0]&&(assembled||t-assemblyAt>6500)){if(!ok||!detail?.rays)finalResonanceGlow(t);}else if(!zoomAt&&!assemblyAt&&!transitionStart)overlay(t);else if(opening>.03&&opening<.98)releaseLight(t)
 }
-function size(){renderDirty=true;let r=canvas.getBoundingClientRect();W=r.width;H=r.height;let d=Math.min(devicePixelRatio||1,1.35);canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);CX=W*.5;CY=H*.5;S=Math.max(24,Math.min(W*.31,H*.362))/(1+opening*.28)}
+function size(){renderDirty=true;let r=canvas.getBoundingClientRect();W=r.width;H=r.height;let d=Math.min(devicePixelRatio||1,1.35);canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);const vw=window.innerWidth||document.documentElement?.clientWidth||W,vh=window.innerHeight||document.documentElement?.clientHeight||H,scale=Math.max(vw/1881,vh/836),artW=1881*scale,artH=836*scale;
+// The centre of the painted tabletop socket, mapped through CSS cover.
+CX=clamp((vw-artW)*.5+artW*.503-(r.left||0),W*.20,W*.80);
+workshopGround=clamp(vh-artH*(1-.762)-(r.top||0),H*.48,H*.98);
+let gap=Math.max(3,H*.013);workshopBase=Math.max(24,Math.min(W*.31,H*.362,(workshopGround-H*.045-gap)/2.36));
+CY=workshopGround-1.17*workshopBase-gap;S=workshopBase/(1+opening*.28)}
 let audioBus=null,noiseBuffer=null,rotateSoundAt=-Infinity,sequenceCues=new Set();
 const music=$('resonatorMusic');
 function startSound(){
@@ -389,7 +393,7 @@ function advance(){renderDirty=true;if(win||move||!complete()||cam?.lock||zoomAt
 let renderScale=Math.min(devicePixelRatio||1,1.10),lastPaint=-Infinity,previousFrame=0,frameAverage=16.7,lastQualityCheck=0,renderDirty=true;
 function frame(t){let dt=previousFrame?t-previousFrame:16.7;previousFrame=t;if(dt>0&&dt<120)frameAverage=frameAverage*.94+dt*.06;let active=!!(gesture||move||cam||zoomAt||jams.size||conflict||(win&&!assembled));if(active&&t-lastQualityCheck>700){lastQualityCheck=t;if(frameAverage>23)renderScale=Math.max(.78,Math.round((renderScale-.10)*100)/100);else if(frameAverage<18)renderScale=Math.min(devicePixelRatio||1,1.10,Math.round((renderScale+.05)*100)/100)}last=t;if(cam){let f=clamp((t-cam.start)/cam.duration,0,1);view=slerp(cam.from,cam.to,f*f*(3-2*f));if(f===1)cam=null}
  if(win&&transitionStart){let elapsed=t-transitionStart;if(elapsed>100)sequenceSound('cal','calibrate');if(elapsed>1900)sequenceSound('seal','seal');if(elapsed>=CALIBRATION_MS)sequenceSound('disperse',phase<2?'disperse':'reveal');if(phase<2)opening=slideProgress(clamp((elapsed-CALIBRATION_MS)/DISPERSAL_MS,0,1));else if(elapsed>=CALIBRATION_MS){assemblyAt=t;transitionStart=0;opening=0;celebrateAt=t+ASSEMBLY_MS;cam=null;beep('lock')}}
- if(assemblyAt&&t-assemblyAt>3500)sequenceSound('assemble','assemble');let base=Math.max(24,Math.min(W*.31,H*.362)),zoom=1;if(zoomAt){let f=clamp((t-zoomAt)/1100,0,1);zoom=.62+.38*slideProgress(f);if(f===1)zoomAt=0}S=base*zoom;
+ if(assemblyAt&&t-assemblyAt>3500)sequenceSound('assemble','assemble');let base=workshopBase,zoom=1;if(zoomAt){let f=clamp((t-zoomAt)/1100,0,1);zoom=.62+.38*slideProgress(f);if(f===1)zoomAt=0}S=base*zoom;
  if(renderDirty||active||t-lastPaint>=32){draw(t);lastPaint=t;renderDirty=false}if(!win&&!move&&complete()&&!gesture&&!cam?.lock&&!zoomAt)advance();if(paintAirMist)paintAirMist(t);if(thoughtUntil&&t>=thoughtUntil){thoughtUntil=0;$('thought').hidden=true}
  if(win&&celebrateAt&&t>=celebrateAt){celebrateAt=0;if(phase<2){let oldView=view.slice();load(phase+1);view=oldView;zoomAt=t;cam={from:oldView,to:targetView(levels[phase].targets[0]),start:t,duration:1100,lock:true};beep('reveal');note('Новый слой · найди нужный кристалл')}else{assembled=true;$('thought').hidden=true;$('toast').hidden=false;beep('win')}}
  updateUI(t);requestAnimationFrame(frame)}
@@ -414,20 +418,7 @@ function initAirMist(){
  try{
   const rear=$('mistBack'),bc=rear.getContext('2d'),depth=$('depthAtmosphere');if(!bc||!depth)return null;
   let N=64,map=new Float32Array(N*N),seed=192873;for(let i=0;i<map.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;map[i]=seed/4294967296}
-  function noise(x,y){let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);let a=(i&63)+(j&63)*N,b=((i+1)&63)+(j&63)*N,c=(i&63)+((j+1)&63)*N,d=((i+1)&63)+((j+1)&63)*N;return (map[a]*(1-u)+map[b]*u)*(1-v)+(map[c]*(1-u)+map[d]*u)*v}
-  for(let k=0;k<3;k++){
-   let c=document.createElement('canvas'),w=384,h=256;c.width=w;c.height=h;let g=c.getContext('2d');if(!g)continue;
-   let im=g.createImageData(w,h),px=im.data;
-   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-    let u=i/(w-1),v=j/(h-1),x=u*3.2+k*17,y=v*2.7+k*11;
-    let dx=(noise(x*.73+7,y*.71+13)-.5)*1.1,dy=(noise(x*.75+21,y*.69+5)-.5)*1.3;
-    let n=.67*noise(x+dx,y+dy)+.23*noise(x*2.05+dx+9,y*2.05+dy+13)+.10*noise(x*4.1+dx,y*4.1+dy);
-    let density=clamp((n-.24)/.58,0,1);density=density*density*(3-2*density);
-    let envelope=.44+.56*Math.sin(Math.PI*clamp(v,0,1)),light=.45+.55*noise(x*.66+1,y*.66+23),p=(j*w+i)*4;
-    px[p]=Math.round(12+28*light);px[p+1]=Math.round(40+59*light);px[p+2]=Math.round(54+71*light);px[p+3]=Math.round(176*density*envelope);
-   }
-   g.putImageData(im,0,0);depth.style.setProperty('--depth-'+['a','b','c'][k],'url("'+c.toDataURL('image/png')+'")');
-  }
+  // The workshop's architectural detail remains unobscured. Keep only motes and local reflection.
   let fw=0,fh=0,last=-Infinity,slow=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const motes=Array.from({length:24},(_,i)=>({a:i*2.399963,r:1.04+map[i+120]*.95,seed:map[i+60],speed:.008+map[i+220]*.020,sz:.55+map[i+340]*.80}));
   return function(t){
@@ -436,10 +427,10 @@ function initAirMist(){
    if(w!==fw||h!==fh){fw=w;fh=h;rear.width=w;rear.height=h}
    bc.setTransform(d,0,0,d,0,0);bc.clearRect(0,0,W,H);
    let time=t*.001*(slow?.25:1),resonance=assembled?1:assemblyAt?slideProgress(clamp((t-assemblyAt-5700)/1400,0,1)):win?.22:0;
-   let pulse=.66+.34*Math.sin(time*2.4),strength=.13+resonance*(.25+.28*pulse);
+   let pulse=.66+.34*Math.sin(time*2.4),strength=.055+resonance*(.19+.23*pulse);
    bc.save();bc.translate(CX,CY);bc.scale(S,S);let halo=bc.createRadialGradient(0,.1,.79,0,.1,2.1);
    halo.addColorStop(0,'rgba(40,190,169,0)');halo.addColorStop(.38,'rgba(32,153,155,'+strength*.43+')');halo.addColorStop(.63,'rgba(16,87,113,'+strength*.30+')');halo.addColorStop(1,'rgba(8,40,52,0)');bc.fillStyle=halo;bc.fillRect(-2.2,-2.2,4.4,4.4);bc.restore();
-   let groundY=Math.min(H-12,CY+S*1.29);bc.save();bc.translate(CX,groundY);bc.scale(S*1.32,S*.20);
+   let groundY=workshopGround;bc.save();bc.translate(CX,groundY);bc.scale(S*1.32,S*.20);
    let pool=bc.createRadialGradient(0,0,0,0,0,1.4);pool.addColorStop(0,'rgba(75,232,210,'+strength+')');pool.addColorStop(.35,'rgba(30,139,145,'+strength*.58+')');pool.addColorStop(1,'rgba(10,63,79,0)');bc.fillStyle=pool;bc.fillRect(-1.4,-1.4,2.8,2.8);bc.restore();
    for(let p of motes){let u=(p.seed+time*p.speed)%1,a=p.a+.12*Math.sin(time*.15+p.seed*TAU),life=Math.pow(Math.sin(Math.PI*u),1.6);
     let radius=S*p.r*(.94+.08*Math.sin(u*TAU+p.a)),x=CX+Math.cos(a)*radius,y=CY+Math.sin(a)*radius*.73+(1-u)*S*.40;
