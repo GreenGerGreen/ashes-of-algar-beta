@@ -42,7 +42,7 @@ button:active{background:#526e66}#panel{background:radial-gradient(ellipse at 50
 <aside id="right"><div class="analysisHead"><span>Время анализа</span><strong id="remainingTime">01:35</strong></div><div class="meter"><i id="sample"></i></div><p id="flow" class="flow"></p></aside>
 <aside id="errorPanel" aria-label="Ошибки анализа"><div id="errorDots" aria-hidden="true"><i></i><i></i><i></i></div><strong id="errorCount">0 / 3</strong><div class="meter bad"><i id="dirt"></i></div></aside>
 <aside id="controls"><div id="emptyControls">Чистота пробы</div><div id="order" hidden></div><button id="focusLens" hidden type="button">Фокусировка линзы</button><p id="flash" aria-live="polite"></p></aside>
-<div id="foot">Открытый клапан — сбор в центре · Закрытый — расщепление по бокам</div>
+<div id="foot">Открытый клапан — в цилиндр · Закрытый — в круглый расщепитель</div>
 <button id="close" aria-label="Закрыть">×</button><div id="modal"><div id="panel"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="analysisReport" hidden></div><button id="proceed"></button><button id="leave" hidden>Завершить анализ</button></div></div></main>
 
 <script>
@@ -60,8 +60,8 @@ const ambient=Array.from({length:0},()=>({x:Math.random()*800-400,y:Math.random(
 function audio(){try{if(!sound)sound=new (window.AudioContext||window.webkitAudioContext)();if(sound.state==='suspended')sound.resume()}catch(e){}}
 function tone(f=300,d=.09,v=.035){if(!sound||sound.state!=='running')return;const o=sound.createOscillator(),g=sound.createGain(),t=sound.currentTime;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.68,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(sound.destination);o.start();o.stop(t+d)}
 function modal(title,text,button,action,done=false){$('analysisReport').hidden=!done;if(done){$('analysisReport').replaceChildren();for(let i=0;i<phases.length;i++){const row=document.createElement('div');row.textContent=phases[i].name+' · '+(outcomes[i]?.errors||0)+' / 3 ошибок';$('analysisReport').appendChild(row)}}$('modalTitle').textContent=title;$('modalText').textContent=text;$('proceed').textContent=button;$('proceed').onclick=action;$('leave').hidden=!done;$('modal').hidden=false}
-let nextSpawn=.65,gateMotion=[0,0,0,0],lastArrival=0,streak=0,flowing=false,catchEffects=[],pendingResult=null,collectorPulse=0,wastePulse=[0,0],splitEffects=[],visualFill=0,visualDirt=0,liquidSlosh=0,fillCount=0,reserved={},reservedErrors=0,orderIndex=0,focusUntil=0,focusReady=0,stopIntake=false;const MAX_ERRORS=3;function resetGate(){openGates.fill(false)}
-function prep(){const p=phases[stage];mode='intro';specimenHudKey='';$('proceed').disabled=false;resetGate();particles=[];counts=Object.fromEntries(Object.keys(p.need).map(k=>[k,0]));contamination=0;elapsed=0;acc=0;nextSpawn=.65;lastArrival=0;streak=0;flowing=false;catchEffects=[];pendingResult=null;collectorPulse=0;wastePulse=[0,0];splitEffects=[];visualFill=0;visualDirt=0;liquidSlosh=0;fillCount=0;reserved=Object.fromEntries(Object.keys(p.need).map(k=>[k,0]));reservedErrors=0;orderIndex=0;focusUntil=0;focusReady=0;stopIntake=false;gateMotion=[0,0,0,0];hudAt=0;lastLane=-1;flashTimes=[0,0,0,0];$('flash').textContent='';hud();modal(p.name,p.hint+'\n\n'+Object.entries(p.need).map(([k,n])=>types[k].name+' × '+n).join(' · '),'Начать исследование',()=>{if(!artworkAvailable())return;audio();$('modal').hidden=true;mode='play';last=0;acc=0;});if(!artworkAvailable())refreshArtworkGate();}
+let nextSpawn=.65,gateMotion=[0,0,0,0],lastArrival=0,streak=0,flowing=false,catchEffects=[],pendingResult=null,collectorPulse=0,splitterPulse=0,splitEffects=[],visualFill=0,visualDirt=0,liquidSlosh=0,fillCount=0,reserved={},reservedErrors=0,orderIndex=0,focusUntil=0,focusReady=0,stopIntake=false;const MAX_ERRORS=3;function resetGate(){openGates.fill(false)}
+function prep(){const p=phases[stage];mode='intro';specimenHudKey='';$('proceed').disabled=false;resetGate();particles=[];counts=Object.fromEntries(Object.keys(p.need).map(k=>[k,0]));contamination=0;elapsed=0;acc=0;nextSpawn=.65;lastArrival=0;streak=0;flowing=false;catchEffects=[];pendingResult=null;collectorPulse=0;splitterPulse=0;splitEffects=[];visualFill=0;visualDirt=0;liquidSlosh=0;fillCount=0;reserved=Object.fromEntries(Object.keys(p.need).map(k=>[k,0]));reservedErrors=0;orderIndex=0;focusUntil=0;focusReady=0;stopIntake=false;gateMotion=[0,0,0,0];hudAt=0;lastLane=-1;flashTimes=[0,0,0,0];$('flash').textContent='';hud();modal(p.name,p.hint+'\n\n'+Object.entries(p.need).map(([k,n])=>types[k].name+' × '+n).join(' · '),'Начать исследование',()=>{if(!artworkAvailable())return;audio();$('modal').hidden=true;mode='play';last=0;acc=0;});if(!artworkAvailable())refreshArtworkGate();}
 function nextKind(){const order=phases[stage].order;return order?order[orderIndex%order.length]:null}
 function remaining(k){return Math.max(0,(phases[stage].need[k]||0)-(counts[k]||0)-(reserved[k]||0))}
 function classify(k){const p=phases[stage];if(!Object.prototype.hasOwnProperty.call(p.need,k))return 'foreign';if(remaining(k)===0)return 'surplus';if(p.order&&k!==nextKind())return 'waiting';return 'target'}
@@ -81,18 +81,18 @@ function pos(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*W
 cv.addEventListener('pointerdown',e=>{e.preventDefault();let p=pos(e),i=lanes.findIndex(l=>Math.abs(p.x-l.x)<76&&p.y>=l.y-130&&p.y<=l.y+67);if(i>=0){audio();gate(i)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){close();return}if(e.code==='Space'){e.preventDefault();focusLens();return}let i=lanes.findIndex(l=>l.key===e.key.toLowerCase());if(i>=0&&!e.repeat){e.preventDefault();audio();gate(i)}});document.addEventListener('visibilitychange',()=>{last=0});
 function advance(dt){
- const p=phases[stage];elapsed+=dt;collectorPulse=Math.max(0,collectorPulse-dt*1.65);wastePulse=wastePulse.map(n=>Math.max(0,n-dt*2));
+ const p=phases[stage];elapsed+=dt;collectorPulse=Math.max(0,collectorPulse-dt*1.65);splitterPulse=Math.max(0,splitterPulse-dt*1.6);
  const targetFill=Math.min(1,fillCount/Object.values(p.need).reduce((a,b)=>a+b,0));visualFill+=(targetFill-visualFill)*(1-Math.exp(-dt*3.1));if(Math.abs(targetFill-visualFill)<.0002)visualFill=targetFill;
  const dirtTarget=fillCount?Math.min(.75,contamination/fillCount):0;visualDirt+=(dirtTarget-visualDirt)*(1-Math.exp(-dt*3));liquidSlosh*=Math.exp(-dt*3.3);
  const was=flowing;flowing=elapsed>8&&(elapsed-8)%15<5;if(flowing&&!was&&!stopIntake){note('Поток усиливается');tone(240,.24,.025)}
  if(!stopIntake&&!pendingResult){acc+=dt;if(acc>=nextSpawn){acc=0;spawn()}}
  for(const a of particles){
   if(a.done){const prev=a.exitAge;a.exitAge+=dt;
-   if(a.captured&&prev<1.10&&a.exitAge>=1.10){collectorPulse=1;liquidSlosh=1;fillCount++;
+   if(a.captured&&prev<1.20&&a.exitAge>=1.20){collectorPulse=1;liquidSlosh=1;fillCount++;
     if(a.good){reserved[a.k]--;counts[a.k]++;streak++;tone(690,.12,.028);note(types[a.k].name+' · принято'+(streak>=3?' · серия '+streak:''))}
     else{reservedErrors--;contamination++;streak=0;tone(130,.20,.045);note(contamination>MAX_ERRORS?'Анализ некорректен':types[a.k].name+' · примесь '+contamination+' / '+MAX_ERRORS)}
    }
-   if(!a.captured&&prev<2.10&&a.exitAge>=2.10){const l=lanes[a.lane],side=a.lane<2?0:1;wastePulse[side]=1;splitEffects.push({side,k:a.k,start:elapsed,seed:a.a,y:l.upper?373:407});tone(245,.075,.009)}
+   if(!a.captured&&prev<DESTROY_TIME&&a.exitAge>=DESTROY_TIME){const end=outlet(lanes[a.lane],1);splitterPulse=1;splitEffects.push({k:a.k,start:elapsed,seed:a.a,x:end.x,y:end.y});tone(245,.12,.016)}
    continue}
   a.t+=dt/a.speed*(stage===0&&flowing?1.13:1);if(a.t>=1){a.done=true;a.t=1;a.exitAge=0;
    if(!stopIntake&&!pendingResult&&openGates[a.lane]){
@@ -112,7 +112,7 @@ function advance(dt){
    }else if(!stopIntake&&remaining(a.k)>0)streak=0;
   }
  }
- particles=particles.filter(a=>!a.done||a.exitAge<(a.captured?1.26:2.10));catchEffects=catchEffects.filter(a=>elapsed-a.start<.80);splitEffects=splitEffects.filter(a=>elapsed-a.start<.78);
+ particles=particles.filter(a=>!a.done||a.exitAge<(a.captured?CAPTURE_TIME:DESTROY_TIME));catchEffects=catchEffects.filter(a=>elapsed-a.start<.80);splitEffects=splitEffects.filter(a=>elapsed-a.start<.78);
  if(elapsed>noticeUntil)$('flash').textContent='';if(elapsed>=hudAt){hud();hudAt=elapsed+.12}
  if(pendingResult){if(elapsed>=pendingResult.at){hud();finish(pendingResult.ok)}return}
  if(elapsed>=p.duration)stopIntake=true;
@@ -129,34 +129,76 @@ function particle(k,x,y,r,a,hidden=false,reveal=null){if(k==='blood'){blood(x,y,
  const wobble=1+.025*Math.sin(a*2.7);ctx.scale(wobble,1-.025*Math.sin(a*2.7));const d=r*2.26;ctx.drawImage(img,-d/2,-d/2,d,d);
  // Modulate the painted internal luminosity without replacing its texture.
  if(!['white','platelet','toxin','depleted','seyrin'].includes(k)){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha*=.035+.035*(.5+.5*Math.sin(a*3.1));ctx.drawImage(img,-d/2,-d/2,d,d);ctx.restore()}ctx.restore()}
-let daylightArt=null,daylightReady=false;
+let daylightArt=null,daylightReady=false,apparatusArt=null,returnArt=null;
 function artworkAvailable(){return daylightReady&&specimensReady}
-function loadDaylight(){const im=new Image();im.onload=()=>{if(im.naturalWidth!==1600||im.naturalHeight!==900){artFailed=true;refreshArtworkGate();return}daylightArt=im;daylightReady=true;refreshArtworkGate()};im.onerror=()=>{artFailed=true;refreshArtworkGate()};im.src='hemograph-daylight.webp?v=526'}
+function loadDaylight(){const im=new Image();im.onload=()=>{if(im.naturalWidth!==1600||im.naturalHeight!==900){artFailed=true;refreshArtworkGate();return}daylightArt=im;try{buildApparatus();daylightReady=true;refreshArtworkGate()}catch(e){artFailed=true;console.warn('Hemograph apparatus',e);refreshArtworkGate()}};im.onerror=()=>{artFailed=true;refreshArtworkGate()};im.src='hemograph-daylight.webp?v=526'}
 function refreshArtworkGate(){if(mode!=='intro')return;const b=$('proceed');if(artworkAvailable()){prep();return}if(artFailed){$('modalTitle').textContent='Не удалось загрузить рисунки';$('modalText').textContent='Гемограф использует нарисованные текстуры. Повтори загрузку, чтобы не подменять их упрощённой графикой.';b.disabled=false;b.textContent='Повторить загрузку';b.onclick=()=>location.reload()}else{b.disabled=true;b.textContent='Загрузка иллюстраций…'}}
 function loadSpecimenAtlas(){const image=new Image();image.onload=()=>{try{if(image.naturalWidth!==400||image.naturalHeight!==240)throw Error('Incorrect atlas dimensions');for(let i=0;i<atlasKinds.length;i++){const c=document.createElement('canvas');c.width=c.height=80;c.getContext('2d').drawImage(image,(i%5)*80,Math.floor(i/5)*80,80,80,0,0,80,80);specimenImages[atlasKinds[i]]=c}if(Object.keys(types).some(k=>!specimen(k)))throw Error('Incomplete painted specimen atlas');specimensReady=true;specimenHudKey='';refreshArtworkGate()}catch(e){artFailed=true;console.warn('Hemograph specimen atlas',e);refreshArtworkGate()}};image.onerror=()=>{artFailed=true;refreshArtworkGate()};image.src='hemograph-specimens.webp?v=523'}
-// Routes follow the actual painted optical chamber, four valves, and two outer glass chambers.
+// Four independent inward-flowing pipes; one circular disintegrator.
+const DESTROY_TIME=2.10,CAPTURE_TIME=1.26;
 function point(x,y){return{x,y}}
 function cubicAt(a,b,c,d,u){const v=1-u;return{x:v*v*v*a.x+3*v*v*u*b.x+3*v*u*u*c.x+u*u*u*d.x,y:v*v*v*a.y+3*v*v*u*b.y+3*v*u*u*c.y+u*u*u*d.y}}
-function mirror(l,x,y){return point(l.s<0?x:1600-x,y)}
-function arc(l,p0,p1,p2,p3,u){return cubicAt(...[p0,p1,p2,p3].map(p=>mirror(l,p[0],p[1])),Math.max(0,Math.min(1,u)))}
+function clamp01(n){return Math.max(0,Math.min(1,n))}
+function mirror(l,x,y){return point(l.s<0?x:W-x,y)}
+function valvePoint(l){return point(l.x,l.y)}
 function inlet(l,u){
- if(l.upper)return arc(l,[761,168],[707,158],[575,203],[472,212],u);
- return arc(l,[760,321],[699,330],[594,430],[475,426],u)
+ const y=l.upper?158:470;
+ return cubicAt(mirror(l,-44,y),mirror(l,125,y),mirror(l,279,l.upper?224:397),valvePoint(l),clamp01(u))
 }
 function outlet(l,u){
- if(l.upper){if(u<.61)return arc(l,[472,212],[369,250],[313,115],[217,155],u/.61);
- if(u<.78)return arc(l,[217,155],[177,158],[177,245],[174,295],(u-.61)/.17);
- return arc(l,[174,295],[171,325],[182,355],[174,373],(u-.78)/.22)}
- if(u<.72)return arc(l,[475,426],[371,391],[318,510],[257,471],u/.72);
- return arc(l,[257,471],[230,474],[173,447],[174,407],(u-.72)/.28)
+ const a=valvePoint(l),end=point(800+(l.s*9),l.upper?270:296);
+ if(l.upper)return cubicAt(a,mirror(l,578,212),mirror(l,670,243),end,clamp01(u));
+ return cubicAt(a,mirror(l,582,423),mirror(l,662,330),end,clamp01(u))
 }
 function catchPath(l,u){
- if(l.upper){if(u<.65)return arc(l,[472,212],[561,210],[682,230],[754,332],u/.65);
- return arc(l,[754,332],[803,380],[800,430],[800,535],(u-.65)/.35)}
- if(u<.62)return arc(l,[475,426],[565,423],[670,346],[747,390],u/.62);
- return arc(l,[747,390],[798,414],[801,470],[800,535],(u-.62)/.38)
+ u=clamp01(u);const a=valvePoint(l);
+ if(l.upper){
+  const elbow=mirror(l,557,289),entry=mirror(l,746,469);
+  if(u<.25)return cubicAt(a,mirror(l,522,213),mirror(l,558,246),elbow,u/.25);
+  if(u<.84)return cubicAt(elbow,mirror(l,563,367),mirror(l,665,454),entry,(u-.25)/.59);
+  return cubicAt(entry,mirror(l,770,469),mirror(l,787,490),point(800,507),(u-.84)/.16)
+ }
+ const elbow=mirror(l,482,526),entry=mirror(l,746,553);
+ if(u<.30)return cubicAt(a,mirror(l,475,464),mirror(l,475,502),elbow,u/.30);
+ if(u<.84)return cubicAt(elbow,mirror(l,485,560),mirror(l,666,553),entry,(u-.30)/.54);
+ return cubicAt(entry,mirror(l,769,553),mirror(l,785,558),point(800,558),(u-.84)/.16)
 }
-function clamp01(n){return Math.max(0,Math.min(1,n))}
+// The central illustrated apparatus is unchanged. The lateral backgrounds
+// and four new collection lines are composited using its painted glass.
+function glassPath(c,sample,width,first=0,last=1,capture=false){
+ const pts=[];let count=Math.max(24,Math.ceil(88*(last-first)));
+ for(let i=0;i<=count;i++){const u=first+(last-first)*i/count,p=sample(u),a=sample(Math.max(0,u-.002)),b=sample(Math.min(1,u+.002)),angle=Math.atan2(b.y-a.y,b.x-a.x);pts.push({...p,angle})}
+ function trace(offset=0){c.beginPath();for(let i=0;i<pts.length;i++){const p=pts[i],x=p.x-Math.sin(p.angle)*offset,y=p.y+Math.cos(p.angle)*offset;i?c.lineTo(x,y):c.moveTo(x,y)}}
+ c.save();c.lineJoin='round';c.lineCap='butt';
+ for(const [w,color] of [[width+7,'#22364085'],[width+3,'#ebf7ffbf'],[width,'#506c829e'],[width-4,'#afd6e27a'],[width-9,'#adcbd54a'],[width-15,capture?'#144b5688':'#526d8b63']]){trace();c.lineWidth=w;c.strokeStyle=color;c.stroke()}
+ c.save();c.globalAlpha=.66;for(let i=0;i<pts.length-1;i++){const p=pts[i],q=pts[i+1],dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy);if(len<.05)continue;c.save();c.translate((p.x+q.x)/2,(p.y+q.y)/2);c.rotate(Math.atan2(dy,dx));c.drawImage(daylightArt,383,171,12,76,-len/2-.65,-(width-6)/2,len+1.3,width-6);c.restore()}c.restore();
+ for(const [offset,w,col] of [[-width*.445,1.8,'#efffffda'],[width*.445,1.6,'#bdf2f9b9'],[-width*.33,3.8,'#ffffff8c'],[-width*.27,1,'#f8ffffb0'],[width*.33,1.7,'#79dadd8e']]){trace(offset);c.lineWidth=w;c.strokeStyle=col;c.stroke()}
+ c.restore()
+}
+function collar(c,p,angle,width){
+ c.save();c.translate(p.x,p.y);c.rotate(angle);
+ const g=c.createLinearGradient(-10,0,10,0);g.addColorStop(0,'#70512b');g.addColorStop(.17,'#ddc18a');g.addColorStop(.35,'#f9e4b7');g.addColorStop(.58,'#87633b');g.addColorStop(.8,'#e5c38b');g.addColorStop(1,'#6f5434');
+ c.fillStyle=g;c.strokeStyle='#65472a';c.lineWidth=1.6;c.beginPath();c.roundRect(-9,-width/2-5,18,width+10,5);c.fill();c.stroke();
+ c.strokeStyle='#fff0c69a';c.lineWidth=1.5;c.beginPath();c.moveTo(-5,-width/2-2);c.lineTo(-5,width/2+2);c.stroke();c.restore()
+}
+function buildApparatus(){
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(daylightArt,0,0,W,H);
+ for(const side of [-1,1]){
+  const x=side<0?0:1190,w=410,y=65,h=635;
+  g.save();g.beginPath();g.rect(x,y,w,h+40);g.clip();
+  const base=g.createLinearGradient(x,y,x+w,y+h);base.addColorStop(0,'#9cc5d2');base.addColorStop(.55,'#789ea9');base.addColorStop(1,'#4e6977');g.fillStyle=base;g.fillRect(x,y,w,h);
+  for(let j=0;j<2;j++){g.save();const xx=x+j*w/2;g.translate(xx+(j%2?w/2:0),y);if(j%2)g.scale(-1,1);g.globalAlpha=.96;g.drawImage(daylightArt,326,258,76,108,0,0,w/2,h);g.restore()}
+  const shade=g.createLinearGradient(0,y,0,y+h);shade.addColorStop(0,'#d7f0ff08');shade.addColorStop(.62,'#253f4c10');shade.addColorStop(1,'#28434eb0');g.fillStyle=shade;g.fillRect(x,y,w,h);
+  g.drawImage(daylightArt,518,690,168,48,x,678,w,62);g.restore()
+ }
+ for(const l of lanes){glassPath(g,u=>inlet(l,u),76,0,.91,false);const q=inlet(l,.89),p=inlet(l,.87);collar(g,q,Math.atan2(q.y-p.y,q.x-p.x),73)}
+ for(const l of lanes)glassPath(g,u=>outlet(l,u),36,.14,.39,false);
+ apparatusArt=c;
+ const f=document.createElement('canvas');f.width=W;f.height=H;const p=f.getContext('2d');
+ for(const l of lanes){const start=l.upper?.15:.14;glassPath(p,u=>catchPath(l,u),l.upper?43:48,start,.84,true);
+  const a=catchPath(l,.81),b=catchPath(l,.84);collar(p,b,Math.atan2(b.y-a.y,b.x-a.x),l.upper?42:47)}
+ returnArt=f
+}
 function drawValve(l,i,t){
  const a=gateMotion[i],x=l.x,y=l.y;
  // Body and wheel are painted into the scene. Light is only added to their glass
@@ -168,13 +210,20 @@ function drawValve(l,i,t){
  ctx.save();ctx.shadowColor=a>.5?'#5affd6':'#111d25';ctx.shadowBlur=a>.5?11:1;circle(x,y+47,6.8,a>.5?'#b8ffe6':'#26363d','#e6ce91',1.8);ctx.restore();
  if(flashTimes[i]>elapsed){const u=clamp01((flashTimes[i]-elapsed)/.65);ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.35*u;circle(x,y,55,grad(x,y,55,'#c7ffed','#8fffe000'));ctx.restore()}
 }
-function drawWaste(t){for(let i=0;i<2;i++){const x=i===0?174:1426,pulse=wastePulse[i];ctx.save();ctx.beginPath();ctx.roundRect(x-66,294,132,190,20);ctx.clip();if(pulse>0){ctx.globalCompositeOperation='screen';ctx.globalAlpha=pulse*.72;circle(x,393,100,grad(x,393,100,'#b4fff4bb','#4cf8d200'));ctx.globalAlpha=1}
- for(let j=0;j<12;j++){const y=475-((t*(18+pulse*55)+j*16+i*10)%176),dx=Math.sin(j*2.7+t*.7)*42;ctx.globalAlpha=.07+pulse*.45;circle(x+dx,y,1.3+pulse*.9,'#b9fff0')}
- ctx.restore()}}
-function drawSplitEffects(){for(const fx of splitEffects){const u=clamp01((elapsed-fx.start)/.78),x=fx.side===0?174:1426,y=fx.y,img=specimen(fx.k);ctx.save();ctx.beginPath();ctx.roundRect(x-65,294,130,191,18);ctx.clip();
- if(u<.25){ctx.globalCompositeOperation='screen';ctx.globalAlpha=(1-u/.25)*.85;const g=ctx.createRadialGradient(x,y,0,x,y,45);g.addColorStop(0,'#ffffff');g.addColorStop(.3,types[fx.k].c+'d0');g.addColorStop(1,types[fx.k].c+'00');circle(x,y,45,g);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
- if(img){const iw=img.width,ih=img.height;for(let j=0;j<12;j++){const a=j*2.39996+fx.seed,r=u*(18+(j%4)*9),px=x+Math.cos(a)*r,py=y+Math.sin(a)*r-u*24,sw=iw/4,sh=ih/3,d=Math.max(.6,13*(1-u));ctx.save();ctx.globalAlpha=(1-u)*(1-u);ctx.translate(px,py);ctx.rotate(a+u*2);ctx.drawImage(img,(j%4)*sw,Math.floor(j/4)*sh,sw,sh,-d/2,-d/2,d,d);ctx.restore()}}
- ctx.globalAlpha=(1-u)*.7;ctx.strokeStyle='#c2fce9';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y,5+u*34,3+u*19,0,0,6.283);ctx.stroke();ctx.restore()}}
+function drawSplitter(t){
+ ctx.save();ctx.beginPath();ctx.arc(800,282,202,0,6.283);ctx.clip();
+ const pulse=splitterPulse;ctx.globalCompositeOperation='screen';
+ if(pulse>0){ctx.globalAlpha=pulse*.72;circle(800,282,148,grad(800,282,148,'#befff6bb','#4cf8d200'));ctx.globalAlpha=1}
+ for(let j=0;j<4;j++){const r=38+j*34+Math.sin(t*1.6+j)*7,angle=t*.55+j*1.7;ctx.globalAlpha=.10+pulse*.22;ctx.strokeStyle='#a5fff0';ctx.lineWidth=1.3+pulse;ctx.beginPath();ctx.ellipse(800,282,r,r*.79,angle,angle,angle+2.6);ctx.stroke()}
+ for(let j=0;j<18;j++){const a=j*2.39996+t*.22,r=25+((j*37+t*(12+pulse*45))%150);ctx.globalAlpha=.08+pulse*.37;circle(800+Math.cos(a)*r,282+Math.sin(a)*r*.85,1.2+pulse*.8,'#b9fff0')}
+ ctx.restore()
+}
+function drawSplitEffects(){for(const fx of splitEffects){
+ const u=clamp01((elapsed-fx.start)/.78),x=fx.x,y=fx.y,img=specimen(fx.k);ctx.save();ctx.beginPath();ctx.arc(800,282,202,0,6.283);ctx.clip();
+ if(u<.28){ctx.globalCompositeOperation='screen';ctx.globalAlpha=(1-u/.28)*.95;const g=ctx.createRadialGradient(x,y,0,x,y,72);g.addColorStop(0,'#ffffff');g.addColorStop(.3,types[fx.k].c+'d0');g.addColorStop(1,types[fx.k].c+'00');circle(x,y,72,g);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
+ if(img){const iw=img.width,ih=img.height;for(let j=0;j<16;j++){const a=j*2.39996+fx.seed+u*.8,r=u*(28+(j%5)*12),px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.85-u*17,sw=iw/4,sh=ih/4,d=Math.max(.6,14*(1-u));ctx.save();ctx.globalAlpha=(1-u)*(1-u);ctx.translate(px,py);ctx.rotate(a+u*2);ctx.drawImage(img,(j%4)*sw,Math.floor(j/4)*sh,sw,sh,-d/2,-d/2,d,d);ctx.restore()}}
+ ctx.globalAlpha=(1-u)*.74;ctx.strokeStyle='#c2fce9';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,7+u*65,0,6.283);ctx.stroke();ctx.restore()
+}}
 function drawReceiver(t){
  // Preserve the painted gold bezel and optical reflections; only the liquid is animated.
  const x=800,top=451,bottom=638,h=(bottom-top)*visualFill,surface=bottom-h;
@@ -199,24 +248,26 @@ function drawCatchEffects(){for(const fx of catchEffects){const age=elapsed-fx.s
 function opticalMark(p,pt,r,t){const verdict=classify(p.k);if(p.done)return;const masked=p.k==='anomaly'&&stage===2&&elapsed>=focusUntil;if(masked||verdict==='target'){ctx.save();ctx.globalAlpha*=masked?.55:.63;ctx.shadowColor=masked?'#e7b958':'#bbffed';ctx.shadowBlur=masked?4:6;ctx.strokeStyle=masked?'#ffe0a2':'#c3fff1';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,r+2.5,t*.45+p.a,t*.45+p.a+(masked?1.6:4.9));ctx.stroke();ctx.restore()}}
 function draw(t){
  ctx.setTransform(renderScale,0,0,renderScale,0,0);ctx.clearRect(0,0,W,H);
- if(!daylightReady)return;ctx.drawImage(daylightArt,0,0,W,H);
- drawWaste(t);drawReceiver(t);
- // A subtle real flow within each quadrant of the optical chamber.
- ctx.save();ctx.beginPath();ctx.arc(800,282,207,0,6.283);ctx.clip();
- for(let i=0;i<4;i++){const l=lanes[i];for(let j=0;j<6;j++){const u=(t*(flowing?.19:.12)+j*.17+i*.06)%1,pt=inlet(l,u);ctx.globalAlpha=.19;circle(pt.x,pt.y+Math.sin(j*2+t)*7,1.1+(j%2)*.5,'#c8fff4')}}ctx.restore();
- for(const p of particles){if(p.captured)continue;const l=lanes[p.lane],u=p.done?clamp01(p.exitAge/2.10):p.t,pt=p.done?outlet(l,u):inlet(l,u);let opacity=1,r=19;
- if(!p.done){opacity=clamp01(u/.035)*(1-.30*Math.sin(Math.PI*clamp01((u-.63)/.37)));r=22}
- else{if(l.upper&&u>.59&&u<.79)opacity=.2+.8*Math.abs((u-.69)/.10);r=19*(1-.46*clamp01((u-.82)/.18))}
- const reveal=p.k==='anomaly'?(p.done&&u>.82?1:stage===2?(elapsed<focusUntil?1:Math.max(0,Math.min(.24,(Math.sin(t*4+p.a)-.65)*.7))):1):null;
- ctx.save();ctx.globalAlpha=clamp01(opacity);particle(p.k,pt.x,pt.y,r,p.a+t*.36+.13*Math.sin(t*2+p.a),false,reveal);opticalMark(p,pt,r,t);ctx.restore()}
+ if(!daylightReady||!apparatusArt)return;ctx.drawImage(apparatusArt,0,0,W,H);
+ drawSplitter(t);
+ for(const p of particles){if(p.captured||!p.done)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/DESTROY_TIME),pt=outlet(l,u),r=22*(1-.38*clamp01((u-.76)/.24));
+ const reveal=p.k==='anomaly'?(u>.55?1:stage===2&&elapsed>=focusUntil?.12:1):null;
+ ctx.save();particle(p.k,pt.x,pt.y,r,p.a+t*.7,false,reveal);ctx.restore()}
+ drawSplitEffects();
+ if(returnArt)ctx.drawImage(returnArt,0,0,W,H);
+ for(let i=0;i<4;i++){const l=lanes[i],a=gateMotion[i];
+  if(a>.01){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=a*.30;ctx.strokeStyle='#81f3db';ctx.shadowColor='#69ffcf';ctx.shadowBlur=6;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();for(let j=0;j<=32;j++){const p=catchPath(l,.17+j*.66/32);j?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}ctx.stroke();ctx.restore()}
+ }
+ drawReceiver(t);
  for(let i=0;i<4;i++)drawValve(lanes[i],i,t);
- // At the last part of the approach keep the actual specimen visible over the glass fitting.
- for(const p of particles){if(p.done||p.t<.86)continue;const l=lanes[p.lane],pt=inlet(l,p.t),r=20,reveal=p.k==='anomaly'&&stage===2&&elapsed>=focusUntil?.12:null;ctx.save();particle(p.k,pt.x,pt.y,r,p.a+t*.36,false,reveal);opticalMark(p,pt,r,t);ctx.restore()}
- for(const p of particles){if(!p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/1.26),pt=catchPath(l,u);ctx.save();ctx.globalAlpha=u>.86?clamp01((1-u)/.14):1;const rad=19*(1-.6*clamp01(u/.7));if(p.k!=='blood'&&u>.05){const behind=catchPath(l,Math.max(0,u-.05));ctx.save();ctx.lineCap='round';ctx.strokeStyle=types[p.k].c+'99';ctx.lineWidth=Math.max(2,rad*.28);ctx.shadowColor=types[p.k].c;ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(behind.x,behind.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();ctx.restore()}particle(p.k,pt.x,pt.y,rad,p.a+t*.8,false);ctx.restore()}
- drawSplitEffects();drawCatchEffects();
+ for(const p of particles){if(p.done)continue;const l=lanes[p.lane],pt=inlet(l,p.t),r=22;
+ const reveal=p.k==='anomaly'?(stage===2&&elapsed>=focusUntil?Math.max(.09,Math.min(.24,(Math.sin(t*4+p.a)-.65)*.7)):1):null;
+ ctx.save();particle(p.k,pt.x,pt.y,r,p.a+t*.36+.13*Math.sin(t*2+p.a),false,reveal);opticalMark(p,pt,r,t);ctx.restore()}
+ for(const p of particles){if(!p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/CAPTURE_TIME),pt=catchPath(l,u),rad=21*(1-.4*clamp01((u-.65)/.35));ctx.save();ctx.globalAlpha=u>.93?clamp01((1-u)/.07):1;
+ if(u>.05){const behind=catchPath(l,Math.max(0,u-.04));ctx.save();ctx.lineCap='round';ctx.strokeStyle=types[p.k].c+'99';ctx.lineWidth=Math.max(2,rad*.28);ctx.shadowColor=types[p.k].c;ctx.shadowBlur=6;ctx.beginPath();ctx.moveTo(behind.x,behind.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();ctx.restore()}particle(p.k,pt.x,pt.y,rad,p.a+t*.8,false);ctx.restore()}
+ drawCatchEffects();
  if(stage===2&&elapsed<focusUntil){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.65;circle(800,282,207,null,'#8af9e6',2);ctx.setLineDash([6,14]);circle(800,282,199,null,'#b4fff1',1.2);ctx.restore()}
 }
-
 function resizeOptics(){const b=cv.getBoundingClientRect();renderScale=Math.max(1,Math.min(2,(window.devicePixelRatio||1)*b.width/W));const w=Math.round(W*renderScale),h=Math.round(H*renderScale);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}addEventListener('resize',resizeOptics);resizeOptics();function frame(ms){let dt=last?Math.min(.045,(ms-last)/1000):0;last=ms;if(mode==='play'&&!document.hidden)advance(dt);for(let i=0;i<4;i++){const goal=openGates[i]?1:0;gateMotion[i]+=(goal-gateMotion[i])*(1-Math.exp(-dt*15));if(Math.abs(goal-gateMotion[i])<.002)gateMotion[i]=goal}draw(ms/1000);requestAnimationFrame(frame)}prep();loadSpecimenAtlas();loadDaylight();requestAnimationFrame(frame);
 })();
 </script></body></html>
