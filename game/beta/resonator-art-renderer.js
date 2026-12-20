@@ -32,7 +32,7 @@ void main(){
  float key=max(0.,dot(N,normalize(vec3(-.65,.72,.7)))),fill=max(0.,dot(N,normalize(vec3(.8,-.25,.4))));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
  if(m>=19.9){
-  float radius=length(local),reach=1.62+.36*fract(uSeed*6.37+local.x*.41+local.y*.29),tail=1.-smoothstep(1.20,reach,radius),crossFade=smoothstep(20.,21.,m);
+  float radius=length(local),reach=1.65+.33*fract(uSeed*6.37+.17),tail=1.-smoothstep(1.20,reach,radius),crossFade=smoothstep(20.,21.,m);
   float phase=uTime*2.35+uSeed*17.3+local.y*4.6+local.x*2.4;
   float pulse=.35+.65*pow(.5+.5*sin(phase),2.);
   vec3 ray=mix(vec3(.015,.55,2.4),vec3(.06,2.1,.55),.5+.5*sin(phase*.63));
@@ -115,7 +115,8 @@ void main(){
   float gloss=pow(max(0.,dot(N,normalize(E+normalize(vec3(-.69,.67,.53))))),86.);
   vec3 sky=studio(R,.16);
   // Specular reflection is a physical facet highlight, not the animated light.
-  c=volume*(.68+.37*key)+sky*fresnel*.42+vec3(.77,.91,.96)*gloss*.72;
+  float contrast=mix(1.38,.46,smoothstep(.30,.75,density));
+  c=volume*(.68+.37*key)*contrast+sky*fresnel*.30+vec3(.77,.91,.96)*gloss*.43;
   if(isCore>.5)c*=1.23;
   alpha=clamp(1.-dot(through,vec3(.3333))*.75,.58,.98);
  }
