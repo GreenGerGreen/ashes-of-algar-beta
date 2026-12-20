@@ -3,17 +3,21 @@ window.createAlgarSlidingRenderer=function(host){
 'use strict';
 const canvas=document.createElement('canvas');canvas.className='resonator-render';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
 const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,preserveDrawingBuffer:false});if(!gl)return null;
-const VS=`attribute vec3 aP,aN;attribute float aM;uniform mat3 uView,uModel;uniform vec3 uOffset;uniform vec2 uSize,uCenter;uniform float uScale;varying vec3 p,n,local;varying float m;void main(){local=aP;m=aM;p=uView*(uModel*aP+uOffset);n=uView*uModel*aN;float w=3.9-p.z;gl_Position=vec4(p.x*uScale*7.8/uSize.x+uCenter.x*w,p.y*uScale*7.8/uSize.y+uCenter.y*w,-p.z,w);}`;
+const VS=`attribute vec3 aP,aN;attribute float aM;uniform mat3 uView,uModel;uniform vec3 uOffset;uniform vec2 uSize,uCenter;uniform float uScale;varying vec3 p,n,local,tangent;varying float m;void main(){local=aP;m=aM;p=uView*(uModel*aP+uOffset);n=uView*uModel*aN;tangent=uView*uModel*vec3(1.,0.,0.);float w=3.9-p.z;gl_Position=vec4(p.x*uScale*7.8/uSize.x+uCenter.x*w,p.y*uScale*7.8/uSize.y+uCenter.y*w,-p.z,w);}`;
 const FS=`#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 p,n,local;varying float m;uniform sampler2D uWear;uniform float uSeed,uTime,uPower,uAlpha,uCavity;uniform vec4 uAperture;
+varying vec3 p,n,local,tangent;varying float m;uniform sampler2D uWear;uniform float uSeed,uTime,uPower,uAlpha,uCavity;uniform vec4 uAperture;
 vec3 studio(vec3 r,float rough){
- vec3 a=normalize(vec3(-.72,.60,.64)),b=normalize(vec3(.84,.24,.3)),d=normalize(vec3(-.18,-.82,.4));
+ vec3 a=normalize(vec3(-.69,.67,.53)),b=normalize(vec3(.77,.23,.39)),d=normalize(vec3(-.14,-.88,.36));
  float A=max(0.,dot(r,a)),B=max(0.,dot(r,b)),D=max(0.,dot(r,d));
- return vec3(.018,.029,.035)+vec3(5.2,3.8,2.25)*pow(A,mix(30.,4.,rough))+vec3(.30,1.12,1.38)*pow(B,mix(20.,4.,rough))+vec3(.90,.46,.18)*pow(D,6.);
+ // Long rectangular reflections soften the broad face and brighten the bevel.
+ float strip=exp(-pow(dot(r,normalize(vec3(.73,.65,.18)))*mix(5.5,2.4,rough),2.))*pow(A,mix(9.,3.,rough));
+ float cool=pow(B,mix(23.,5.,rough));
+ return vec3(.026,.034,.039)+vec3(3.35,2.28,1.32)*pow(A,mix(34.,5.,rough))
+   +vec3(1.7,1.18,.72)*strip+vec3(.19,.87,1.10)*cool+vec3(.78,.40,.16)*pow(D,7.);
 }
 void main(){
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=max(dot(N,E),0.),rim=pow(1.-nv,3.);
@@ -25,17 +29,29 @@ void main(){
  }else if(m<3.5||m>13.5){
   float mm=m>13.5?(mod(floor(m+.5),2.)<.5?0.:3.):m;
   bool copper=mm<.5,brass=mm>.5&&mm<1.5,black=mm>1.5&&mm<2.5;
-  vec3 metal=copper?vec3(.70,.32,.135):brass?vec3(.96,.75,.41):black?vec3(.024,.034,.036):vec3(.36,.14,.064);
-  float rough=copper?.49:brass?.21:black?.85:.58;
+  vec3 metal=copper?vec3(.67,.295,.125):brass?vec3(.96,.77,.44):black?vec3(.018,.028,.031):vec3(.34,.14,.067);
+  float rough=copper?.47:brass?.23:black?.87:.60;
   float worn=smoothstep(.23,.77,fract(uSeed*6.173+.31));
-  float stain=1.+(w.r-.57)*mix(.48,2.1,worn);
+  float stain=1.+(w.r-.57)*mix(.55,2.35,worn);
   float exposed=smoothstep(.25,.55,length(local.xy));
-  stain+=worn*exposed*max(0.,w.r-.58)*.28;
-  vec3 reflectance=metal+(vec3(1.)-metal)*rim*.11;
-  c=metal*(.075+.22*key+.08*fill)*stain+reflectance*studio(R,rough)*(copper?.86:brass?1.12:.60)*stain;
-  if(black)c*=.38;
+  stain+=worn*exposed*max(0.,w.r-.58)*.32;
+  // Patina and polish use the immutable plate coordinates, never the camera.
+  vec4 patina=texture2D(uWear,local.xy*.38+vec2(uSeed*.72,.41));
+  float aged=clamp((.59-patina.r)*2.8,0.,.20)*worn;
+  metal=mix(metal,metal*vec3(.61,.74,.72),aged);
+  rough=clamp(rough+(1.-w.a)*.17+worn*.05,.17,.94);
+  vec3 reflectance=metal+(vec3(1.)-metal)*rim*.13;
+  vec3 broad=studio(R,rough);
+  vec3 T=tangent-N*dot(tangent,N);
+  T=normalize(T+vec3(.0001));
+  vec3 halfKey=normalize(E+normalize(vec3(-.69,.67,.53)));
+  float sheen=pow(max(0.,dot(N,halfKey)),copper?9.:22.)*exp(-pow(dot(halfKey,T)*(copper?2.7:4.5),2.));
+  c=metal*(.105+.25*key+.075*fill)*stain+reflectance*broad*(copper?.78:brass?1.05:.56)*stain;
+  if(!black)c+=metal*vec3(1.10,.81,.55)*sheen*(brass?.45:.19);
+  c+=vec3(.012,.065,.074)*rim*(.25+.75*fill)*(black?.20:1.);
+  if(black)c*=.36;
  }else if(m<4.5){float depth=clamp((1.05-length(local))/.29,0.,1.);c=vec3(.0006,.001,.0014)+exp(-5.4*depth)*vec3(.019,.032,.039)*(.25+.75*key);c+=vec3(.04,.65,.18)*uPower*.28;}
- else if(m<5.5){c=mix(vec3(.002,.025,.032),mix(vec3(.03,.94,.77),vec3(.06,1.,.24),smoothstep(.4,.9,uPower)),.15+.85*uPower);}
+ else if(m<5.5){c=mix(vec3(.002,.018,.022),mix(vec3(.026,.74,.64),vec3(.06,1.,.24),smoothstep(.4,.9,uPower)),.12+.88*uPower);}
  else if(m<6.5){c=vec3(.05,1.,.28)*uPower;}
  else {
   float k=mod(floor(m+.5)-7.,3.);
@@ -64,7 +80,7 @@ void main(){
   }
  }
  vec3 colour=pow(c/(1.+c),vec3(.50));
- if(uCavity>.001){vec3 a=uAperture.xyz;float cone=smoothstep(.55,.995,dot(normalize(p+vec3(.00001)),a));float trans=.018+cone*exp(-2.8*length(p-a*1.08))*(.12+.82*uAperture.w);colour=mix(vec3(.004,.008,.010),colour,mix(1.,trans,uCavity));}
+ if(uCavity>.001){vec3 a=uAperture.xyz;float cone=smoothstep(.55,.995,dot(normalize(p+vec3(.00001)),a));float trans=.018+cone*exp(-2.8*length(p-a*1.08))*(.12+.82*uAperture.w);colour=mix(vec3(.003,.006,.008),colour,mix(1.,trans,uCavity));colour+=vec3(.004,.017,.021)*cone*uCavity*uAperture.w*exp(-3.3*length(p-a*1.08));}
  gl_FragColor=vec4(colour,alpha*uAlpha);
 }`;
 function compile(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,VS));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
@@ -94,7 +110,7 @@ function insert(b,c,m){
  let N=unit(c.reduce((s,p)=>add(s,p),Z)),x=unit(cross(v(0,1,0),N)),y=unit(cross(N,x));
  let local=c.map(p=>v(dot(p,x),dot(p,y),dot(p,N))),transform=p=>add(add(mul(x,p[0]),mul(y,p[1])),mul(N,p[2]));
  let child={quad:(a,d,e,f,m,ns)=>b.quad(transform(a),transform(d),transform(e),transform(f),m,ns?.map(transform))};
- profile(child,local,[[.007,1.079,2],[.007,1.100,m],[.017,1.112,1],[.030,1.125,1],[.043,1.128,1],[.053,1.119,m],[.065,1.124,m]]);
+ profile(child,local,[[.007,1.079,2],[.007,1.100,m],[.017,1.112,3],[.023,1.122,1],[.034,1.128,1],[.043,1.128,1],[.051,1.119,3],[.065,1.124,m]]);
  face(child,local,.065,1.124,m===3?15:14);
 }
 function plate(c,kind,fixed){let b=builder(),m=fixed?3:0;
@@ -114,27 +130,27 @@ function seam(c){let b=builder();rail(b,c,.002,.993,.006,6);return b.finish()}
 function goal(c,k){let b=builder();rail(b,c,.047,1.119,.0055,1);rail(b,c,.068,1.120,.0032,15+k);return b.finish()}
 function jewel(k){
  let b=builder(),glass=builder(),gm=9+k;
- const N=8,angle=Math.PI/8,q=(a,r,z)=>v(Math.cos(a)*r*.76,Math.sin(a)*r*1.28,z+.025);
- const pr=[[.171,1.137,3],[.164,1.154,1],[.156,1.171,1],[.149,1.174,3],[.144,1.182,1],[.137,1.178,1],[.130,1.162,2],[.126,1.155,2]];
+ const N=8,angle=Math.PI/8,q=(a,r,z)=>v(Math.cos(a)*r*.76,Math.sin(a)*r*1.28,z+.014);
+ const pr=[[.171,1.139,3],[.164,1.153,1],[.156,1.169,1],[.149,1.170,3],[.144,1.176,1],[.137,1.173,1],[.130,1.164,2],[.126,1.160,2]];
  for(let i=0;i<N;i++){
   let a=i*T/N+angle,d=(i+1)*T/N+angle;
   for(let j=0;j<pr.length-1;j++){let p=pr[j],r=pr[j+1];b.quad(q(a,p[0],p[1]),q(d,p[0],p[1]),q(d,r[0],r[1]),q(a,r[0],r[1]),p[2])}
   // Dark polished reflector under the transparent gem.
-  b.tri(q(a,.126,1.155),q(d,.126,1.155),v(0,0,1.179),2);
+  b.tri(q(a,.126,1.160),q(d,.126,1.160),v(0,0,1.174),2,[v(0,0,1),v(0,0,1),v(0,0,1)]);
   // Girdle and crown are real facets, with a small octagonal top table.
-  let A=q(a,.132,1.184),D=q(d,.132,1.184),
-      B=q(a,.083,1.241),C=q(d,.083,1.241),
-      L=q(a,.109,1.161),R=q(d,.109,1.161);
+  let A=q(a,.134,1.175),D=q(d,.134,1.175),
+      B=q(a,.101,1.210),C=q(d,.101,1.210),
+      L=q(a,.114,1.161),R=q(d,.114,1.161);
   glass.quad(L,R,D,A,gm);
   glass.quad(A,D,C,B,gm);
-  glass.tri(B,C,v(0,0,1.266),gm,[v(0,0,1),v(0,0,1),v(0,0,1)]);
+  glass.tri(B,C,v(0,0,1.224),gm,[v(0,0,1),v(0,0,1),v(0,0,1)]);
  }
  // Curved miniature claws and polished beads, rather than broad triangular tabs.
  for(let i=0;i<4;i++){
   let a=i*T/4+Math.PI/4;
-  b.tube([q(a,.177,1.142),q(a,.168,1.163),q(a,.149,1.187),q(a,.130,1.198)],.0060,1);
+  b.tube([q(a,.174,1.145),q(a,.164,1.161),q(a,.147,1.181),q(a,.130,1.187)],.0052,1);
   b.tube([q(a-.095,.169,1.151),q(a,.182,1.142),q(a+.095,.169,1.151)],.0038,3);
-  b.tube([q(a-.042,.142,1.191),q(a,.129,1.200),q(a+.042,.142,1.191)],.0045,1);
+  b.tube([q(a-.042,.142,1.182),q(a,.129,1.188),q(a+.042,.142,1.182)],.0037,1);
  }
  // Delicate paired retaining loops at the narrow ends of the bezel.
  for(let a of [Math.PI/2,Math.PI*1.5]){
