@@ -1565,15 +1565,15 @@ function drawDialogue(editKey=selected){const p=dialogueRecord(editKey);if(!p){o
  }
  if(v==='choices'){r.rowType='choices';r.thought=false;r.choices=r.choices||[];r.hideAfter=false;}else{r.magicOff=true;if(v==='call')r.rowType='call';else delete r.rowType;r.thought=v==='thought';delete r.choices;}update(rows);});if(row.rowType==='choices'&&i>0){const l=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=!!row.noPrevious;check.onchange=()=>edit('noPrevious',check.checked,false);l.append(check,document.createTextNode(' Не обращаться к предыдущей реплике'));box.append(l);}if(row.magicOnly){
  const pin=document.createElement('label'),check=document.createElement('input');
- check.type='checkbox';check.checked=!!row.magicAnchor;check.disabled=!magic.host(lines,i)&&!check.checked;
+ check.type='checkbox';check.checked=!!row.magicAnchor;check.disabled=magic.hasResonance(row)||!magic.host(lines,i)&&!check.checked;
  check.onchange=()=>edit('magicAnchor',check.checked?'previous':'');
- pin.append(check,' Прикрепить к предыдущей реплике');box.append(pin);
+ pin.append(check,magic.hasResonance(row)?' Связь предыдущей и следующей реплик':' Прикрепить к предыдущей реплике');box.append(pin);if(magic.hasResonance(row)){const hint=document.createElement('small');hint.textContent=magic.resonancePair(lines,i)?'Резонанс работает до переключения второй реплики.':'Поставьте эффект между двумя репликами разных персонажей.';box.append(hint);}
  magic.picker(box,row,edit,{click(j){
   const current=p.lines[i],owner=magic.linked(p.lines,i),origin=dialogueOrigin(editKey);
   if(current.magicAnchor&&(!owner||!dialogueRowPlayable(owner))){say('Перед эффектом нужна реплика');return;}
-  const effects=magic.items(current),fx=magic.bind(effects[j],owner),preview=owner?{...owner,magicFx:fx}:{speaker:'',text:'',stageEffect:true,magicFx:fx};
+  const effects=magic.items(current),isTransfer=effects[j]?.magicId==='resonance-transfer',pair=isTransfer?magic.resonancePair(p.lines,i):null;if(isTransfer&&!pair){say('Передача резонанса должна находиться между двумя репликами разных персонажей');alert('Расположите эффект между двумя непустыми репликами разных персонажей.');return;}const fx=magic.bind(effects[j],pair?.source||owner);if(pair)fx.receiverSpeaker=pair.receiver.speaker;const preview=owner?{...owner,magicFx:fx}:{speaker:'',text:'',stageEffect:true,magicFx:fx};
   rememberDialogue(editKey,timeline,body);dialogueWindow.hidden=true;mode(false);
-  dialoguePreview(editKey,[preview],null,{magic:true,onSave:patched=>{
+  dialoguePreview(editKey,[preview],null,{magic:true,...(pair?{resonanceReceiver:{...pair.receiver}}:{}),onSave:patched=>{
    effects[j]=magic.settings(patched.magicFx);p.lines[i]=magic.card({...current,effects},!!current.magicAnchor);dirty=true;persist();
   },onClose:()=>{mode(true);selected=origin?key(origin):'';thoughtsOnly=isThought;openDialogue(editKey);}},
   {scale:p.dialogueScale??100,x:p.dialogueX??0,y:p.dialogueY??0,rosterRows:p.lines.filter(r=>!r.magicOnly)});

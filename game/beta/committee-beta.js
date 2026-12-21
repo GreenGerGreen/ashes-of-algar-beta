@@ -472,12 +472,12 @@ function editorActorMask(actor){
  img.style.filter=projected?'grayscale(1) sepia(1) saturate(2.5) hue-rotate(115deg) brightness(1.14) drop-shadow(0 0 .30cqw #56e9c9aa)':quiet?'saturate(.3)':'none';img.style.transition=el.classList.contains('ae-no-motion')?'none':'filter .22s ease';
 }
 function editorPaintActor(actor,row,session,common,active,opponentX){
- const pair=session.pair,projected=pair?.projection.speaker===row.speaker;
- const locked=projected||pair?.host.speaker===row.speaker||fixedCallPortrait(session,row);
+ const pair=session.pair,waiting=!!row.resonanceWaiting,projected=!waiting&&pair?.projection.speaker===row.speaker;
+ const locked=!waiting&&(projected||pair?.host.speaker===row.speaker||fixedCallPortrait(session,row));
  const f=editorPosition(row,session,common),first=!actor.row;
- if(projected){const flip=f.flip;Object.assign(f,pinnedFrame(pair.host,pair.projection.callOffset,session),{flip});}
+ if(projected){const flip=f.flip;Object.assign(f,pinnedFrame(pair.host,pair.projection.callOffset,session),{flip});}else if(waiting&&row.resonanceWaitingHost&&row.callOffset){const flip=f.flip;Object.assign(f,pinnedFrame(row.resonanceWaitingHost,row.callOffset,session),{flip});}
  actor.node.style.translate=locked?'0 0':'';
- actor.node.style.opacity=session.layout?.callPrevious&&session.layout.host?.speaker===row.speaker?'.45':'';
+ actor.node.style.opacity=session.layout&&(waiting||session.layout.callPrevious&&session.layout.host?.speaker===row.speaker)?'.45':'';
 
  const nextPose=editorPose(row,session)[0]?.src,changed=!!actor.src&&!!nextPose&&actor.src!==nextPose;
  // Snapshot the old calibrated portrait before changing its geometry. A
@@ -488,7 +488,7 @@ function editorPaintActor(actor,row,session,common,active,opponentX){
  actor.frame=f;actor.row=row;
  const el=actor.node;el.style.left=f.left+'%';el.style.top=f.top+'%';el.style.width=f.w+'%';el.style.height=f.size+'%';el.style.overflow='visible';el.style.clipPath='none';actor.art.style.scale=f.flip?'-1 1':'1 1';el.style.zIndex=active?String(session.roster.length+2):String(1+Math.max(0,session.roster.findIndex(x=>x.speaker===row.speaker)));
  if(projected)el.style.zIndex=String(session.roster.length+3);
- const quiet=!locked&&!common&&!session.layout&&!active,animate=!session.layout&&editorMotionEnabled();
+ const quiet=!locked&&!common&&!active&&(!session.layout||waiting),animate=!session.layout&&editorMotionEnabled();
  if(actor.exiting){clearTimeout(actor.exitTimer);actor.exiting=false;el.classList.remove('ae-exiting');}
  el.dataset.outer=editorActorOuter(row,session,f,active?null:opponentX);
  el.classList.toggle('ae-no-motion',!animate);
@@ -657,21 +657,26 @@ function callRoster(s,row){
  }
  s.last.set(row.speaker,row);
 }
+function waitingResonancePose(receiver,source){return {...receiver,rowType:'speech',nativeCall:false,nativeRemote:false,magicAudio:false,magicEffects:undefined,callAnchor:'',resonanceWaiting:true,resonanceWaitingHost:receiver.rowType==='call'&&receiver.callAnchor&&receiver.callOffset?source:null};}
 function editorVisibleRoster(s,row,common){
  if(common){const latest=new Map();for(let i=0;i<=s.index;i++)latest.set(s.rows[i].speaker,s.rows[i]);return s.roster.map(first=>latest.get(first.speaker)||first);}
+ const receiver=window.algarMagic.resonanceReceiver(s,row),waiting=receiver&&receiver.speaker!==row.speaker?waitingResonancePose(receiver,row):null;
  const preview=callRoster(s,row);
- if(preview)return preview;
+ if(preview)return waiting?[...preview.filter(x=>x.speaker!==waiting.speaker),waiting]:preview;
+ if(waiting)s.last.set(waiting.speaker,waiting);
  return s.roster.filter(first=>s.last.has(first.speaker)&&!s.last.get(first.speaker).nativeRemote).map(first=>s.last.get(first.speaker));
 }
 // A checked line dismisses only its own speaker when the player advances.
 function editorCompleteLine(s){
  const row=s.rows[s.index];
  if(!row||row.stageEffect||row.rowType==='frame')return;
+ const deferred=s.resonanceDeferredExit;if(deferred&&row.resonanceArrival===deferred.link){s.resonanceDeferredExit=null;if(s.rows[s.index+1]?.speaker!==deferred.speaker&&s.pair?.host.speaker!==deferred.speaker){s.last.delete(deferred.speaker);queueActorExit(s,s.actors.get(deferred.speaker));}}
  if(row.rowType==='call'&&row.hideAfter){
   if(s.pair?.projection.speaker===row.speaker)s.pair=null;
  }else if(s.pair?.host.speaker===row.speaker)return;
  if(!row.hideAfter)return;
  if(callPair(s,s.rows[s.index+1],s.index+1))return;
+ const link=row.magicEffects?.find(f=>f.magicId==='resonance-transfer'&&f.resonanceLink)?.resonanceLink;if(link&&s.rows[s.index+1]?.resonanceArrival===link){s.resonanceDeferredExit={link,speaker:row.speaker};return;}
  s.last.delete(row.speaker);
  const actor=s.actors.get(row.speaker);
  queueActorExit(s,actor);
@@ -1055,7 +1060,8 @@ function editorAdvanceDialogue(){
  if(responseContext&&s.directChoiceOrigin)responseContext.bounds=s.directChoiceOrigin.bounds;
  if(s.responseContext){closeGuardReplyChoice();s.responseContext=null;}
  editorCompleteLine(s);
- if(++s.index<s.rows.length){
+ ++s.index;window.algarMagic.advance(s);
+ if(s.index<s.rows.length){
   if(responseContext){s.responseContext=responseContext;dialog.classList.add('ae-linked-choice');}
   editorDialogueLine();
   if(responseContext){placePriorReply(s,responseContext,true);if(editorMotionEnabled())choiceEntranceAnimation=dialog.animate([{translate:'0 4cqw',opacity:0},{translate:'0 0',opacity:1}],choiceMotionTiming);}

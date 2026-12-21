@@ -11,7 +11,7 @@ window.algarMagic=(()=>{
  ];
  const ranges={magicX:[-300,400],magicY:[-200,300],magicSize:[10,400],magicAngle:[-180,180],
   magicFont:[30,180],magicSpacing:[80,250],magicIntensity:[0,200],magicAlpha:[0,100],magicSpeed:[10,400],magicSeconds:[0,120],magicLines:[1,200],
-  magicGlowX:[-300,400],magicGlowY:[-200,300],magicGlowSize:[10,400]};
+  magicGlowX:[-300,400],magicGlowY:[-200,300],magicGlowSize:[10,400],resonanceSourceX:[-300,400],resonanceSourceY:[-300,400],resonanceTargetX:[-300,400],resonanceTargetY:[-300,400]};
  const bound=(key,n)=>Math.max(ranges[key][0],Math.min(ranges[key][1],n));
  const effect=r=>library.find(e=>e.id===r.magicId)||library[0];
  const validKey=k=>typeof k==='string'&&/^[a-z0-9-]{1,64}$/i.test(k);
@@ -27,11 +27,14 @@ window.algarMagic=(()=>{
   if(!Array.isArray(r.effects))return [settings(r)];
   return r.effects.filter(x=>x&&library.some(f=>f.id===x.magicId)).slice(0,library.length).map(settings);
  }
+ const hasResonance=r=>!!r?.magicOnly&&items(r).some(x=>x.magicId==='resonance-transfer');
+ const speech=r=>!!r?.speaker&&!r.magicOnly&&!['choices','frame'].includes(r.rowType)&&!!r.text?.trim();
+ function resonancePair(rows,i){const source=rows[i-1],receiver=rows[i+1];return speech(source)&&speech(receiver)&&source.speaker!==receiver.speaker?{source,receiver}:null;}
  function fields(r){
   const legacy=!r.rowType&&!r.thought&&!r.magicOff&&r.speaker==='alan'&&r.pose===alan;
   if(!legacy&&r.rowType!=='magic')return {...(r.magicOff?{magicOff:true}:{}),...(validKey(r.effectKey)?{effectKey:r.effectKey}:{})};
   if(!r.magicOnly)return {rowType:'magic',...settings(r)};
-  return {rowType:'magic',magicOnly:true,magicAnchor:r.magicAnchor==='previous'?'previous':'',speaker:'',text:'',effects:items(r)};
+  return {rowType:'magic',magicOnly:true,magicAnchor:r.magicAnchor==='previous'||hasResonance(r)?'previous':'',speaker:'',text:'',effects:items(r)};
  }
  // Editors store separate cards. Only the player resolves links, after ordering.
  function card(r,pin){
@@ -40,7 +43,8 @@ window.algarMagic=(()=>{
  }
  function split(rows){
   return rows.flatMap(r=>{
-   if(r.magicOnly||fields(r).rowType!=='magic')return [r];
+   if(r.magicOnly)return [hasResonance(r)&&r.magicAnchor!=='previous'?{...r,magicAnchor:'previous'}:r];
+   if(fields(r).rowType!=='magic')return [r];
    const speech={...r,magicOff:true};delete speech.rowType;
    for(const k of Object.keys(fields(r)))delete speech[k];
    return [speech,card(r,true)];
@@ -51,20 +55,27 @@ window.algarMagic=(()=>{
   return r?.speaker&&r.rowType!=='choices'&&!r.magicOnly?r:null;
  }
  function linked(rows,i){
-  return rows[i]?.magicOnly&&rows[i].magicAnchor==='previous'?host(rows,i):null;
+  return rows[i]?.magicOnly&&(rows[i].magicAnchor==='previous'||hasResonance(rows[i]))?host(rows,i):null;
  }
  function bind(item,owner){
   return {...settings(item),pose:owner?.pose||'',speaker:owner?.speaker||'',stage:!owner};
  }
  function compile(input){
-  const rows=split(input),out=[];
+  const rows=split(input),out=[],arrivals=new Map();
   for(const [i,r] of rows.entries()){
-   if(!r.magicOnly){out.push({...r});continue;}
-   const owner=linked(rows,i),prev=out.at(-1),next=rows[i+1];
-   const effects=items(r).map(item=>bind(item,owner));
+   if(!r.magicOnly){out.push({...r,...(arrivals.has(i)?{resonanceArrival:arrivals.get(i)}:{})});continue;}
+   const owner=linked(rows,i),prev=out.at(-1),next=rows[i+1],pair=resonancePair(rows,i);
+   const effects=items(r).flatMap(item=>{
+    if(item.magicId!=='resonance-transfer')return [bind(item,owner)];
+    if(!pair||!prev||prev.speaker!==pair.source.speaker)return [];
+    const id='resonance-'+i;arrivals.set(i+1,id);
+    const fx={...bind(item,pair.source),resonanceLink:id,receiverSpeaker:pair.receiver.speaker,magicLines:2,magicSeconds:0};
+    delete fx.until;return [fx];
+   });
    if(!effects.length)continue;
    const chain=!!(next?.rowType==='call'&&next.callAnchor);
    for(const fx of effects){
+    if(fx.magicId==='resonance-transfer')continue;
     const target=fx.until&&rows.findIndex(line=>line.effectKey===fx.until);
     if(!(target>=i-(owner?1:0)))delete fx.until;
     if(chain)fx.magicLines=Math.max(2,fx.magicLines);
@@ -74,6 +85,18 @@ window.algarMagic=(()=>{
    else if(!r.magicAnchor)out.push({...group,text:'',speaker:'',stageEffect:true,nativeSlot:r.nativeSlot});
   }
   return out;
+ }
+ function resonanceReceiver(s,row){
+  if(s.layout?.resonanceReceiver)return s.layout.resonanceReceiver;
+  const fx=row?.magicEffects?.find(x=>x.magicId==='resonance-transfer'&&x.resonanceLink);
+  return fx?s.rows.find(x=>x.resonanceArrival===fx.resonanceLink)||null:null;
+ }
+ function resonanceEnd(s,state){
+  const idx=state.row.resonanceLink?s.rows.findIndex(x=>x.resonanceArrival===state.row.resonanceLink):-1;
+  return idx>=0?idx+1:state.end;
+ }
+ function advance(s){
+  for(const state of [...(s.effects?.values()||[])])if(state.transfer&&s.index>=resonanceEnd(s,state))remove(s,state);
  }
  function defaults(r){
   if(r.magicId==='resonance-transfer')return {magicX:27,magicY:59,magicGlowX:73,magicGlowY:59,magicSize:100,magicAngle:0,magicGlowSize:100,magicIntensity:100,magicAlpha:100,magicSeconds:0,magicSpeed:100,...settings(r)};
@@ -173,52 +196,71 @@ window.algarMagic=(()=>{
   halo(a,Math.max(4,44*s*spread),ack,false);halo(b,Math.max(4,49*s*spread),ack,true);
   ctx.restore();
  }
- function transferCanvas(host,row,loop,motion){
+ function transferCanvas(host,row,loop,motion,resolveRow=()=>row){
   const canvas=el('canvas');canvas.width=1000;canvas.height=563;canvas.style.cssText='display:block;width:100%;height:100%;pointer-events:none';host.append(canvas);
   const ctx=canvas.getContext('2d');if(!ctx)return {refresh(){},stop(){}};
-  let raf=0,stopped=false,started=null,now=motion?0:1.34;
-  function draw(){const r=canvas.getBoundingClientRect(),ratio=r.width/r.height;if(ratio>0){const width=Math.max(320,Math.min(1920,Math.round(563*ratio)));if(canvas.width!==width)canvas.width=width;}paintTransfer(ctx,canvas.width,canvas.height,row,now);}
-  function tick(timestamp){if(stopped||!canvas.isConnected)return;if(started===null)started=timestamp;const duration=2.5,elapsed=(timestamp-started)/1000*(defaults(row).magicSpeed/100);now=loop?elapsed%duration:Math.min(duration,elapsed);draw();if(loop||elapsed<duration)raf=requestAnimationFrame(tick);}
+  let raf=0,stopped=false,previous=null,elapsed=0,now=motion?0:1.34;
+  function draw(){const r=canvas.getBoundingClientRect(),ratio=r.width/r.height;if(ratio>0){const width=Math.max(320,Math.min(1920,Math.round(563*ratio)));if(canvas.width!==width)canvas.width=width;}paintTransfer(ctx,canvas.width,canvas.height,resolveRow(),now);}
+  function tick(timestamp){if(stopped||!canvas.isConnected)return;if(previous===null)previous=timestamp;elapsed+=Math.min(.1,Math.max(0,(timestamp-previous)/1000))*(defaults(row).magicSpeed/100);previous=timestamp;const duration=2.5;now=loop?elapsed%duration:Math.min(duration,elapsed);draw();if(loop||elapsed<duration)raf=requestAnimationFrame(tick);}
   if(motion)raf=requestAnimationFrame(tick);else draw();
   return {refresh:draw,stop(){stopped=true;cancelAnimationFrame(raf);}};
  }
+ // Optional portrait-local anchors follow listener/active animation.
+ function transferActor(state,target){return state.session.actors?.get(target?state.row.receiverSpeaker:state.row.speaker);}
+ function transferPointValues(state,target){
+  const v=defaults(state.row),prefix=target?'resonanceTarget':'resonanceSource',x=target?'magicGlowX':'magicX',y=target?'magicGlowY':'magicY';
+  const actor=transferActor(state,target),art=actor?.art?.getBoundingClientRect(),layer=state.layer.getBoundingClientRect();
+  if(!actor||actor.node.hidden||!art?.width||!art?.height||!layer.width||!layer.height||!Number.isFinite(v[prefix+'X'])||!Number.isFinite(v[prefix+'Y']))return {x:v[x],y:v[y]};
+  const u=actor.frame?.flip?100-v[prefix+'X']:v[prefix+'X'];
+  return {x:(art.left+art.width*u/100-layer.left)*100/layer.width,y:(art.top+art.height*v[prefix+'Y']/100-layer.top)*100/layer.height};
+ }
+ function anchorTransfer(state,target,x,y){
+  const prefix=target?'resonanceTarget':'resonanceSource',actor=transferActor(state,target),art=actor?.art?.getBoundingClientRect(),layer=state.layer.getBoundingClientRect();
+  if(!actor||actor.node.hidden||!art?.width||!art?.height||!layer.width||!layer.height)return;
+  const u=(layer.left+layer.width*x/100-art.left)*100/art.width;
+  state.row[prefix+'X']=bound(prefix+'X',actor.frame?.flip?100-u:u);
+  state.row[prefix+'Y']=bound(prefix+'Y',(layer.top+layer.height*y/100-art.top)*100/art.height);
+ }
+ function transferResolved(state){
+  const a=transferPointValues(state,false),b=transferPointValues(state,true);
+  return {...state.row,magicX:a.x,magicY:a.y,magicGlowX:b.x,magicGlowY:b.y};
+ }
  function placeTransfer(state){
-  const v=defaults(state.row),cl=x=>Math.max(2,Math.min(98,x));
+  const v=defaults(transferResolved(state)),cl=x=>Math.max(2,Math.min(98,x));
   for(const [node,x,y] of [[state.mark,v.magicX,v.magicY],[state.glow,v.magicGlowX,v.magicGlowY]]){
    node.style.left=cl(x)+'%';node.style.top=cl(y)+'%';
   }
-  state.transfer.refresh();
+  state.transfer?.refresh();
  }
  function startTransfer(s,row,root,motion,stage){
-  s.playedEffects.add(row);const v=defaults(row),editing=!!s.layout?.magic,layer=el('div'),mark=el('div'),glow=el('div');
+  s.playedEffects.add(row);const editing=!!s.layout?.magic,layer=el('div'),mark=el('div'),glow=el('div');
   layer.className='ae-magic';layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:10004';
   layer.setAttribute('aria-hidden','true');
   if(editing)layer.dataset.aeLayout='magic';
   (editing?root:stage).append(layer);
-  const transfer=transferCanvas(layer,row,editing,motion);
+  const actor={art:editing?root:stage,node:stage,image:stage,frame:{flip:false,left:50,w:100}};
+  const state={actor,row,layer,mark,glow,motion,root:editing?root:null,session:s,start:s.index,end:s.index+2};
+  state.transfer=transferCanvas(layer,row,true,motion,()=>transferResolved(state));
   for(const [node,label,color] of [[mark,'1 · Источник','#9effdd'],[glow,'2 · Получатель','#8be7ff']]){
    node.textContent=label;node.style.cssText='position:absolute;transform:translate(-50%,-50%);border:1px dashed '+color+';border-radius:6px;background:#111c22d9;color:'+color+';font:600 12px system-ui;padding:8px;white-space:nowrap;touch-action:none;cursor:grab;pointer-events:auto;z-index:2';node.hidden=!editing;layer.append(node);
   }
-  const actor={art:editing?root:stage,node:stage,image:stage,frame:{flip:false,left:50,w:100}};
-  const state={actor,row,layer,mark,glow,motion,root:editing?root:null,transfer,start:s.index,end:s.index+v.magicLines};
   state.refresh=()=>placeTransfer(state);s.effects.set(row,state);placeTransfer(state);
-  if(!editing&&!row.until&&v.magicSeconds)state.timer=setTimeout(()=>remove(s,state),1000*v.magicSeconds);
  }
  function transferControls(state,bar,drag,btn){
   const {row,mark,glow,actor}=state;
   for(const [node,x,y] of [[mark,'magicX','magicY'],[glow,'magicGlowX','magicGlowY']]){
-   drag(node,(d,e)=>{const r=actor.art.getBoundingClientRect();row[x]=Math.max(2,Math.min(98,d.px+(e.clientX-d.x)*100/Math.max(1,r.width)));row[y]=Math.max(2,Math.min(98,d.py+(e.clientY-d.y)*100/Math.max(1,r.height)));placeTransfer(state);},()=>({px:defaults(row)[x],py:defaults(row)[y]}));
+   drag(node,(d,e)=>{const r=state.layer.getBoundingClientRect();row[x]=Math.max(2,Math.min(98,d.px+(e.clientX-d.x)*100/Math.max(1,r.width)));row[y]=Math.max(2,Math.min(98,d.py+(e.clientY-d.y)*100/Math.max(1,r.height)));anchorTransfer(state,node===glow,row[x],row[y]);placeTransfer(state);},()=>{const p=transferPointValues(state,node===glow);return {px:p.x,py:p.y};});
   }
   const panel=el('details'),title=el('summary');title.textContent='Передача резонанса · две точки';panel.open=true;panel.append(title);bar.append(panel);
   Object.assign(bar.style,{maxWidth:'44%',maxHeight:'72%',overflowY:'auto'});
-  const hint=el('small');hint.textContent='Перетащи источник и получателя на кристаллы. Получатель повторяет ритм источника. Между ними нет видимой связи.';panel.append(hint);
+  const hint=el('small');hint.textContent='Расположи точки на кристаллах первой и следующей реплики. Точки следуют за позами. Получатель повторяет ритм источника.';panel.append(hint);
   const inputs={};
   for(const [key,label] of [['magicSize','Радиус волн'],['magicGlowSize','Размер вспышек'],['magicIntensity','Свечение'],['magicAlpha','Непрозрачность'],['magicSpeed','Скорость']]){
    const l=el('label'),input=inputs[key]=el('input'),out=el('output');input.type='range';[input.min,input.max]=ranges[key];input.value=defaults(row)[key];out.textContent=input.value+'%';
    input.oninput=()=>{row[key]=Number(input.value);out.textContent=input.value+'%';placeTransfer(state);};l.style.cssText='display:flex;gap:6px;align-items:center';input.style.cssText='min-width:0;flex:1';l.append(label,input,out);panel.append(l);
   }
-  btn('Поменять направление',()=>{const v=defaults(row);row.magicX=v.magicGlowX;row.magicY=v.magicGlowY;row.magicGlowX=v.magicX;row.magicGlowY=v.magicY;placeTransfer(state);});
-  btn('Сбросить эффект',()=>{for(const k of ['magicX','magicY','magicGlowX','magicGlowY',...Object.keys(inputs)])delete row[k];for(const [k,input] of Object.entries(inputs)){input.value=defaults(row)[k];input.oninput();}placeTransfer(state);});
+  
+  btn('Сбросить эффект',()=>{for(const k of ['magicX','magicY','magicGlowX','magicGlowY','resonanceSourceX','resonanceSourceY','resonanceTargetX','resonanceTargetY',...Object.keys(inputs)])delete row[k];for(const [k,input] of Object.entries(inputs)){input.value=defaults(row)[k];input.oninput();}placeTransfer(state);});
  }
  function animate(node,fx,loop,motion,speed=100,row={}){
   const st=node.style;
@@ -331,11 +373,14 @@ window.algarMagic=(()=>{
    }
    const end=item.until?record.lines.findIndex((line,k)=>k>=index-(r.magicAnchor?1:0)&&line.effectKey===item.until):-1;
    panel.append(button('Расположить эффект',()=>{close();layout.click(j);}));
+   if(item.magicId==='resonance-transfer'){
+    const pair=resonancePair(record.lines,index),hint=el('p');hint.textContent=pair?'Связь: '+(names.find(c=>c.id===pair.source.speaker)?.name||pair.source.speaker)+' → '+(names.find(c=>c.id===pair.receiver.speaker)?.name||pair.receiver.speaker)+'. Повторяется до переключения второй реплики.':'Расположите карточку эффекта между двумя непустыми репликами разных персонажей.';panel.append(hint);
+   }else{
    const choose=button(end<0?'Выбрать последнюю реплику':'Завершить после реплики №'+(end+1)+' · Изменить',()=>{close();endpoint(j);});
    panel.append(choose);
-   if(item.until)panel.append(button('Отменить привязку завершения',()=>{close();modify(j,{until:undefined});}));
+   if(item.until)panel.append(button('Отменить привязку завершения',()=>{close();modify(j,{until:undefined});}));}
    for(const [key,title] of [['magicLines','Реплик с эффектом'],['magicSeconds','Лимит, сек. (0 — без лимита)'],['magicSpeed','Скорость, %'],['magicSound','Голос кристалла']]){
-    if(end>=0&&(key==='magicLines'||key==='magicSeconds'))continue;
+    if((end>=0||item.magicId==='resonance-transfer')&&(key==='magicLines'||key==='magicSeconds'))continue;
     const label=el('label'),input=el('input');label.textContent=title+' ';
     label.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px';
     if(key==='magicSound'){input.type='checkbox';input.checked=item.magicSound;input.onchange=()=>modify(j,{[key]:input.checked},false);}
@@ -351,7 +396,7 @@ window.algarMagic=(()=>{
    const fx=effect(item),cell=el('div'),b=tile(fx,false,()=>options(j));
    cell.style.cssText='position:relative;min-width:0';
    const end=item.until?record.lines.findIndex((line,k)=>k>=index-(r.magicAnchor?1:0)&&line.effectKey===item.until):-1;
-   if(end>=0)b.append('До №'+(end+1)+' вкл.');
+   if(item.magicId==='resonance-transfer')b.append(resonancePair(record.lines,index)?' · Две реплики':' · Нужны две реплики');else if(end>=0)b.append('До №'+(end+1)+' вкл.');
    const remove=button('×',()=>{
     if(confirm('удалить эффект?'))update(current().filter((_,k)=>k!==j));
    });
@@ -430,7 +475,7 @@ window.algarMagic=(()=>{
    const {row,actor}=state;
    // The choice system inserts rows during playback. Resolve the end again
    // against the actual timeline, including any inserted answers.
-   const end=row.until?s.rows.findIndex(r=>r.effectKey===row.until)+1:state.end;
+   const end=state.transfer?resonanceEnd(s,state):row.until?s.rows.findIndex(r=>r.effectKey===row.until)+1:state.end;
    if(s.index>=end||(!state.frozen&&(actor.exiting||actor.node.hidden||!actor.node.isConnected)))remove(s,state,!!s.layout);
    else if(!state.frozen)place(state);
   }
@@ -505,5 +550,5 @@ window.algarMagic=(()=>{
    place(state);
   });
  }
- return {syncLight,release,items,settings,card,split,host,linked,bind,compile,fields,picker,controls,render,stop,portrait:src=>src===alan?'assets/characters/alan/cast-20-clear.webp':''};
+ return {syncLight,release,items,settings,card,split,host,linked,bind,compile,fields,picker,controls,render,stop,advance,hasResonance,resonancePair,resonanceReceiver,portrait:src=>src===alan?'assets/characters/alan/cast-20-clear.webp':''};
 })();
