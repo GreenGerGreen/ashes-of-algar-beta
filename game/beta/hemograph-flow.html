@@ -67,7 +67,7 @@ html,body{background:#102e36}#shell{background:#123a42}#scope{filter:none}
 <aside id="errorPanel" aria-label="Ошибки анализа"><div id="errorDots" aria-hidden="true"><i></i><i></i><i></i></div><strong id="errorCount">0 / 3</strong><div class="meter bad"><i id="dirt"></i></div></aside>
 <aside id="controls"><div id="emptyControls">Чистота пробы</div><div id="order" hidden></div><button id="focusLens" hidden type="button">Фокусировка линзы</button><p id="flash" aria-live="polite"></p></aside>
 <div id="foot">Зелёный наноклапан — в коллектор · Закрытый — сквозной поток</div>
-<nav id="hemographTabs" aria-label="Варианты Гемографа"><a href="hemograph.html?v=556">I. Расщепление</a><a href="hemograph-flow.html?v=556" aria-current="page">II. Сквозной поток</a></nav><button id="close" aria-label="Закрыть">×</button><div id="modal"><div id="panel"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="analysisReport" hidden></div><button id="proceed"></button><button id="leave" hidden>Завершить анализ</button></div></div></main>
+<nav id="hemographTabs" aria-label="Варианты Гемографа"><a href="hemograph.html?v=560">I. Расщепление</a><a href="hemograph-flow.html?v=560" aria-current="page">II. Сквозной поток</a></nav><button id="close" aria-label="Закрыть">×</button><div id="modal"><div id="panel"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="analysisReport" hidden></div><button id="proceed"></button><button id="leave" hidden>Завершить анализ</button></div></div></main>
 
 <script>
 (()=>{'use strict';
@@ -248,8 +248,8 @@ function buildApparatus(){
  for(let i=0;i<routes.length;i++){const r=routes[i];tubeTexture(g,r.inlet,1,65,false,i);tubeTexture(g,r.outlet,1,65,false,i,r.inlet.length)}
  // Preserve the actual painted valve membranes. Their compact crop omits the
  // old connecting pipes, and the active colour remains a dynamic overlay.
- const node=softPatch(367,271,122,136,.26);
- for(const l of lanes){g.save();g.translate(l.x,l.y);g.rotate(l.s<0?-.055:.055);g.drawImage(node,-65,-72,130,144);g.restore()}
+ const nodes=[[367,271],[1230,272],[369,491],[1230,490]].map(([x,y])=>softPatch(x,y,122,136,.26));
+ for(let i=0;i<lanes.length;i++){const l=lanes[i];g.save();g.translate(l.x,l.y);g.rotate(l.s<0?-.055:.055);g.drawImage(nodes[i],-65,-72,130,144);g.restore()}
  apparatusArt=c;returnArt=front;
  valveArt=lanes.map(l=>softPatch(l.x,l.y,140,146,.24,c));cellArt=softPatch(cell.x,cell.y,610,350,.20,c);
  drifting=[[172,80,300,170,.35],[1430,105,280,200,1.8],[125,735,310,240,2.4],[1470,710,300,225,3.8]].map(([x,y,w,h,a])=>({x,y,w,h,a,img:softPatch(x,y,w,h,.45,c)}));
@@ -332,13 +332,39 @@ function flowTube(path,t,activity,color,start,end,width,seed,stream,dt,pump=0){
  ctx.restore()
 }
 // Two irregular bio-membrane contours, driven by the very same pump beat.
+// Hand-traced closed contours from the painted valve bodies, in source pixels.
+// Order is clockwise around the actual lobes, not around the elliptical crop.
+const valveSilhouettes=[
+ [[-65,-48],[-43,-72],[-19,-82],[4,-72],[14,-57],[31,-47],[44,-27],[49,-4],[42,22],[28,42],[10,56],[-17,73],[-40,70],[-62,52],[-38,32],[-29,11],[-33,-12],[-48,-32]],
+ [[-65,-49],[-43,-70],[-19,-81],[5,-74],[16,-59],[34,-48],[46,-28],[51,-5],[44,23],[30,45],[8,60],[-15,74],[-38,70],[-64,52],[-40,32],[-29,12],[-35,-13],[-50,-32]],
+ [[-40,-42],[-24,-55],[-10,-73],[13,-83],[36,-75],[62,-58],[45,-35],[33,-15],[29,7],[37,28],[62,47],[42,67],[18,73],[-4,62],[-25,48],[-41,30],[-51,8],[-49,-17]],
+ [[-42,-45],[-24,-59],[-10,-74],[13,-80],[36,-74],[64,-55],[46,-35],[32,-15],[29,7],[38,30],[63,49],[41,68],[17,76],[-4,65],[-27,51],[-44,31],[-52,9],[-49,-17]]
+];
+// Periodic Catmull-Rom interpolation; resample by arc length so the moving
+// luminescence advances at uniform physical speed despite unequal lobes.
+function contourSamples(points){
+ const dense=[],n=points.length;
+ for(let i=0;i<n;i++){const p0=points[(i+n-1)%n],p1=points[i],p2=points[(i+1)%n],p3=points[(i+2)%n];for(let j=0;j<12;j++){const u=j/12,u2=u*u,u3=u2*u;dense.push([0,1].map(k=>.5*((2*p1[k])+(-p0[k]+p2[k])*u+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*u2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*u3)))}}
+ dense.push(dense[0]);const lengths=[0];for(let j=1;j<dense.length;j++)lengths.push(lengths[j-1]+Math.hypot(dense[j][0]-dense[j-1][0],dense[j][1]-dense[j-1][1]));
+ const total=lengths[lengths.length-1],out=[];let k=1;for(let j=0;j<96;j++){const d=total*j/96;while(k<lengths.length-1&&lengths[k]<d)k++;const f=(d-lengths[k-1])/Math.max(.00001,lengths[k]-lengths[k-1]);out.push([dense[k-1][0]+(dense[k][0]-dense[k-1][0])*f,dense[k-1][1]+(dense[k][1]-dense[k-1][1])*f])}return out
+}
+function cyclicGlow(u,center,width){let d=((u-center+.5)%1+1)%1-.5;return Math.exp(-d*d/(width*width))}
+const valveContours=[0,2,1,3].map((src,i)=>{const a=lanes[i].s<0?-.055:.055,cs=Math.cos(a),sn=Math.sin(a);return contourSamples(valveSilhouettes[src].map(([x,y])=>{x=Math.max(-60,Math.min(60,x))*130/122;y=Math.max(-67,Math.min(67,y))*144/136;return[x*cs-y*sn,x*sn+y*cs]}))});
 function activeValveRims(a,beat,t,i){
- ctx.save();ctx.globalCompositeOperation='screen';
+ const contour=valveContours[i];if(!contour)return;ctx.save();ctx.globalCompositeOperation='screen';ctx.lineCap='round';ctx.lineJoin='round';
  const palettes=[{weight:1-a,colors:['#c7e5f1','#91bed6'],glow:'#8abbd6'},{weight:a,colors:['#c9ffe2','#91f1bc','#76dcb4','#a9f0d5'],glow:'#78f5b3'}];
  for(const p of palettes){if(p.weight<.003)continue;for(let j=0;j<p.colors.length;j++){
-  const phase=i*.83+j*.51,radius=40+j*7.3+beat*(2.2+j*2.05);ctx.beginPath();
-  for(let n=0;n<=72;n++){const q=n*TAU/72,r=radius+2.8*Math.sin(q*3+phase)+1.6*Math.cos(q*5-phase)+.8*Math.sin(q*8+phase+t*.9)+beat*Math.sin(q*4+phase);const x=Math.cos(q)*r,y=Math.sin(q)*r*(1.025+j*.009);n?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath();
-  ctx.shadowColor=p.glow;ctx.shadowBlur=6+5*beat+j*.8;ctx.strokeStyle=p.colors[j];ctx.lineWidth=Math.max(.85,1.65-j*.23);ctx.globalAlpha=p.weight*(.56-j*.085+beat*.16);ctx.stroke()
+  const phase=i*.173+j*.227,speed=(.065+j*.017)*(i%2?-1:1),center=t*speed+phase,other=-t*(.043+j*.009)+phase+.43;
+  const scale=.69+j*.125+beat*(.045+j*.027),points=contour.map(([x,y],k)=>{const u=k/contour.length,d=1+.016*Math.sin(u*TAU*5+t*1.1+j+i);return[x*scale*d,y*scale*d]});
+  const N=32;for(let k=0;k<N;k++){
+   const u=(k+.5)/N,g1=cyclicGlow(u,center,.085+j*.008),g2=cyclicGlow(u,other,.13),grain=.55+.45*Math.sin(u*TAU*3-t*.56+j*1.7);
+   const intensity=p.weight*(.018+.055*grain+.62*g1+.24*g2)*(.72+.28*beat)*(1-j*.115);
+   if(intensity<.012)continue;const start=k*3;ctx.beginPath();ctx.moveTo(...points[start]);for(let z=1;z<=3;z++)ctx.lineTo(...points[(start+z)%points.length]);
+   // Soft localized outer bloom and a fine luminous core. Alpha is applied
+   // per arc rather than once for the entire path.
+   ctx.strokeStyle=p.glow;ctx.globalAlpha=intensity*.23;ctx.lineWidth=5.1-j*.52;ctx.stroke();
+   ctx.strokeStyle=p.colors[j];ctx.globalAlpha=intensity;ctx.lineWidth=1.5-j*.16;ctx.stroke();
+  }
  }}ctx.restore()
 }
 function drawValve(l,i,t,warped){
