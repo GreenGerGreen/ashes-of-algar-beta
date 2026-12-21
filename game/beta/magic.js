@@ -111,35 +111,51 @@ window.algarMagic=(()=>{
    const radius=(9+q*100)*s*size;
    if(radius<=0||fade<=.001||strength<=0)return;
    const target=receiver?a:b,heading=Math.atan2(target.y-p.y,target.x-p.x);
-   const ux=Math.cos(heading),uy=Math.sin(heading);
-   const power=Math.min(1,fade*amp*strength);
-   // Open, tapered brush-like wavefronts. Their backs dissolve into the air.
-   function ribbon(rad,halfAngle,width,alpha,offset,echo=false){
-    if(rad<=0)return;
-    const N=76,outer=[],inner=[];
+   const ux=Math.cos(heading),uy=Math.sin(heading),power=Math.min(1,fade*amp*strength);
+   // Coherent irregular crests: angular ridges move with the expanding wave,
+   // rather than being randomized each frame. Gaps dissolve and reform.
+   const seed=amp*13+(receiver?2.7:0);
+   const hash=n=>{const x=Math.sin(n*127.1+seed*311.7)*43758.5453;return x-Math.floor(x);};
+   function noise(x){const i=Math.floor(x),u=x-i;return (hash(i)*(1-u)+hash(i+1)*u)*2-1;}
+   function contour(local,rad,offset){
+    const t=local+offset,angle=heading+t;
+    const texture=1+.065*Math.sin(t*3.2-age*4.6)+.035*noise(t*6+age*2.6)+.016*noise(t*19-age*3);
+    const r=rad*texture;
+    return {angle,r};
+   }
+   function ribbon(rad,from,to,width,alpha,offset,echo=false){
+    if(rad<=0||to-from<.025||alpha<=0)return;
+    const N=Math.max(5,Math.ceil((to-from)*14)),outer=[],inner=[];
     for(let i=0;i<=N;i++){
-     const u=i/N,local=(u*2-1)*halfAngle,angle=heading+local+offset;
-     const taper=Math.pow(Math.sin(Math.PI*u),1.4);
-     const texture=1+.055*Math.sin(local*3.2-age*4.6)+.023*Math.sin(local*7+age*6);
-     const r=rad*texture,thick=Math.max(.02,width*taper*(.78+.22*Math.sin(local*4-age*5)));
+     const u=i/N,local=from+(to-from)*u,{angle,r}=contour(local,rad,offset);
+     const taper=Math.pow(Math.sin(Math.PI*u),.58);
+     const thick=Math.max(.015,width*taper*(.72+.28*noise(local*12-age*3)));
      outer.push([p.x+Math.cos(angle)*(r+thick),p.y+Math.sin(angle)*(r+thick)]);
      inner.push([p.x+Math.cos(angle)*(r-thick),p.y+Math.sin(angle)*(r-thick)]);
     }
-    const gradient=ctx.createLinearGradient(p.x-ux*rad*.90,p.y-uy*rad*.90,p.x+ux*rad*1.08,p.y+uy*rad*1.08);
+    const gradient=ctx.createLinearGradient(p.x-ux*rad*.90,p.y-uy*rad*.90,p.x+ux*rad*1.12,p.y+uy*rad*1.12);
     gradient.addColorStop(0,'rgba(24,190,190,0)');
-    gradient.addColorStop(.22,'rgba(45,213,201,.025)');
-    gradient.addColorStop(.46,receiver?'rgba(59,173,245,.18)':'rgba(42,214,170,.18)');
-    gradient.addColorStop(.76,receiver?'rgba(96,211,255,.57)':'rgba(91,248,202,.57)');
-    gradient.addColorStop(1,echo?'rgba(119,242,229,.56)':'rgba(216,255,244,.94)');
+    gradient.addColorStop(.24,'rgba(45,213,201,.025)');
+    gradient.addColorStop(.48,receiver?'rgba(52,164,241,.22)':'rgba(38,216,169,.22)');
+    gradient.addColorStop(.78,receiver?'rgba(85,216,255,.72)':'rgba(96,249,199,.72)');
+    gradient.addColorStop(1,echo?'rgba(115,236,231,.48)':'rgba(221,255,247,.96)');
     ctx.globalAlpha=Math.min(1,power*alpha);ctx.fillStyle=gradient;
-    ctx.shadowColor=receiver?'#43b8f4':'#3de6b4';ctx.shadowBlur=(echo?12:7)*s;
+    ctx.shadowColor=receiver?'#43b8f4':'#3de6b4';ctx.shadowBlur=(echo?9:4)*s;
     ctx.beginPath();outer.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
     for(let i=N;i>=0;i--)ctx.lineTo(inner[i][0],inner[i][1]);
     ctx.closePath();ctx.fill();ctx.shadowBlur=0;
    }
-   // One fine luminous crest, with a very soft offset echo. No ring or bridge.
-   ribbon(radius,2.32,Math.max(.28,(1.35-q*.62)*s),.82,.10*Math.sin(age*5));
-   ribbon(radius*.91,1.77,Math.max(.5,(2.5-q)*s),.24,-.14+.10*Math.sin(age*4),true);
+   const drift=.08*Math.sin(age*5+seed),crest=Math.max(.25,(1.6-q*.72)*s);
+   // Broken, asymmetrical brush strokes; broad empty intervals remain clear.
+   const spans=[[-2.25,-1.34,.40],[-1.24,-.60,.78],[-.52,.40,1],[.49,1.19,.86],[1.30,2.18,.43]];
+   for(let i=0;i<spans.length;i++){
+    const [lo,hi,gain]=spans[i],shift=.09*noise(i*3+age*1.9),breath=.78+.22*Math.sin(age*12+i*2.2+seed);
+    ribbon(radius,lo+shift,hi-shift*.3,crest*(.75+hash(i+9)*.5),gain*breath,drift);
+   }
+   // Diffuse, discontinuous secondary traces rather than a second solid ring.
+   ribbon(radius*.91,-1.67,-.50,Math.max(.45,2.1*s),.16,-.12+drift,true);
+   ribbon(radius*.94,-.35,.72,Math.max(.45,2.4*s),.23,-.09+drift,true);
+   ribbon(radius*.89,.84,1.57,Math.max(.45,1.6*s),.12,-.17+drift,true);
   }
   ctx.save();ctx.globalCompositeOperation='lighter';
   let source=0,receiver=0;
