@@ -67,7 +67,7 @@ html,body{background:#102e36}#shell{background:#123a42}#scope{filter:none}
 <aside id="errorPanel" aria-label="Ошибки анализа"><div id="errorDots" aria-hidden="true"><i></i><i></i><i></i></div><strong id="errorCount">0 / 3</strong><div class="meter bad"><i id="dirt"></i></div></aside>
 <aside id="controls"><div id="emptyControls">Чистота пробы</div><div id="order" hidden></div><button id="focusLens" hidden type="button">Фокусировка линзы</button><p id="flash" aria-live="polite"></p></aside>
 <div id="foot">Зелёный наноклапан — в коллектор · Фиолетовый — в расщепитель</div>
-<nav id="hemographTabs" aria-label="Варианты Гемографа"><a href="hemograph.html?v=550" aria-current="page">I. Расщепление</a><a href="hemograph-flow.html?v=550">II. Сквозной поток</a></nav><button id="close" aria-label="Закрыть">×</button><div id="modal"><div id="panel"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="analysisReport" hidden></div><button id="proceed"></button><button id="leave" hidden>Завершить анализ</button></div></div></main>
+<nav id="hemographTabs" aria-label="Варианты Гемографа"><a href="hemograph.html?v=551" aria-current="page">I. Расщепление</a><a href="hemograph-flow.html?v=551">II. Сквозной поток</a></nav><button id="close" aria-label="Закрыть">×</button><div id="modal"><div id="panel"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="analysisReport" hidden></div><button id="proceed"></button><button id="leave" hidden>Завершить анализ</button></div></div></main>
 
 <script>
 (()=>{'use strict';
@@ -136,7 +136,7 @@ function advance(dt){
    }else if(!stopIntake&&remaining(a.k)>0)streak=0;
   }
  }
- particles=particles.filter(a=>!a.done||a.exitAge<(a.captured?CAPTURE_TIME:DESTROY_TIME));catchEffects=catchEffects.filter(a=>elapsed-a.start<.80);splitEffects=splitEffects.filter(a=>elapsed-a.start<.78);
+ particles=particles.filter(a=>!a.done||a.exitAge<(a.captured?CAPTURE_TIME:DESTROY_TIME));catchEffects=catchEffects.filter(a=>elapsed-a.start<.80);splitEffects=splitEffects.filter(a=>elapsed-a.start<1.12);
  if(elapsed>noticeUntil)$('flash').textContent='';if(elapsed>=hudAt){hud();hudAt=elapsed+.12}
  if(pendingResult){if(elapsed>=pendingResult.at){hud();finish(pendingResult.ok)}return}
  if(elapsed>=p.duration)stopIntake=true;
@@ -178,10 +178,18 @@ function inlet(l,u){return pathAt(routes[lanes.indexOf(l)].inlet,u)}
 function outlet(l,u){return pathAt(routes[lanes.indexOf(l)].outlet,u)}
 function catchPath(l,u){return pathAt(routes[lanes.indexOf(l)].collect,u)}
 let drifting=[],valveArt=[],vortexArt=null,cellArt=null,splitterArt=null,bioRenderer=null,bioCanvas=$('bioSurface');let previousVisualTime=null;const TAU=Math.PI*2;
-function softPatch(x,y,w,h,fade=.17){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(daylightArt,x-w/2,y-h/2,w,h,0,0,w,h);g.globalCompositeOperation='destination-in';g.save();g.translate(w/2,h/2);g.scale(w/2,h/2);const m=g.createRadialGradient(0,0,0,0,0,1);m.addColorStop(0,'#fff');m.addColorStop(1-fade,'#fff');m.addColorStop(1,'#ffffff00');g.fillStyle=m;g.fillRect(-1,-1,2,2);g.restore();return c}
+function softPatch(x,y,w,h,fade=.17,source=daylightArt){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(source,x-w/2,y-h/2,w,h,0,0,w,h);g.globalCompositeOperation='destination-in';g.save();g.translate(w/2,h/2);g.scale(w/2,h/2);const m=g.createRadialGradient(0,0,0,0,0,1);m.addColorStop(0,'#fff');m.addColorStop(1-fade,'#fff');m.addColorStop(1,'#ffffff00');g.fillStyle=m;g.fillRect(-1,-1,2,2);g.restore();return c}
+function paintEnzymeCore(g){
+ // The outer painted membrane is untouched. Reuse the translucent cytoplasm
+ // from the tilted collector as a softly blended, non-spiralling inner texture.
+ const c=document.createElement('canvas');c.width=c.height=344;const p=c.getContext('2d');
+ p.fillStyle='#32243f';p.fillRect(0,0,344,344);p.save();p.translate(172,172);p.rotate(.17);p.drawImage(daylightArt,665,610,238,102,-194,-192,388,384);p.restore();
+ p.globalCompositeOperation='source-atop';let tint=p.createRadialGradient(170,155,8,172,172,172);tint.addColorStop(0,'#a065b16b');tint.addColorStop(.60,'#4e325d92');tint.addColorStop(1,'#291c40b8');p.fillStyle=tint;p.fillRect(0,0,344,344);
+ p.globalCompositeOperation='destination-in';const mask=p.createRadialGradient(172,172,0,172,172,172);mask.addColorStop(0,'#fff');mask.addColorStop(.68,'#fff');mask.addColorStop(.86,'#ffffffd9');mask.addColorStop(1,'#ffffff00');p.fillStyle=mask;p.fillRect(0,0,344,344);g.drawImage(c,cx-172,cy-172);
+}
 function buildApparatus(){
- const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(daylightArt,0,0,W,H);apparatusArt=c;
- valveArt=lanes.map(l=>softPatch(l.x,l.y,150,156,.22));vortexArt=softPatch(cx,cy,288,288,.20);cellArt=softPatch(cell.x,cell.y,610,350,.20);splitterArt=softPatch(cx,cy,445,440,.22);bioRenderer=createBioRenderer();
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(daylightArt,0,0,W,H);paintEnzymeCore(g);apparatusArt=c;
+ valveArt=lanes.map(l=>softPatch(l.x,l.y,150,156,.22));vortexArt=null;cellArt=softPatch(cell.x,cell.y,610,350,.20);splitterArt=softPatch(cx,cy,445,440,.22,c);bioRenderer=createBioRenderer();
  // Slowly drifting organelles are extracted from peripheral painted details.
  drifting=[[221,139,220,126,.35],[1420,110,195,120,1.8],[154,690,240,182,2.4],[1437,672,232,172,3.8],[1081,102,90,90,5.5]].map(([x,y,w,h,a])=>({x,y,w,h,a,img:softPatch(x,y,w,h,.45)}));
  const f=document.createElement('canvas');f.width=W;f.height=H;const p=f.getContext('2d');
@@ -235,7 +243,7 @@ function createBioRenderer(){
   const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vs));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const attr=gl.getAttribLocation(program,'a_pos');gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
   function tex(unit,source){gl.activeTexture(gl.TEXTURE0+unit);const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);if(source.bytes)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,source.w,source.h,0,gl.RGBA,gl.UNSIGNED_BYTE,source.bytes);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source)}
-  tex(0,daylightArt);tex(1,membraneField());const u=name=>gl.getUniformLocation(program,name);gl.uniform1i(u('u_art'),0);gl.uniform1i(u('u_map'),1);const time=u('u_t'),gates=u('u_gate'),split=u('u_split'),collect=u('u_collect');
+  tex(0,apparatusArt);tex(1,membraneField());const u=name=>gl.getUniformLocation(program,name);gl.uniform1i(u('u_art'),0);gl.uniform1i(u('u_map'),1);const time=u('u_t'),gates=u('u_gate'),split=u('u_split'),collect=u('u_collect');
   let lost=false;bioCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;bioCanvas.style.visibility='hidden'});bioCanvas.addEventListener('webglcontextrestored',()=>{bioRenderer=createBioRenderer()});
   return{draw(t){if(lost||gl.isContextLost())return false;bioCanvas.style.visibility='visible';gl.viewport(0,0,bioCanvas.width,bioCanvas.height);gl.useProgram(program);gl.uniform1f(time,t%4096);gl.uniform4fv(gates,gateMotion);gl.uniform1f(split,splitterPulse);gl.uniform1f(collect,collectorPulse);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return true}}
  }catch(e){console.warn('Hemograph membrane renderer fallback',e);if(bioCanvas)bioCanvas.style.visibility='hidden';return null}
@@ -280,20 +288,31 @@ function drawValve(l,i,t,warped){
 }
 function specimenPosition(path,u,p,t){const at=pathAt(path,u),a=pathAt(path,Math.max(0,u-.004)),b=pathAt(path,Math.min(1,u+.004)),q=Math.atan2(b.y-a.y,b.x-a.x),offset=(p.drift||0)*Math.sin(t*1.35+p.a+u*5)*Math.sin(Math.PI*u);return point(at.x-Math.sin(q)*offset,at.y+Math.cos(q)*offset)}
 
+// An enzyme-rich living organelle, not a rotating vortex.
+const enzymeSites=[[-75,-62,21,.2],[61,-73,17,1.8],[-95,32,14,2.7],[5,-7,26,.8],[82,45,19,3.8],[-32,90,16,5.1]];
 function drawSplitter(t,warped){
- if(!warped){ctx.save();ctx.translate(cx,cy);const breath=1+.018*Math.sin(t*1.75)+.023*splitterPulse;ctx.scale(breath,breath);ctx.drawImage(splitterArt,-222.5,-220);ctx.restore()}
- ctx.save();ctx.translate(cx,cy);ctx.scale(1+.012*Math.sin(t*1.75),1+.012*Math.sin(t*1.75));ctx.rotate(t*.10);ctx.globalAlpha=.84;ctx.drawImage(vortexArt,-144,-144);ctx.restore();
- ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,6.283);ctx.clip();ctx.globalCompositeOperation='screen';const pulse=splitterPulse;
- if(pulse>0){ctx.globalAlpha=pulse*.52;circle(cx,cy,154,grad(cx,cy,154,'#f7d8ffac','#d672ed00'))}
- for(let j=0;j<22;j++){const a=j*2.39996+t*.68,r=20+((j*23-t*(9+pulse*45))%120+120)%120;ctx.globalAlpha=.11+pulse*.29;circle(cx+Math.cos(a)*r,cy+Math.sin(a)*r,.9+(j%3)*.65,'#efc1ff')}
+ if(!warped){ctx.save();ctx.translate(cx,cy);const breath=1+.016*Math.sin(t*1.75)-.019*splitterPulse;ctx.scale(breath,breath);ctx.drawImage(splitterArt,-222.5,-220);ctx.restore()}
+ ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,6.283);ctx.clip();ctx.globalCompositeOperation='screen';
+ const activity=splitterPulse;
+ for(const [x0,y0,r,phase] of enzymeSites){
+  const x=cx+x0+Math.sin(t*.61+phase)*3,y=cy+y0+Math.cos(t*.55+phase)*3,breath=.5+.5*Math.sin(t*1.8+phase),size=r*(.89+.14*breath+.10*activity);
+  ctx.globalAlpha=.13+.09*breath+.25*activity;circle(x,y,size*1.7,grad(x,y,size*1.7,'#e6b8ffc0','#cc83ed00'));
+  ctx.globalAlpha=.23+.17*activity;ctx.strokeStyle='#e7c4f5';ctx.lineWidth=1.1;ctx.beginPath();
+  for(let j=0;j<=36;j++){const q=j*TAU/36,rr=size*(1+.085*Math.sin(q*5+phase+t*.8)+.055*Math.cos(q*3-t*.7)),px=x+Math.cos(q)*rr,py=y+Math.sin(q)*rr*.78;j?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath();ctx.stroke();
+  for(let j=0;j<5;j++){const q=j*2.399+phase,rr=size*.5;const px=x+Math.cos(q)*rr+Math.sin(t*.9+j)*1.5,py=y+Math.sin(q)*rr*.7;ctx.globalAlpha=.18+activity*.28;circle(px,py,1.1+j%2*.6,'#f3d9ff')}
+ }
+ // Soft diffusion without circular travel or angular acceleration.
+ for(let j=0;j<36;j++){const q=j*2.39996,r=18+Math.sqrt(j/36)*128,x=cx+Math.cos(q)*r+4*Math.sin(t*.57+j),y=cy+Math.sin(q)*r+4*Math.cos(t*.49+j*.7);ctx.globalAlpha=.07+.07*(.5+.5*Math.sin(t*1.4+j))+activity*.16;circle(x,y,.8+j%3*.45,'#e9c2f5')}
  ctx.restore()
 }
 function drawSplitEffects(){for(const fx of splitEffects){
- const u=clamp01((elapsed-fx.start)/.78),x=fx.x,y=fx.y,img=specimen(fx.k);ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,6.283);ctx.clip();
- ctx.globalCompositeOperation='screen';ctx.globalAlpha=(1-u)*.74;circle(x,y,42+65*u,grad(x,y,42+65*u,'#fff1ff','#d67ee500'));
- ctx.globalAlpha=(1-u)*.65;circle(x,y,9+u*100,null,'#efc5ff',1.8);
- if(img){const iw=img.width,ih=img.height;for(let j=0;j<20;j++){const a=j*2.39996+fx.seed+u*2.5,r=u*(24+(j%6)*14),px=x+Math.cos(a)*r,py=y+Math.sin(a)*r,sw=iw/5,sh=ih/4,d=Math.max(.5,13*(1-u));ctx.save();ctx.globalAlpha=(1-u)*(1-u);ctx.translate(px,py);ctx.rotate(a+u*3);ctx.drawImage(img,(j%5)*sw,Math.floor(j/5)*sh,sw,sh,-d/2,-d/2,d,d);ctx.restore()}}
- for(let j=0;j<14;j++){const a=j*2.4+fx.seed+u*4,r=22+u*(28+j*4);ctx.globalAlpha=(1-u)*.7;circle(x+Math.cos(a)*r,y+Math.sin(a)*r,1.6*(1-u)+.5,'#fff3ff')}
+ const u=clamp01((elapsed-fx.start)/1.12),x=fx.x,y=fx.y,img=specimen(fx.k);ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,6.283);ctx.clip();
+ // Absorption -> local enzymatic fragmentation -> slow diffusion.
+ const reaction=Math.sin(Math.PI*clamp01(u/.42));
+ ctx.globalCompositeOperation='screen';ctx.globalAlpha=reaction*.70;circle(x,y,24+38*u,grad(x,y,24+38*u,'#f9e3ff','#ce8ce800'));
+ if(u<.23&&img){ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1-u/.23;ctx.translate(x,y);ctx.scale(1-.48*u/.23,1-.28*u/.23);ctx.drawImage(img,-16,-16,32,32);ctx.restore()}
+ if(img&&u>.10){const z=clamp01((u-.10)/.90),iw=img.width,ih=img.height,sw=iw/5,sh=ih/4;ctx.globalCompositeOperation='source-over';for(let j=0;j<20;j++){const q=j*2.39996+fx.seed,r=(1-Math.exp(-z*3))*(12+j%6*6),px=x+Math.cos(q)*r+Math.sin(z*3+j)*2,py=y+Math.sin(q)*r*.82-6*z,sz=Math.max(.4,11*(1-z));ctx.save();ctx.globalAlpha=(1-z)*(1-z);ctx.translate(px,py);ctx.rotate(q+.45*z);ctx.drawImage(img,(j%5)*sw,Math.floor(j/5)*sh,sw,sh,-sz/2,-sz/2,sz,sz);ctx.restore()}}
+ ctx.globalCompositeOperation='screen';for(let j=0;j<28;j++){const q=j*2.39996+fx.seed,r=(10+j%7*7)*Math.sqrt(u),px=x+Math.cos(q)*r+3*Math.sin(u*2+j),py=y+Math.sin(q)*r-7*u;ctx.globalAlpha=(1-u)*(.22+.35*Math.sin(Math.PI*u));circle(px,py,(.7+j%3*.4)*(1-u*.6),'#f8e6ff')}
  ctx.restore()
 }}
 function cellPoint(x,y){const a=cell.angle;return point(cell.x+x*Math.cos(a)-y*Math.sin(a),cell.y+x*Math.sin(a)+y*Math.cos(a))}
