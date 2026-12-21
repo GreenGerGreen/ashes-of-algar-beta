@@ -176,11 +176,11 @@ const levels=[
 let slots=geo12.slots,adjacent=geo12.adjacent;
 const colors=['','#28c5ff','#baff32','#ff5548'],glows=['','#28c5ff','#baff32','#ff5548'];
 const thoughtLines=['Этот сегмент, кажется, заклинило. Нужно обойти его.','Похоже, этот сегмент намертво заклинило.','Нет… этот фрагмент не поддаётся. Придётся искать другой путь.','Этот кусок застрял. Силой его не сдвинуть.','Механизм здесь заело. Попробую обойти с другой стороны.'];
-let runeBorn=new Map();
+let runeBorn=new Map(),lastSeated=-1,seatAt=0,pendingAwaken=false;
 let finalActive=false,finalGoal=null,secured=new Set(),jams=new Map(),thoughtIndex=0,thoughtUntil=0,zoomAt=0,transitionStart=0,conflict=null,savedLayers=[],assemblyAt=0,assembled=false;
 function blocked(i){return levels[phase].fixed.includes(i)||secured.has(i)}
 function conflictNeighbor(from,to){return phase>0&&kind(board[from])?adjacent[to].find(i=>i!==from&&kind(board[i]))??-1:-1}
-function rejectResonance(i,h,other){renderDirty=true;let axis=unit(cross(slots[i].normal,slots[h].normal));jams.set(i,{axis,start:performance.now()});conflict={from:i,to:h,other,start:performance.now()};beep('repel');thought('Кристаллы слишком близко. Их резонанс отталкивает пластины.');note('Кристаллы не могут соприкасаться рёбрами.');updateUI(performance.now(),true)}
+function rejectResonance(i,h,other){renderDirty=true;let axis=unit(cross(slots[i].normal,slots[h].normal));jams.set(i,{axis,start:performance.now()});conflict={from:i,to:h,other,kind:kind(board[i]),start:performance.now()};beep('repel');thought('Кристаллы слишком близко. Их резонанс отталкивает пластины.');note('Кристаллы не могут соприкасаться рёбрами.');updateUI(performance.now(),true)}
 function awakenFinal(){if(phase!==2||finalActive||secured.size<2)return;
  let h=hole(),g=levels[2].geometry,fixed=[...levels[2].fixed,...secured],options=[];
  const noTouch=[...secured].flatMap(i=>g.adjacent[i]);
@@ -228,12 +228,41 @@ function slidePose(m,t){
 }
 function slideProgress(f){return f*f*(3-2*f)}
 function raisedPose(m,f){f=clamp(f,0,1);const travel=slideProgress(clamp((f-.18)/.62,0,1)),lift=(m.leaf?.19:.115)*slideProgress(clamp(f/.18,0,1))*(1-slideProgress(clamp((f-.80)/.20,0,1)));return {matrix:slidePose(m,travel),lift}}
-function finishSlide(){if(!move)return;let m=move;board[m.to]=m.id;board[m.from]=0;orientations[m.to]=m.endMatrix;orientations[m.from]=slots[m.from].matrix;runeBorn.set(m.to,performance.now());runeBorn.delete(m.from);move=null;let seated=targets().find(t=>t.slot===m.to&&t.done);beep(seated?'lock':'seat');if(phase===2&&seated){secured.add(m.to);historyMoves=[];if(seated.kind<3)awakenFinal()}updateUI(performance.now(),true)}
+function finishSlide(){
+ if(!move)return;let m=move,now=performance.now();
+ board[m.to]=m.id;board[m.from]=0;orientations[m.to]=m.endMatrix;orientations[m.from]=slots[m.from].matrix;
+ runeBorn.set(m.to,now);runeBorn.delete(m.from);move=null;
+ let seated=targets().find(t=>t.slot===m.to&&t.done);beep(seated?'lock':'seat');
+ if(seated){
+  lastSeated=m.to;seatAt=now;
+  if(phase===2){secured.add(m.to);historyMoves=[];if(seated.kind<3&&secured.size===2&&!finalActive)pendingAwaken=true}
+  // The final conductor is framed by advance(); earlier conductors receive
+  // their own brief camera turn and pulse before play continues.
+  if(!complete())cam={from:view.slice(),to:targetView(m.to,true),start:now,duration:820,lock:true};
+ }
+ updateUI(now,true)
+}
+function conductorNear(id,n){
+ let k=kind(id),target=targets().find(x=>x.kind===k);
+ if(!target)return 0;
+ let angle=Math.acos(clamp(dot(n,slots[target.slot].normal),-1,1));
+ return Math.pow(clamp(1-angle/Math.PI,0,1),2);
+}
+function conductorPulse(i,t){
+ if(i!==lastSeated||!seatAt)return 0;
+ let f=clamp((t-seatAt)/1100,0,1);
+ return (1-f)*(.45+.55*Math.pow(Math.sin(Math.PI*2.35*f),2));
+}
+function rejectionPulse(i,t){
+ if(!conflict||conflict.from!==i)return 0;
+ let f=clamp((t-conflict.start)/680,0,1);
+ return (1-f)*Math.pow(Math.sin(Math.PI*2.5*f),2);
+}
 function tiles(t){
  let m=move,f=m?clamp((t-m.start)/m.duration,0,1):0;
  if(m&&f>=1){finishSlide();m=null}
- let out=[];for(let i=0;i<slots.length;i++){let id=board[i];if(id===0||m&&m.from===i)continue;let pose=poseAt(i),jam=jams.get(i);if(jam){let f=clamp((t-jam.start)/480,0,1);if(f===1)jams.delete(i);else{pose.matrix=mm(axisRotation(jam.axis,.025*Math.sin(f*Math.PI*4)*(1-f)),pose.matrix);pose.normal=pose.matrix.slice(6,9)}}out.push({...pose,slot:i,runeMatrix:orientations[i],runeFresh:runeBorn.has(i)?slideProgress(clamp((t-runeBorn.get(i))/520,0,1)):1,id,kind:kind(id),resonant:targets().some(x=>x.slot===i&&x.done)})}
- if(m){let {matrix:mat,lift}=raisedPose(m,f);out.push({matrix:mat,normal:mat.slice(6,9),lift,slot:m.from,runeMatrix:m.source,runeFresh:1-slideProgress(clamp(f/.32,0,1)),id:m.id,kind:kind(m.id),fixed:false,sliding:true})}
+ let out=[];for(let i=0;i<slots.length;i++){let id=board[i];if(id===0||m&&m.from===i)continue;let pose=poseAt(i),jam=jams.get(i);if(jam){let f=clamp((t-jam.start)/480,0,1);if(f===1)jams.delete(i);else{pose.matrix=mm(axisRotation(jam.axis,.025*Math.sin(f*Math.PI*4)*(1-f)),pose.matrix);pose.normal=pose.matrix.slice(6,9)}}out.push({...pose,slot:i,runeMatrix:orientations[i],runeFresh:runeBorn.has(i)?slideProgress(clamp((t-runeBorn.get(i))/520,0,1)):1,id,kind:kind(id),resonant:targets().some(x=>x.slot===i&&x.done),near:conductorNear(id,pose.normal),seatPulse:conductorPulse(i,t),rejectPulse:rejectionPulse(i,t)})}
+ if(m){let {matrix:mat,lift}=raisedPose(m,f);out.push({matrix:mat,normal:mat.slice(6,9),lift,slot:m.from,runeMatrix:m.source,runeFresh:1-slideProgress(clamp(f/.32,0,1)),id:m.id,kind:kind(m.id),fixed:false,sliding:true,near:conductorNear(m.id,mat.slice(6,9))})}
  return out;
 }
 function fallback(tileList){let g=ctx.createRadialGradient(CX-S*.3,CY-S*.3,0,CX,CY,S*1.14);g.addColorStop(0,'#727060');g.addColorStop(.6,'#323a3b');g.addColorStop(1,'#0e171c');ctx.beginPath();ctx.arc(CX,CY,S*1.12,0,TAU);ctx.fillStyle=g;ctx.fill();let all=tileList.filter(t=>apply(view,t.normal)[2]>.1).sort((a,b)=>apply(view,a.normal)[2]-apply(view,b.normal)[2]);for(let t of all){let p=slots[0].corners.map(c=>add(apply(t.matrix,mul(unit(add(mul(c,.94),V(0,0,.06))),1.08)),mul(t.normal,t.lift||0)));pathPoints(p);ctx.fillStyle=t.fixed?'#664329':'#a66a42';ctx.fill();ctx.strokeStyle=t.fixed?'#b18a57':'#ad9369';ctx.lineWidth=2;ctx.stroke();if(t.kind){let c=project(mul(t.normal,1.10+(t.lift||0))),r=S*.068;ctx.beginPath();ctx.moveTo(c[0],c[1]-r);ctx.lineTo(c[0]+r*.64,c[1]);ctx.lineTo(c[0],c[1]+r);ctx.lineTo(c[0]-r*.64,c[1]);ctx.closePath();ctx.fillStyle=colors[t.kind];ctx.shadowColor=colors[t.kind];ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0}}}
@@ -265,7 +294,11 @@ for(let i of adjacent[h]){if(move||!visible(i)||complete()||blocked(i)||conflict
 for(let i of [...levels[phase].fixed,...secured]){if(!visible(i)||secured.has(i))continue;let p=project(pointFor(i,1.115)),r=Math.max(7,S*.038);ctx.strokeStyle='#c8a572';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(p[0],p[1]-r*.15,r*.56,Math.PI,0);ctx.stroke();ctx.fillStyle='#252729';ctx.fillRect(p[0]-r*.75,p[1]-r*.13,r*1.5,r);ctx.strokeRect(p[0]-r*.75,p[1]-r*.13,r*1.5,r)}
 for(let target of targets()){if(!visible(target.slot))continue;traceOutline(target.slot,colors[target.kind],target.done?2.0:2.4,target.done?4:9,.035,1.12);}
 if(move&&visible(move.to))traceOutline(move.to,'#8de6ed',1.8,5,.05,1.105);
-if(conflict){let f=clamp((t-conflict.start)/800,0,1);if(f===1)conflict=null;else{let {from,to,other}=conflict,alpha=Math.round((1-f)*200).toString(16).padStart(2,'0');for(let i of [from,other])if(visible(i))traceOutline(i,'#eac2ff'+alpha,1.6,3,.055,1.12);if(visible(to)){traceOutline(to,'#eeb3ff'+alpha,2.5,12,.045,1.12);if(visible(other)){let a=project(pointFor(to,1.12)),b=project(pointFor(other,1.12));ctx.beginPath();for(let k=0;k<=8;k++){let u=k/8,x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u+Math.sin(k*2.7+t*.035)*S*.018*Math.sin(Math.PI*u);if(k)ctx.lineTo(x,y);else ctx.moveTo(x,y)}ctx.strokeStyle='#e7c4ff'+alpha;ctx.shadowColor='#b488ff';ctx.shadowBlur=5;ctx.lineWidth=1.7;ctx.stroke();ctx.shadowBlur=0}}}}
+// The WebGL renderer produces a colored edge flash on the rejecting tile itself.
+if(conflict&&!detail?.edgeFlashes&&visible(conflict.from)){
+ let f=rejectionPulse(conflict.from,t),k=conflict.kind;
+ if(f>.01){ctx.save();ctx.globalAlpha=f;traceOutline(conflict.from,colors[k],2+3*f,5,.048,1.126);ctx.restore()}
+}
 
 }
 const nestedCache=new Map();function innerLayer(){if(phase>=2)return null;let i=phase+1;if(nestedCache.has(i))return nestedCache.get(i);let l=levels[i],b=buildInnerBoard(l),ss=l.geometry.slots;let inner={slots:ss,tiles:b.flatMap((id,i)=>id?[{matrix:ss[i].matrix,normal:ss[i].normal,slot:i,id,kind:kind(id),fixed:l.fixed.includes(i)}]:[]),targets:l.targets.slice(0,i===2?2:undefined).map((slot,i)=>({slot,kind:i+1,done:false})),hole:b.indexOf(0)};nestedCache.set(i,inner);return inner}
@@ -291,7 +324,7 @@ function finalResonanceGlow(t){
 }
 function draw(t){
  ctx.clearRect(0,0,W,H);let tileList=tiles(t),ok=false;
- const args={W,H,S,CX,CY,view,renderScale,slots,tiles:tileList,targets:targets(),opening,time:t,phase,holeIndex:hole(),inner:innerLayer(),transition:transitionStart?{progress:clamp((t-transitionStart)/(CALIBRATION_MS+(phase<2?DISPERSAL_MS:0)),0,1),calibrationPart:CALIBRATION_MS/(CALIBRATION_MS+(phase<2?DISPERSAL_MS:0))}:null,assembly:assemblyAt?{layers:savedLayers,progress:clamp((t-assemblyAt)/7100,0,1),settled:assembled}:null,complete:complete()&&!move};
+ const args={W,H,S,CX,CY,view,renderScale,slots,tiles:tileList,targets:targets(),opening,time:t,phase,holeIndex:hole(),inner:innerLayer(),transition:transitionStart?{progress:clamp((t-transitionStart)/(CALIBRATION_MS+(phase<2?DISPERSAL_MS:0)),0,1),calibrationPart:CALIBRATION_MS/(CALIBRATION_MS+(phase<2?DISPERSAL_MS:0)),focusPart:FOCUS_MS/CALIBRATION_MS,sealPart:SEAL_MS/CALIBRATION_MS}:null,assembly:assemblyAt?{layers:savedLayers,progress:clamp((t-assemblyAt)/7100,0,1),settled:assembled}:null,complete:complete()&&!move};
  // Try the previous WebGL renderer in the same frame if the new one fails.
  for(let attempt=0;detail&&attempt<2;attempt++){
   try{ok=detail.render(args)}catch(e){console.warn('Resonator render error',e)}
@@ -346,7 +379,7 @@ function thought(s){$('thought').textContent=s;$('thought').hidden=false;thought
 function jamPlate(i){if(i<0||!slots[i])return;renderDirty=true;let axis=unit(cross(slots[i].normal,slots[hole()].normal));if(Math.hypot(...axis)<.1)axis=slots[i].matrix.slice(0,3);jams.set(i,{axis,start:performance.now()});beep('fixed');thought(secured.has(i)?'Кристалл закрепился. Этот сегмент больше не сдвинуть.':thoughtLines[thoughtIndex++%thoughtLines.length])}
 function updateUI(t,force=false){let solved=complete()&&!move,ts=targets(),count=ts.filter(x=>x.done).length,vis=visible(hole()),sig=[phase,assembled,!!assemblyAt,finalActive,secured.size,moveCount,historyMoves.length,!!cam?.lock,!!zoomAt,solved,count,vis,win,!!move,noticeUntil>t,ts.map(x=>visible(x.slot)).join(',')].join('|');if(!force&&sig===ui)return;ui=sig;$('phase').textContent=levels[phase].title;$('hint').textContent=phase===2&&finalActive?'Доставь красный кристалл к красной рамке. Два проводника закреплены. Не сближай кристаллы.':levels[phase].hint;$('moves').textContent='Ходы: '+moveCount;$('greenLegend').hidden=phase===0;$('amberLegend').hidden=!(phase===2&&finalActive);$('fixedLegend').hidden=!levels[phase].fixed.length;$('undo').disabled=!historyMoves.length||!!move||win||!!cam?.lock||!!zoomAt;$('next').hidden=true;$('next').textContent=phase===2?'Запустить резонатор':'Раскрыть оболочку';$('status').textContent=win?(assembled?'Резонатор запущен':assemblyAt?(t-assemblyAt<2300?'Ядро резонатора пробуждается…':'Оболочки возвращаются на свои места…'):opening>.03?'Оболочка раскрывается…':'Пластины калибруются…'):move?'Пластина скользит по направляющим…':solved?(phase===2?'Все проводники установлены. Ядро пробуждается…':'Кристаллы установлены. Начинается калибровка…'):noticeUntil>t?notice:!vis?'Свободная ячейка на другой стороне. Поверни сферу.':phase>0?'Установлено '+count+' из '+(phase===2?3:2)+' · нажимай на подсвеченные соседние пластины':'Перетаскивай сферу для осмотра · нажимай на подсвеченную соседнюю пластину'}
 function targetView(i,exact=false){return exact?transpose(slots[i].matrix):mm(axisRotation(V(0,1,0),-.20),mm(axisRotation(V(1,0,0),.13),transpose(slots[i].matrix)))}
-function load(i){sequenceCues.clear();renderDirty=true;phase=i;runeBorn=new Map();conflict=null;finalActive=false;finalGoal=null;assemblyAt=0;assembled=false;savedLayers=savedLayers.slice(0,i);secured=new Set();jams=new Map();thoughtUntil=0;$('thought').hidden=true;zoomAt=0;transitionStart=0;slots=levels[i].geometry.slots;adjacent=levels[i].geometry.adjacent;orientations=slots.map(s=>s.matrix);board=buildBoard(levels[i].pos);historyMoves=[];moveCount=0;move=null;gesture=null;cam=null;view=targetView(levels[i].targets[0]);noticeUntil=0;win=false;opening=openTarget=0;celebrateAt=0;ui='';updateUI(performance.now(),true)}
+function load(i){sequenceCues.clear();renderDirty=true;phase=i;runeBorn=new Map();lastSeated=-1;seatAt=0;pendingAwaken=false;conflict=null;finalActive=false;finalGoal=null;assemblyAt=0;assembled=false;savedLayers=savedLayers.slice(0,i);secured=new Set();jams=new Map();thoughtUntil=0;$('thought').hidden=true;zoomAt=0;transitionStart=0;slots=levels[i].geometry.slots;adjacent=levels[i].geometry.adjacent;orientations=slots.map(s=>s.matrix);board=buildBoard(levels[i].pos);historyMoves=[];moveCount=0;move=null;gesture=null;cam=null;view=targetView(levels[i].targets[0]);noticeUntil=0;win=false;opening=openTarget=0;celebrateAt=0;ui='';updateUI(performance.now(),true)}
 // The menu preview is separate from story launches. Once a preview button is
 // used, this entire session is a test session, including reset and replay.
 const devEnabled=typeof location.search==='string'&&new URLSearchParams(location.search).get('dev')==='1';
@@ -361,7 +394,7 @@ function prepareDevLayer(i){
  board=buildBoard([...goals,empty]);orientations=slots.map(s=>s.matrix);
  if(i===2){finalActive=true;finalGoal=last;secured=new Set(goals)}
  if(!complete())throw Error('Invalid solved preview');
- view=targetView(last);ui='';updateUI(performance.now(),true);
+ lastSeated=last;view=targetView(last);ui='';updateUI(performance.now(),true);
 }
 function previewStage(i){
  if(!devEnabled||!Number.isInteger(i)||i<0||i>2)return false;
@@ -373,7 +406,7 @@ function previewStage(i){
  $('devState').hidden=false;advance();return win;
 }
 function slide(i,undo=false,destination=null){renderDirty=true;
- if(win||move||gesture||cam?.lock||zoomAt||i<0||i===hole())return false;if(blocked(i)){jamPlate(i);return false}if(!adjacent[hole()].includes(i))return false;
+ if(win||move||gesture||cam?.lock||pendingAwaken||zoomAt||i<0||i===hole())return false;if(blocked(i)){jamPlate(i);return false}if(!adjacent[hole()].includes(i))return false;
  let h=hole(),other=conflictNeighbor(i,h);if(other>=0){rejectResonance(i,h,other);return false}let id=board[i],geometry=slideGeometry(i,h,orientations[i],destination);
  if(!undo){historyMoves.push({from:i,to:h,source:orientations[i]});moveCount++}else moveCount=Math.max(0,moveCount-1);
  // Do not teleport the logical plate or the empty socket at the start.
@@ -383,23 +416,26 @@ function slide(i,undo=false,destination=null){renderDirty=true;
 }
 function undo(){if(win||move||gesture||cam?.lock||zoomAt||!historyMoves.length)return;let p=historyMoves.pop();if(!slide(p.to,true,p.source))historyMoves.push(p);updateUI(performance.now(),true)}
 function snapshotLayer(){return {slots,tiles:tiles(performance.now()).map(t=>({...t,runeFresh:1,matrix:t.matrix.slice(),normal:t.normal.slice()})),targets:targets().map(t=>({...t})),hole:hole()}}
-const CALIBRATION_MS=2900,DISPERSAL_MS=2350,ASSEMBLY_MS=7350;
+const FOCUS_MS=820,SEAL_MS=480,TUNE_MS=810,CALIBRATION_MS=FOCUS_MS+SEAL_MS+TUNE_MS,DISPERSAL_MS=1850,ASSEMBLY_MS=7350;
 function advance(){renderDirty=true;if(win||move||!complete()||cam?.lock||zoomAt||gesture)return;
  savedLayers[phase]=snapshotLayer();sequenceCues.clear();beep('win');win=true;transitionStart=performance.now();opening=0;
- cam={from:view.slice(),to:targetView(hole()),start:transitionStart,duration:690,lock:true};
+ lastSeated=lastSeated>=0&&targets().some(x=>x.slot===lastSeated&&x.done)?lastSeated:targets().at(-1).slot;seatAt=transitionStart;
+ cam={from:view.slice(),to:targetView(lastSeated,true),start:transitionStart,duration:560,lock:true};
  if(phase===2){thought('Все проводники на месте…');celebrateAt=0}else celebrateAt=transitionStart+CALIBRATION_MS+DISPERSAL_MS;
  updateUI(performance.now(),true)
 }
 let renderScale=Math.min(devicePixelRatio||1,1.10),lastPaint=-Infinity,previousFrame=0,frameAverage=16.7,lastQualityCheck=0,renderDirty=true;
 function frame(t){let dt=previousFrame?t-previousFrame:16.7;previousFrame=t;if(dt>0&&dt<120)frameAverage=frameAverage*.94+dt*.06;let active=!!(gesture||move||cam||zoomAt||jams.size||conflict||(win&&!assembled));if(active&&t-lastQualityCheck>700){lastQualityCheck=t;if(frameAverage>23)renderScale=Math.max(.78,Math.round((renderScale-.10)*100)/100);else if(frameAverage<18)renderScale=Math.min(devicePixelRatio||1,1.10,Math.round((renderScale+.05)*100)/100)}last=t;if(cam){let f=clamp((t-cam.start)/cam.duration,0,1);view=slerp(cam.from,cam.to,f*f*(3-2*f));if(f===1)cam=null}
- if(win&&transitionStart){let elapsed=t-transitionStart;if(elapsed>100)sequenceSound('cal','calibrate');if(elapsed>1900)sequenceSound('seal','seal');if(elapsed>=CALIBRATION_MS)sequenceSound('disperse',phase<2?'disperse':'reveal');if(phase<2)opening=slideProgress(clamp((elapsed-CALIBRATION_MS)/DISPERSAL_MS,0,1));else if(elapsed>=CALIBRATION_MS){assemblyAt=t;transitionStart=0;opening=0;celebrateAt=t+ASSEMBLY_MS;cam=null;beep('lock')}}
+ if(conflict&&t-conflict.start>=680)conflict=null;
+ if(pendingAwaken&&!cam&&!move&&!win){pendingAwaken=false;awakenFinal()}
+ if(win&&transitionStart){let elapsed=t-transitionStart;if(elapsed>=FOCUS_MS+SEAL_MS)sequenceSound('cal','calibrate');if(elapsed>=FOCUS_MS+SEAL_MS-45)sequenceSound('seal','seal');if(elapsed>=CALIBRATION_MS)sequenceSound('disperse',phase<2?'disperse':'reveal');if(phase<2)opening=slideProgress(clamp((elapsed-CALIBRATION_MS)/DISPERSAL_MS,0,1));else if(elapsed>=CALIBRATION_MS){assemblyAt=t;transitionStart=0;opening=0;celebrateAt=t+ASSEMBLY_MS;cam=null;beep('lock')}}
  if(assemblyAt&&t-assemblyAt>3500)sequenceSound('assemble','assemble');let base=workshopBase,zoom=1;if(zoomAt){let f=clamp((t-zoomAt)/1100,0,1);zoom=.62+.38*slideProgress(f);if(f===1)zoomAt=0}S=base*zoom;
  if(renderDirty||active||t-lastPaint>=32){draw(t);lastPaint=t;renderDirty=false}if(!win&&!move&&complete()&&!gesture&&!cam?.lock&&!zoomAt)advance();if(paintAirMist)paintAirMist(t);if(thoughtUntil&&t>=thoughtUntil){thoughtUntil=0;$('thought').hidden=true}
  if(win&&celebrateAt&&t>=celebrateAt){celebrateAt=0;if(phase<2){let oldView=view.slice();load(phase+1);view=oldView;zoomAt=t;cam={from:oldView,to:targetView(levels[phase].targets[0]),start:t,duration:1100,lock:true};beep('reveal');note('Новый слой · найди нужный кристалл')}else{assembled=true;$('thought').hidden=true;$('toast').hidden=false;beep('win')}}
  updateUI(t);requestAnimationFrame(frame)}
 function hit(x,y){let d=V((x-CX)/S,-(y-CY)/S,-3.9),o=V(0,0,3.9),a=dot(d,d),b=2*dot(o,d),c=dot(o,o)-1.12*1.12,disc=b*b-4*a*c;if(disc<0)return -1;let t=(-b-Math.sqrt(disc))/(2*a);if(t<0)return -1;let n=unit(apply(transpose(view),add(o,mul(d,t)))),best=-1,max=-2;for(let i=0;i<slots.length;i++){let z=dot(n,slots[i].normal);if(z>max){best=i;max=z}}return best}
 function xy(e){let r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
-canvas.addEventListener('pointerdown',e=>{if(gesture||(win&&!assembled)||cam?.lock||zoomAt)return;cam=null;let [x,y]=xy(e);gesture={id:e.pointerId,x,y,sx:x,sy:y,i:hit(x,y),moved:false};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerdown',e=>{if(gesture||(win&&!assembled)||cam?.lock||pendingAwaken||zoomAt)return;cam=null;let [x,y]=xy(e);gesture={id:e.pointerId,x,y,sx:x,sy:y,i:hit(x,y),moved:false};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!gesture||gesture.id!==e.pointerId)return;let [x,y]=xy(e),dx=x-gesture.x,dy=y-gesture.y;gesture.x=x;gesture.y=y;if(!gesture.moved&&Math.hypot(x-gesture.sx,y-gesture.sy)>5)gesture.moved=true;if(!gesture.moved)return;if(performance.now()-rotateSoundAt>650){rotateSoundAt=performance.now();beep('rotate')}let a=Math.hypot(dx,dy)/Math.max(S*.92,45);if(a>0)view=mm(axisRotation(V(dy,dx,0),a),view)});
 function finish(e){if(!gesture||gesture.id!==e.pointerId)return;let g=gesture;gesture=null;if(e.type==='pointerup'&&!g.moved&&!move&&!win){if(blocked(g.i)){jamPlate(g.i)}else if(g.i===hole()){note('Коснись соседней подсвеченной пластины')}else if(!slide(g.i)&&g.i>=0&&conflictNeighbor(g.i,hole())<0){note('Эта пластина не соседствует с пустой ячейкой')}updateUI(performance.now(),true)}}
 canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',finish);canvas.addEventListener('lostpointercapture',finish);
