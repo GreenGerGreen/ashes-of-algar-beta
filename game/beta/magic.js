@@ -6,7 +6,8 @@ window.algarMagic=(()=>{
  const library=[
   {id:'admission',name:'Письмена Алана',url:'assets/magic/alan-script.webp',cols:5,rows:5,count:25,ms:67,ratio:336/400},
   {id:'pulse',name:'Пульс кристалла',ratio:1},
-  {id:'text',name:'Проекция текста',ratio:0.84}
+  {id:'text',name:'Проекция текста',ratio:0.84},
+  {id:'resonance-transfer',name:'Передача резонанса',ratio:16/9}
  ];
  const ranges={magicX:[-300,400],magicY:[-200,300],magicSize:[10,400],magicAngle:[-180,180],
   magicFont:[30,180],magicSpacing:[80,250],magicIntensity:[0,200],magicAlpha:[0,100],magicSpeed:[10,400],magicSeconds:[0,120],magicLines:[1,200],
@@ -75,14 +76,108 @@ window.algarMagic=(()=>{
   return out;
  }
  function defaults(r){
+  if(r.magicId==='resonance-transfer')return {magicX:27,magicY:59,magicGlowX:73,magicGlowY:59,magicSize:100,magicAngle:0,magicGlowSize:100,magicIntensity:100,magicAlpha:100,magicSeconds:0,magicSpeed:100,...settings(r)};
   const original=r.pose===alan;
   return {magicX:original?59800/767:65,magicY:original?20000/2160:24,magicGlowX:original?67400/767:52,
    magicGlowY:original?46400/2160:43,magicGlowSize:100,magicSize:100,magicAngle:0,
    magicFont:100,magicSpacing:140,magicIntensity:100,magicAlpha:100,magicSeconds:0,magicSpeed:100,...settings(r)};
  }
  const el=tag=>document.createElement(tag);
+
+ // Continuous, resolution-independent transfer on a transparent scene layer.
+ // Source charges, threads form, the packet travels, then the receiver flashes.
+ const transferClamp=n=>Math.max(0,Math.min(1,n));
+ const ease=n=>{n=transferClamp(n);return n*n*(3-2*n);};
+ function transferPoint(t,a,b,bend,phase=0){
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.hypot(dx,dy)),arc=Math.sin(Math.PI*t);
+  const offset=arc*(bend+Math.sin(t*11+phase)*bend*.12);
+  return {x:a.x+dx*t-dy/len*offset,y:a.y+dy*t+dx/len*offset};
+ }
+ function paintTransfer(ctx,w,h,row,time){
+  const v=defaults(row),s=h/562.5,cl=x=>Math.max(2,Math.min(98,x)),a={x:w*cl(v.magicX)/100,y:h*cl(v.magicY)/100},b={x:w*cl(v.magicGlowX)/100,y:h*cl(v.magicGlowY)/100};
+  ctx.clearRect(0,0,w,h);
+  const t=time,charge=ease(t/.30)*(1-ease((t-.58)/.46)),head=ease((t-.30)/1.12),arrive=ease((t-1.36)/.17)*(1-ease((t-1.60)/.60)),fade=1-ease((t-1.52)/.55),strength=v.magicAlpha/100*Math.min(2,v.magicIntensity/100),size=v.magicSize/100,spread=v.magicGlowSize/100;
+  const len=Math.hypot(b.x-a.x,b.y-a.y),bend=Math.min(len*.12,52*s)*size,phase=t*8;
+  const pos=(p,offset=0)=>transferPoint(p,a,b,bend+offset,phase);
+  function halo(p,r,power,color){
+   if(power<=.001||r<=0)return;
+   ctx.globalAlpha=Math.min(1,power*strength);const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
+   g.addColorStop(0,'rgba(240,255,255,.98)');g.addColorStop(.09,'rgba(184,255,242,.92)');g.addColorStop(.25,color);g.addColorStop(.55,'rgba(20,202,198,.19)');g.addColorStop(1,'rgba(20,202,198,0)');
+   ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,2*r,2*r);
+  }
+  function ring(p,r,alpha){if(alpha<=0||r<=0)return;ctx.globalAlpha=Math.min(1,alpha*strength);ctx.strokeStyle='#9fffee';ctx.lineWidth=Math.max(.65,s);ctx.beginPath();ctx.arc(p.x,p.y,r,0,2*Math.PI);ctx.stroke();}
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  halo(a,Math.max(8,52*s*spread),charge,'rgba(47,231,185,.65)');
+  if(t>.08&&t<.78)ring(a,(8+36*ease((t-.08)/.70))*s*spread,charge*.65);
+  if(t>.25&&fade>0){
+   const end=Math.max(.001,head),tail=Math.max(0,head-.38);
+   for(let k=0;k<3;k++){
+    const offset=(k-1)*8*s*size,from=k===0?0:Math.max(0,tail-.15);ctx.beginPath();
+    for(let j=0;j<=48;j++){const u=from+(end-from)*j/48,p=pos(u,offset);if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}
+    ctx.globalAlpha=Math.min(1,fade*strength*(k===0?.65:.28));ctx.strokeStyle=['#7affdf','#47cfff','#4de8bb'][k];ctx.lineWidth=Math.max(.55,(k===0?1.8:1)*s*size);ctx.shadowColor='#1ce9cc';ctx.shadowBlur=10*s;ctx.stroke();
+   }
+   ctx.shadowBlur=0;
+   for(let i=0;i<26;i++){
+    const u=head-i*.017;if(u<0||u>1)continue;
+    const p=pos(u,Math.sin(i*2.8+t*7)*9*s*size),weight=(1-i/30)*fade,rad=(.7+(i%5)*.37)*s*size;
+    ctx.globalAlpha=Math.min(1,weight*strength);ctx.fillStyle=i%3?'#88ffdb':'#c2f7ff';ctx.beginPath();ctx.arc(p.x,p.y,rad,0,Math.PI*2);ctx.fill();
+   }
+   halo(pos(head),Math.max(6,27*s*size),fade*ease((t-.26)/.2),'rgba(30,222,240,.7)');
+  }
+  halo(b,Math.max(8,73*s*spread),arrive,'rgba(75,245,205,.8)');
+  if(t>1.38){const q=transferClamp((t-1.38)/.72);ring(b,(9+55*q)*s*spread,(1-q)*arrive*.9);ring(b,(5+31*q)*s*spread,(1-q)*arrive*.48);}
+  ctx.restore();
+ }
+ function transferCanvas(host,row,loop,motion){
+  const canvas=el('canvas');canvas.width=1000;canvas.height=563;canvas.style.cssText='display:block;width:100%;height:100%;pointer-events:none';host.append(canvas);
+  const ctx=canvas.getContext('2d');if(!ctx)return {refresh(){},stop(){}};
+  let raf=0,stopped=false,started=null,now=motion?0:1.48;
+  function draw(){const r=canvas.getBoundingClientRect(),ratio=r.width/r.height;if(ratio>0){const width=Math.max(320,Math.min(1920,Math.round(563*ratio)));if(canvas.width!==width)canvas.width=width;}paintTransfer(ctx,canvas.width,canvas.height,row,now);}
+  function tick(timestamp){if(stopped||!canvas.isConnected)return;if(started===null)started=timestamp;const duration=2.35,elapsed=(timestamp-started)/1000*(defaults(row).magicSpeed/100);now=loop?elapsed%duration:Math.min(duration,elapsed);draw();if(loop||elapsed<duration)raf=requestAnimationFrame(tick);}
+  if(motion)raf=requestAnimationFrame(tick);else draw();
+  return {refresh:draw,stop(){stopped=true;cancelAnimationFrame(raf);}};
+ }
+ function placeTransfer(state){
+  const v=defaults(state.row),cl=x=>Math.max(2,Math.min(98,x));
+  for(const [node,x,y] of [[state.mark,v.magicX,v.magicY],[state.glow,v.magicGlowX,v.magicGlowY]]){
+   node.style.left=cl(x)+'%';node.style.top=cl(y)+'%';
+  }
+  state.transfer.refresh();
+ }
+ function startTransfer(s,row,root,motion,stage){
+  s.playedEffects.add(row);const v=defaults(row),editing=!!s.layout?.magic,layer=el('div'),mark=el('div'),glow=el('div');
+  layer.className='ae-magic';layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:10004';
+  layer.setAttribute('aria-hidden','true');
+  if(editing)layer.dataset.aeLayout='magic';
+  (editing?root:stage).append(layer);
+  const transfer=transferCanvas(layer,row,editing,motion);
+  for(const [node,label,color] of [[mark,'1 · Источник','#9effdd'],[glow,'2 · Получатель','#8be7ff']]){
+   node.textContent=label;node.style.cssText='position:absolute;transform:translate(-50%,-50%);border:1px dashed '+color+';border-radius:6px;background:#111c22d9;color:'+color+';font:600 12px system-ui;padding:8px;white-space:nowrap;touch-action:none;cursor:grab;pointer-events:auto;z-index:2';node.hidden=!editing;layer.append(node);
+  }
+  const actor={art:editing?root:stage,node:stage,image:stage,frame:{flip:false,left:50,w:100}};
+  const state={actor,row,layer,mark,glow,motion,root:editing?root:null,transfer,start:s.index,end:s.index+v.magicLines};
+  state.refresh=()=>placeTransfer(state);s.effects.set(row,state);placeTransfer(state);
+  if(!editing&&!row.until&&v.magicSeconds)state.timer=setTimeout(()=>remove(s,state),1000*v.magicSeconds);
+ }
+ function transferControls(state,bar,drag,btn){
+  const {row,mark,glow,actor}=state;
+  for(const [node,x,y] of [[mark,'magicX','magicY'],[glow,'magicGlowX','magicGlowY']]){
+   drag(node,(d,e)=>{const r=actor.art.getBoundingClientRect();row[x]=Math.max(2,Math.min(98,d.px+(e.clientX-d.x)*100/Math.max(1,r.width)));row[y]=Math.max(2,Math.min(98,d.py+(e.clientY-d.y)*100/Math.max(1,r.height)));placeTransfer(state);},()=>({px:defaults(row)[x],py:defaults(row)[y]}));
+  }
+  const panel=el('details'),title=el('summary');title.textContent='Передача резонанса · две точки';panel.open=true;panel.append(title);bar.append(panel);
+  Object.assign(bar.style,{maxWidth:'44%',maxHeight:'72%',overflowY:'auto'});
+  const hint=el('small');hint.textContent='Перетащи источник и получателя на кристаллы. Точки привязаны к кадру сцены.';panel.append(hint);
+  const inputs={};
+  for(const [key,label] of [['magicSize','Толщина потока'],['magicGlowSize','Размер вспышек'],['magicIntensity','Свечение'],['magicAlpha','Непрозрачность'],['magicSpeed','Скорость']]){
+   const l=el('label'),input=inputs[key]=el('input'),out=el('output');input.type='range';[input.min,input.max]=ranges[key];input.value=defaults(row)[key];out.textContent=input.value+'%';
+   input.oninput=()=>{row[key]=Number(input.value);out.textContent=input.value+'%';placeTransfer(state);};l.style.cssText='display:flex;gap:6px;align-items:center';input.style.cssText='min-width:0;flex:1';l.append(label,input,out);panel.append(l);
+  }
+  btn('Поменять направление',()=>{const v=defaults(row);row.magicX=v.magicGlowX;row.magicY=v.magicGlowY;row.magicGlowX=v.magicX;row.magicGlowY=v.magicY;placeTransfer(state);});
+  btn('Сбросить эффект',()=>{for(const k of ['magicX','magicY','magicGlowX','magicGlowY',...Object.keys(inputs)])delete row[k];for(const [k,input] of Object.entries(inputs)){input.value=defaults(row)[k];input.oninput();}placeTransfer(state);});
+ }
  function animate(node,fx,loop,motion,speed=100,row={}){
   const st=node.style;
+  if(fx.id==='resonance-transfer'){st.aspectRatio='16/9';transferCanvas(node,{...row,magicId:fx.id,magicSpeed:speed},true,motion);return;}
   if(fx.id==='text'){
    const v=defaults({...row,magicId:'text'}),glyphs='ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
    Object.assign(st,{containerType:'inline-size',width:'100%',overflow:'visible',color:'#b8fff0',textAlign:'center'});
@@ -222,6 +317,7 @@ window.algarMagic=(()=>{
   box.append(list,button('Добавить эффект',catalog));
  }
  function place(state){
+  if(state.transfer){placeTransfer(state);return;}
   const {actor,layer,mark,glow,row,root}=state,v=defaults(row);
   const w=actor.art.clientWidth,h=actor.art.clientHeight;
   if(!w||!h)return;
@@ -253,7 +349,7 @@ window.algarMagic=(()=>{
   for(const state of [...(s.effects?.values()||[])])remove(s,state,instant);
  }
  function remove(s,state,instant=false){
-  s.effects.delete(state.row);syncLight(s);clearTimeout(state.timer);
+  s.effects.delete(state.row);syncLight(s);clearTimeout(state.timer);state.transfer?.stop();
   state.actor.image.removeEventListener('load',state.refresh);
   const layer=state.layer;
   if(instant||!state.motion||!layer.animate)layer.remove();
@@ -276,6 +372,7 @@ window.algarMagic=(()=>{
  function syncLight(s){
   if(!s.effects)return;
   for(const state of s.effects.values()){
+   if(state.transfer)continue;
    const override=!!s.callLightOverride?.includes(state.row);
    if(state.row.magicId==='pulse'){state.glow.hidden=override;continue;}
    state.glow.hidden=override||state.row.magicGlow===false||[...s.effects.values()].some(other=>other.row.magicId==='pulse'&&other.actor.node===state.actor.node);
@@ -299,6 +396,7 @@ window.algarMagic=(()=>{
   syncLight(s);
  }
  function start(s,row,root,motion,stage){
+  if(row.magicId==='resonance-transfer'){startTransfer(s,row,root,motion,stage);return;}
   const actor=row.stage?{art:stage,node:stage,image:stage,frame:{flip:false,left:55,w:20}}:s.actors.get(row.speaker);
   if(!actor)return;
   s.playedEffects.add(row);
@@ -330,6 +428,7 @@ window.algarMagic=(()=>{
  }
  function controls(s,bar,drag,btn){
   const state=s.effects?.values().next().value;if(!state)return;
+  if(state.transfer){transferControls(state,bar,drag,btn);return;}
   const {mark,glow,row,actor}=state;
   for(const [node,key] of [[mark,'magic'],[glow,'magicGlow']]){
    const x=key+'X',y=key+'Y';
