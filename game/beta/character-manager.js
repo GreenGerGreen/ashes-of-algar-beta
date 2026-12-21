@@ -228,12 +228,14 @@ function comparisonControls(stage,chars,id){
  paint();return controls;
 }
 function open(container,characters){host=container;provider=characters;host.hidden=false;draw();store()?.ready.then(()=>{if(host===container&&!host.hidden&&host.querySelector('#algar-character-manager'))draw();}).catch(()=>{});}
-const styledCards=new Set(["kelt","gideon","adro","matthew","remi","tom","registrar","clerk","duty","bruno","dario","livia","agata","felix","mira","evelin","silas","ofelia","loran","severin","greta","oswald","naya","gustav","runa","timon","edgar","viola","kassian"]);
+const canonicalCards=new Set(["registrar","clerk","duty","bruno","dario","livia","agata","felix","mira","evelin","silas","ofelia","loran","severin","greta","oswald","naya","gustav","runa","timon","edgar","viola","kassian"]);
+const styledCards=new Set(["kelt","gideon","adro","matthew","remi","tom",...canonicalCards]);
 const portraitCards=new Set(["agata", "bruno", "clerk", "dario", "duty", "edgar", "evelin", "felix", "gideon", "greta", "gustav", "kassian", "kelt", "livia", "loran", "mira", "naya", "ofelia", "oswald", "registrar", "runa", "severin", "silas", "timon"]);
-function loadCanon(img,id,view='portrait',link=null,onView=null){
+function loadCanon(img,id,view=canonicalCards.has(id)?'sheet':'portrait',link=null,onView=null){
  if(!styledCards.has(id))view='source';
  else if(view==='portrait'&&!portraitCards.has(id))view='sheet';
  const path=view==='portrait'?'assets/canon/portraits/'+id+'.webp?v=547':
+  view==='sheet'&&canonicalCards.has(id)?'assets/canon/cards-v7/'+id+'.png':
   view==='sheet'?'assets/canon/styled/'+id+'.webp?v=542':'assets/canon/'+id+'.jpeg?v=347';
  img.onerror=view==='source'?null:()=>loadCanon(img,id,view==='portrait'?'sheet':'source',link,onView);
  if(link)link.href=path;
@@ -276,7 +278,7 @@ function showCanon(current){
   }
   img.alt='Канон · '+current.name;
   img.style.cssText='width:100%;height:auto;display:block';
-  select('portrait');
+  select(canonicalCards.has(id)?'sheet':'portrait');
   a.append(img,document.createTextNode('Открыть в полном размере'));
   art.append(a);body.append(art);
   form.append(el('strong','',profile[0]),el('p','',profile[1]),el('p','',profile[2]));
