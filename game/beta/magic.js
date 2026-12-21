@@ -9,8 +9,7 @@ window.algarMagic=(()=>{
   {id:'text',name:'Проекция текста',ratio:0.84},
   {id:'resonance-transfer',name:'Передача резонанса',ratio:16/9},
   {id:'resonance-focus',name:'Концентрация резонанса',ratio:16/9},
-  {id:'resonance-conflict',name:'Конфликт резонансов',ratio:16/9},
-  {id:'resonance-echo',name:'Остаточное эхо',ratio:1}
+  {id:'resonance-conflict',name:'Ошибочный резонанс',ratio:16/9}
  ];
  const ranges={magicX:[-300,400],magicY:[-200,300],magicSize:[10,400],magicAngle:[-180,180],
   magicFont:[30,180],magicSpacing:[80,250],magicIntensity:[0,200],magicAlpha:[0,100],magicSpeed:[10,400],magicSeconds:[0,120],magicLines:[1,200],
@@ -18,31 +17,34 @@ window.algarMagic=(()=>{
  const bound=(key,n)=>Math.max(ranges[key][0],Math.min(ranges[key][1],n));
  const effect=r=>library.find(e=>e.id===r.magicId)||library[0];
  const validKey=k=>typeof k==='string'&&/^[a-z0-9-]{1,64}$/i.test(k);
+ const validColor=(v,fallback)=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)?v.toLowerCase():fallback;
  function settings(r){
   const out={magicId:effect(r).id,magicGlow:r.magicGlow!==false,magicSound:r.magicSound!==false};
   if(out.magicId==='text'){out.projectionText=typeof r.projectionText==='string'?r.projectionText.slice(0,1000):'Список допуска';out.projectionRunes=r.projectionRunes!==false;out.projectionVertical=r.projectionVertical===true;}
   if(validKey(r.until))out.until=r.until;
   for(const key of Object.keys(ranges))if(Number.isFinite(r[key]))out[key]=bound(key,r[key]);
   out.magicLines=Math.round(out.magicLines??(r.pose===alan?2:1));
-  if(out.magicId==='resonance-echo'){out.magicSeconds=out.magicSeconds||1.7;out.magicSound=false;delete out.until;}
+  if(out.magicId==='resonance-conflict'){out.resonanceDouble=r.resonanceDouble===true;out.resonanceColor=validColor(r.resonanceColor,'#ed5579');out.resonanceColor2=validColor(r.resonanceColor2,'#ac78f2');}
   return out;
  }
  function items(r){
-  if(!Array.isArray(r.effects))return [settings(r)];
+  if(!Array.isArray(r.effects))return r.magicId==='resonance-echo'?[]:[settings(r)];
   return r.effects.filter(x=>x&&library.some(f=>f.id===x.magicId)).slice(0,library.length).map(settings);
  }
  const paired=id=>['resonance-transfer','resonance-conflict'].includes(id);
+ const pairable=item=>item?.magicId==='resonance-transfer'||item?.magicId==='resonance-conflict'&&item.resonanceDouble===true;
+ const twoPoints=pairable;
  const hasResonance=r=>!!r?.magicOnly&&items(r).some(x=>x.magicId==='resonance-transfer');
  const hasConflict=r=>!!r?.magicOnly&&items(r).some(x=>x.magicId==='resonance-conflict');
  const hasFreeEnergy=r=>!!r?.magicOnly&&items(r).some(x=>['resonance-focus','resonance-conflict'].includes(x.magicId));
- const hasEcho=r=>!!r?.magicOnly&&items(r).some(x=>x.magicId==='resonance-echo');
+ 
  const speech=r=>!!r?.speaker&&!r.magicOnly&&!['choices','frame'].includes(r.rowType)&&!!r.text?.trim();
  function resonancePair(rows,i){const source=rows[i-1],receiver=rows[i+1];return speech(source)&&speech(receiver)&&source.speaker!==receiver.speaker?{source,receiver}:null;}
  function fields(r){
   const legacy=!r.rowType&&!r.thought&&!r.magicOff&&r.speaker==='alan'&&r.pose===alan;
   if(!legacy&&r.rowType!=='magic')return {...(r.magicOff?{magicOff:true}:{}),...(validKey(r.effectKey)?{effectKey:r.effectKey}:{})};
-  if(!r.magicOnly)return {rowType:'magic',...settings(r)};
-  return {rowType:'magic',magicOnly:true,magicAnchor:r.magicAnchor==='previous'||hasResonance(r)||hasEcho(r)?'previous':'',speaker:'',text:'',effects:items(r)};
+  if(!r.magicOnly)return r.magicId==='resonance-echo'?{magicOff:true}:{rowType:'magic',...settings(r)};
+  return {rowType:'magic',magicOnly:true,magicAnchor:r.magicAnchor==='previous'||hasResonance(r)?'previous':'',speaker:'',text:'',effects:items(r)};
  }
  // Editors store separate cards. Only the player resolves links, after ordering.
  function card(r,pin){
@@ -51,7 +53,8 @@ window.algarMagic=(()=>{
  }
  function split(rows){
   return rows.flatMap(r=>{
-   if(r.magicOnly)return [(hasResonance(r)||hasEcho(r))&&r.magicAnchor!=='previous'?{...r,magicAnchor:'previous'}:r];
+   if(r.magicOnly){const effects=items(r);if((r.magicId==='resonance-echo'||r.effects?.some(x=>x?.magicId==='resonance-echo'))&&!effects.length)return [];return [{...r,effects,magicAnchor:hasResonance(r)?'previous':r.magicAnchor||''}];}
+   if(r.magicId==='resonance-echo'&&r.rowType==='magic'){const clean={...r,magicOff:true};delete clean.magicId;delete clean.rowType;return clean.text?.trim()?[clean]:[];}
    if(fields(r).rowType!=='magic')return [r];
    const speech={...r,magicOff:true};delete speech.rowType;
    for(const k of Object.keys(fields(r)))delete speech[k];
@@ -63,7 +66,7 @@ window.algarMagic=(()=>{
   return r?.speaker&&r.rowType!=='choices'&&!r.magicOnly?r:null;
  }
  function linked(rows,i){
-  return rows[i]?.magicOnly&&(rows[i].magicAnchor==='previous'||hasResonance(rows[i])||hasEcho(rows[i]))?host(rows,i):null;
+  return rows[i]?.magicOnly&&(rows[i].magicAnchor==='previous'||hasResonance(rows[i]))?host(rows,i):null;
  }
  function bind(item,owner){
   return {...settings(item),pose:owner?.pose||'',speaker:owner?.speaker||'',stage:!owner};
@@ -74,8 +77,7 @@ window.algarMagic=(()=>{
    if(!r.magicOnly){out.push({...r,...(arrivals.has(i)?{resonanceArrival:arrivals.get(i)}:{})});continue;}
    const owner=linked(rows,i),prev=out.at(-1),next=rows[i+1],pair=resonancePair(rows,i);
    const effects=items(r).flatMap(item=>{
-    if(item.magicId==='resonance-echo')return owner?.rowType==='call'?[bind(item,owner)]:[];
-    if(!paired(item.magicId))return [bind(item,owner)];
+    if(!pairable(item))return [bind(item,owner)];
     if(!pair||!prev||prev.speaker!==pair.source.speaker)return item.magicId==='resonance-conflict'?[bind(item,owner)]:[];
     const id='resonance-'+i;arrivals.set(i+1,id);
     const fx={...bind(item,pair.source),resonanceLink:id,receiverSpeaker:pair.receiver.speaker,magicLines:2,magicSeconds:0};
@@ -84,20 +86,20 @@ window.algarMagic=(()=>{
    if(!effects.length)continue;
    const chain=!!(next?.rowType==='call'&&next.callAnchor);
    for(const fx of effects){
-    if(fx.resonanceLink||fx.magicId==='resonance-echo')continue;
+    if(fx.resonanceLink)continue;
     const target=fx.until&&rows.findIndex(line=>line.effectKey===fx.until);
     if(!(target>=i-(owner?1:0)))delete fx.until;
     if(chain)fx.magicLines=Math.max(2,fx.magicLines);
    }
    const group={magicEffects:effects,magicAudio:effects.some(e=>e.magicSound),magicChain:chain};
-   if(owner&&prev){Object.assign(prev,group);if(effects.some(x=>x.magicId==='resonance-echo'))prev.hideAfter=true;}
+   if(owner&&prev)Object.assign(prev,group);
    else if(!r.magicAnchor)out.push({...group,text:'',speaker:'',stageEffect:true,nativeSlot:r.nativeSlot});
   }
   return out;
  }
  function resonanceReceiver(s,row){
   if(s.layout?.resonanceReceiver)return s.layout.resonanceReceiver;
-  const fx=row?.magicEffects?.find(x=>paired(x.magicId)&&x.resonanceLink);
+  const fx=row?.magicEffects?.find(x=>pairable(x)&&x.resonanceLink);
   return fx?s.rows.find(x=>x.resonanceArrival===fx.resonanceLink)||null:null;
  }
  function resonanceEnd(s,state){
@@ -108,7 +110,7 @@ window.algarMagic=(()=>{
   for(const state of [...(s.effects?.values()||[])])if(state.transfer&&state.row.resonanceLink&&s.index>=resonanceEnd(s,state))remove(s,state);
  }
  function defaults(r){
-  if(paired(r.magicId)||r.magicId==='resonance-focus')return {magicX:r.magicId==='resonance-focus'?50:27,magicY:59,magicGlowX:73,magicGlowY:59,magicSize:100,magicAngle:0,magicGlowSize:100,magicIntensity:100,magicAlpha:100,magicSeconds:0,magicSpeed:100,...settings(r)};
+  if(paired(r.magicId)||r.magicId==='resonance-focus')return {magicX:twoPoints(r)?27:50,magicY:59,magicGlowX:73,magicGlowY:59,magicSize:100,magicAngle:0,magicGlowSize:100,magicIntensity:100,magicAlpha:100,magicSeconds:0,magicSpeed:100,...settings(r)};
   const original=r.pose===alan;
   return {magicX:original?59800/767:65,magicY:original?20000/2160:24,magicGlowX:original?67400/767:52,
    magicGlowY:original?46400/2160:43,magicGlowSize:100,magicSize:100,magicAngle:0,
@@ -205,93 +207,63 @@ window.algarMagic=(()=>{
   halo(a,Math.max(4,44*s*spread),ack,false);halo(b,Math.max(4,49*s*spread),ack,true);
   ctx.restore();
  }
+ // Inward motes and irregular local resonance faults. No rings in concentration.
  function paintEnergy(ctx,w,h,row,time){
-  const v=defaults(row),s=h/562.5,cl=x=>Math.max(2,Math.min(98,x)),focus=v.magicId==='resonance-focus';
+  const v=defaults(row),s=h/562.5,cl=x=>Math.max(2,Math.min(98,x)),focus=v.magicId==='resonance-focus',dual=!focus&&v.resonanceDouble===true;
   const a={x:w*cl(v.magicX)/100,y:h*cl(v.magicY)/100},b={x:w*cl(v.magicGlowX)/100,y:h*cl(v.magicGlowY)/100},strength=v.magicAlpha/100*Math.min(2,v.magicIntensity/100),size=v.magicSize/100,spread=v.magicGlowSize/100;
   const t=(time%2.5)/2.5,dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.hypot(dx,dy)),heading=Math.atan2(dy,dx);
   const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  const hash=n=>{const x=Math.sin(n*127.1+37.3)*43758.5453;return x-Math.floor(x);};
+  const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),rgba=(col,alpha,white=0)=>'rgba('+col.map(c=>Math.round(c+(255-c)*white)).join(',')+','+alpha+')';
+  const green=rgb('#45edb5'),blue=rgb('#45bde8'),first=rgb(v.resonanceColor||'#ed5579'),second=rgb(v.resonanceColor2||'#ac78f2');
   ctx.clearRect(0,0,w,h);ctx.save();ctx.globalCompositeOperation='lighter';
-  function halo(p,r,power,red=false){
+  function halo(p,r,power,col){
    if(r<=0||power<=0)return;const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
-   g.addColorStop(0,'rgba(239,255,255,.92)');g.addColorStop(.12,red?'rgba(255,154,204,.85)':'rgba(144,255,230,.86)');g.addColorStop(.38,red?'rgba(184,52,174,.36)':'rgba(38,198,202,.29)');g.addColorStop(1,'rgba(18,115,155,0)');
+   g.addColorStop(0,rgba(col,.96,.84));g.addColorStop(.10,rgba(col,.88,.4));g.addColorStop(.34,rgba(col,.32));g.addColorStop(.62,rgba(col,.09));g.addColorStop(1,rgba(col,0));
    ctx.globalAlpha=Math.min(1,power*strength);ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,2*r,2*r);
   }
-  // An uneven translucent crest, with tapered ends and a luminous fine ridge.
-  function crest(p,rad,angle,arc,width,alpha,red,phase){
-   if(rad<=0||alpha<=.001)return;
-   const N=46,outer=[],inner=[];
-   for(let i=0;i<=N;i++){const u=i/N,k=angle+(u-.5)*arc,r=rad*(1+.09*Math.sin(u*11+phase)+.025*Math.sin(u*31-phase*1.4)),th=width*Math.pow(Math.sin(Math.PI*u),1.1)*(.75+.25*Math.sin(u*17+phase));
-    outer.push([p.x+Math.cos(k)*(r+th),p.y+Math.sin(k)*(r+th)]);inner.push([p.x+Math.cos(k)*(r-th),p.y+Math.sin(k)*(r-th)]);}
-   const color=red?'#ed82cb':'#70f6d2';
-   ctx.globalAlpha=Math.min(1,alpha*strength*.28);ctx.shadowColor=color;ctx.shadowBlur=10*s;ctx.fillStyle=color;
-   ctx.beginPath();outer.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));inner.reverse().forEach(([x,y])=>ctx.lineTo(x,y));ctx.closePath();ctx.fill();
-   ctx.globalAlpha=Math.min(1,alpha*strength*.72);ctx.lineWidth=Math.max(.5,s*.85);ctx.strokeStyle=red?'#ffc9ef':'#c6fff0';ctx.shadowBlur=4*s;
-   ctx.beginPath();for(let i=2;i<N-1;i++){const u=i/N,k=angle+(u-.5)*arc,r=rad*(1+.09*Math.sin(u*11+phase)+.025*Math.sin(u*31-phase*1.4));if(i===2)ctx.moveTo(p.x+Math.cos(k)*r,p.y+Math.sin(k)*r);else ctx.lineTo(p.x+Math.cos(k)*r,p.y+Math.sin(k)*r);}ctx.stroke();ctx.shadowBlur=0;
+  function mote(p,r,power,col){
+   if(power<=0||r<=0)return;
+   ctx.globalAlpha=Math.min(1,power*strength);ctx.fillStyle=rgba(col,1,.45);ctx.shadowColor=rgba(col,.9);ctx.shadowBlur=5*s;
+   ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
   }
   if(focus){
-   const R=Math.min(160*s*size,Math.max(w,h)*.42),flash=ease((t-.75)/.10)*(1-ease((t-.85)/.15));
-   for(let i=0;i<5;i++){const q=(t+i*.18)%1,rad=R*(1-q)*.94+6*s,alpha=ease(q/.16)*(1-ease((q-.73)/.27));crest(a,rad,i*2.39+q*1.9,1.22+.42*Math.sin(i*2),Math.max(.7,5*s*size*(1-q)),alpha*.75,false,i*5+q*4);}
-   for(let i=0;i<10;i++){const q=(t+i*.137)%1,ang=i*2.399+q*.9,r=R*(1-q),p={x:a.x+Math.cos(ang)*r,y:a.y+Math.sin(ang)*r};halo(p,Math.max(1,3.8*s),Math.sin(Math.PI*q)*.23);}
-   halo(a,Math.max(4,58*s*spread),.25+.35*t+flash*.72);halo(a,Math.max(2,12*s*spread),.45+flash*.5);
-  }else{
-   const R=Math.min(len*.5,190*s*size);
-   for(let i=0;i<3;i++){const q=(t*1.2+i*.29)%1,rad=8*s+R*q,alpha=ease(q/.10)*(1-ease((q-.72)/.28)),bend=.14*Math.sin(q*7+i);
-    crest(a,rad,heading+bend,1.95,Math.max(.8,5*s*size*(1-q*.5)),alpha*.65,false,q*7+i*3);
-    crest(b,rad,heading+Math.PI-bend,1.93,Math.max(.8,5*s*size*(1-q*.5)),alpha*.65,false,q*7+i*5+2);
+   const R=Math.min(170*s*size,Math.max(w,h)*.42),flash=ease((t-.75)/.10)*(1-ease((t-.85)/.15));
+   for(let i=0;i<42;i++){
+    const q=(t*(1+Math.floor(hash(i+99)*2))+hash(i+8))%1;
+    const ang=hash(i+220)*Math.PI*2+(q*.8+q*q*.9)*(i%3===0?-1:1);
+    const radius=R*(.42+.58*hash(i+44))*Math.pow(1-q,1.22);
+    const p={x:a.x+Math.cos(ang)*radius,y:a.y+Math.sin(ang)*radius*(.76+.24*hash(i+6))};
+    const opacity=ease(q/.16)*(1-ease((q-.88)/.12))*(.28+.72*hash(i+55)),r=Math.max(.35,(.45+1.6*hash(i+78))*s*(.65+.35*size));
+    mote(p,r,opacity,i%3?green:blue);
    }
-   const contact=Math.pow(Math.max(0,Math.sin(t*Math.PI*4-.4)),3)*ease((R/(len*.5)-.65)/.35);
-   halo(a,Math.max(4,43*s*spread),.4+.22*Math.sin(t*18));halo(b,Math.max(4,43*s*spread),.4+.22*Math.sin(t*18+1.5));
-   if(contact>.01){halo(mid,Math.max(5,34*s*spread),contact*.8,true);for(let i=0;i<3;i++)crest(mid,(7+i*9+contact*8)*s,heading+Math.PI/2+i*.78,1.1,1.2*s,contact*.6,true,t*19+i);}
+   halo(a,Math.max(4,43*s*spread),.18+.20*t+flash*.57,green);halo(a,Math.max(2,11*s*spread),.28+flash*.55,blue);
+  }else{
+   // Broken, sharply flickering short wave fragments around each faulty source.
+   function fault(p,col,seed,face){
+    const R=Math.min(89*s*size,dual?Math.max(8,len*.48):Math.max(w,h)*.33);
+    const flicker=.25+.75*Math.pow(Math.max(0,Math.sin(t*Math.PI*10+seed)*Math.sin(t*Math.PI*6+seed*.5)),2);
+    halo(p,Math.max(4,48*s*spread),.25+flicker*.65,col);
+    for(let i=0;i<7;i++){
+     const q=(t*(1+(i%2))+hash(seed+i*11))%1,rad=5*s+R*q;
+     const alpha=ease(q/.08)*(1-ease((q-.66)/.34))*(.35+.65*hash(i+seed+8));
+     const angle=dual?face+(hash(i+seed+91)-.5)*2.8:hash(i+seed+91)*Math.PI*2;
+     const span=.34+.66*hash(i+seed+3);
+     ctx.globalAlpha=Math.min(1,strength*alpha*.86);ctx.strokeStyle=rgba(col,1,.35);ctx.shadowColor=rgba(col,.9);ctx.shadowBlur=7*s;ctx.lineWidth=Math.max(.5,s*(.7+hash(i+seed+70)*1.25));ctx.beginPath();
+     for(let j=0;j<=12;j++){const u=j/12,an=angle+(u-.5)*span,r=rad*(1+.08*Math.sin(u*19+q*7)+.035*Math.sin(u*43-q*11));const x=p.x+Math.cos(an)*r,y=p.y+Math.sin(an)*r;if(!j)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+     ctx.stroke();ctx.shadowBlur=0;
+    }
+    for(let i=0;i<7;i++){const q=(t*2+hash(seed+i+77))%1,ang=hash(i+seed+112)*Math.PI*2,rad=R*q*.85;mote({x:p.x+Math.cos(ang)*rad,y:p.y+Math.sin(ang)*rad},Math.max(.4,s*(.5+hash(i+seed+8))),Math.sin(Math.PI*q)*flicker*.55,col);}
+   }
+   fault(a,first,13,heading);
+   if(dual){
+    fault(b,second,69,heading+Math.PI);
+    const contact=Math.pow(Math.max(0,Math.sin(t*Math.PI*6-.4)),3)*Math.min(1,180*s*size/len);
+    const mix=first.map((x,i)=>Math.round((x+second[i])/2));halo(mid,Math.max(4,30*s*spread),contact*.65,mix);
+    for(let i=0;i<4;i++){const q=(t*2+i*.23)%1,ang=heading+Math.PI/2+(hash(i+8)-.5)*.8,dist=(q-.5)*32*s*size;mote({x:mid.x+Math.cos(ang)*dist,y:mid.y+Math.sin(ang)*dist},Math.max(.4,1.2*s),contact*Math.sin(Math.PI*q)*.8,mix);}
+   }
   }
   ctx.restore();
- }
- // Echo uses the actual calibrated call portrait and its alpha mask.
- function echoSnapshot(actor){
-  if(!actor?.node||actor.node.hidden||!actor.image?.getAttribute('src'))return null;
-  const ghost=actor.node.cloneNode(true);ghost.removeAttribute('data-speaker');ghost.removeAttribute('id');
-  ghost.className='ae-echo-silhouette';ghost.querySelectorAll('.ae-magic,.ae-pose-ghost').forEach(n=>n.remove());
-  Object.assign(ghost.style,{pointerEvents:'none',opacity:'1',translate:'none',transition:'none',animation:'none',zIndex:'100',overflow:'visible'});
-  ghost.querySelectorAll('img').forEach(img=>{img.style.opacity='1';img.style.filter='grayscale(1) sepia(1) saturate(2) hue-rotate(119deg) brightness(1.25) drop-shadow(0 0 7px #65e9c5)';img.style.transition='none';});
-  return ghost;
- }
- function echoDuration(row){const v=defaults(row);return Math.max(240,Math.min(10000,(v.magicSeconds||1.7)*100000/v.magicSpeed));}
- function playEcho(ghost,host,row,motion,repeat=false){
-  if(!ghost)return null;
-  const layer=el('div');layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:101';host.append(layer);
-  let stopped=false,timer=0,animations=[];
-  function cycle(){
-   if(stopped||!layer.isConnected)return;layer.replaceChildren();animations=[];
-   const duration=echoDuration(row),alpha=defaults(row).magicAlpha/100;
-   for(let i=0;i<4;i++){const n=ghost.cloneNode(true);layer.append(n);
-    if(i>0){const y=(i-1)*32; n.style.clipPath='polygon(0 '+y+'%,100% '+Math.max(0,y-3)+'%,100% '+Math.min(100,y+35)+'%,0 '+Math.min(100,y+30)+'%)';}
-    const opacity=(i===0?.34:.24)*alpha; n.style.opacity=String(opacity);
-    if(motion&&n.animate)animations.push(n.animate([{opacity:0,translate:'0 0'},{opacity,translate:'0 0',offset:.12},{opacity:opacity*.7,translate:(i%2?1:-1)*.25+'cqw -0.15cqw',offset:.42},{opacity:opacity*.25,translate:(i%2?1:-1)*.7+'cqw -0.45cqw',offset:.74},{opacity:0,translate:(i%2?1:-1)*1.1+'cqw -0.8cqw'}],{duration:duration*(1-i*.07),delay:repeat?0:120,fill:'both',easing:'ease-out'}));
-   }
-   if(repeat&&motion)timer=setTimeout(cycle,duration+400);else if(!repeat)timer=setTimeout(()=>layer.remove(),duration+150);
-  }
-  cycle();return {layer,stop(){stopped=true;clearTimeout(timer);animations.forEach(a=>a.cancel());layer.remove();}};
- }
- function startEcho(s,row,root,motion,stage){
-  const actor=s.actors.get(row.speaker);if(!actor)return;
-  s.playedEffects.add(row);
-  if(!s.layout){actor.resonanceEcho={row,stage,ghost:echoSnapshot(actor)};return;}
-  const layer=el('div');layer.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:102';stage.append(layer);
-  const state={actor,row,layer,motion,echoPreview:true,root,start:s.index,end:s.index+1};
-  const refresh=()=>{state.echoPlayer?.stop();const ghost=echoSnapshot(actor);if(!ghost)return;actor.image.style.opacity='0';ghost.querySelectorAll('img').forEach(im=>im.style.opacity='1');state.echoPlayer=playEcho(ghost,layer,row,motion,true);};
-  state.refresh=refresh;state.echoRefresh=refresh;actor.image.addEventListener('load',refresh);s.effects.set(row,state);refresh();
- }
- function emitEcho(actor,s,motion){
-  const armed=actor?.resonanceEcho;if(!armed||!s||s.layout)return;
-  actor.resonanceEcho=null;if(!motion)return;
-  const ghost=armed.ghost||echoSnapshot(actor);if(!ghost)return;
-  playEcho(ghost,armed.stage,armed.row,true);s.echoUntil=Math.max(s.echoUntil||0,performance.now()+echoDuration(armed.row)+150);
- }
- function echoControls(state,bar,btn){
-  const p=el('details'),title=el('summary');title.textContent='Остаточное эхо · предпросмотр исчезновения';p.open=true;p.append(title);bar.append(p);const hint=el('p');hint.textContent='Это отпечаток позы Зова. В игре он появится при переключении реплики Зов, после её исчезновения. Положение наследуется от Зова.';p.append(hint);
-  for(const [key,label,min,max,step] of [['magicSeconds','Длительность, сек.',.2,6,.1],['magicAlpha','Непрозрачность, %',0,100,1],['magicSpeed','Скорость, %',10,400,5]]){
-   const l=el('label'),i=el('input');i.type='range';i.min=min;i.max=max;i.step=step;i.value=defaults(state.row)[key];l.textContent=label+' ';i.oninput=()=>{state.row[key]=Number(i.value);state.echoRefresh();};l.append(i);p.append(l);
-  }
-  btn('Повторить эхо',state.echoRefresh);
  }
  function transferCanvas(host,row,loop,motion,resolveRow=()=>row){
   const canvas=el('canvas');canvas.width=1000;canvas.height=563;canvas.style.cssText='display:block;width:100%;height:100%;pointer-events:none';host.append(canvas);
@@ -336,10 +308,10 @@ window.algarMagic=(()=>{
   if(editing)layer.dataset.aeLayout='magic';
   (editing?root:stage).append(layer);
   const actor={art:editing?root:stage,node:stage,image:stage,frame:{flip:false,left:50,w:100}};
-  const focus=row.magicId==='resonance-focus',state={actor,row,layer,mark,glow,motion,root:editing?root:null,session:s,start:s.index,end:s.index+(row.resonanceLink?2:defaults(row).magicLines)};
+  const focus=row.magicId==='resonance-focus',single=!twoPoints(row),state={actor,row,layer,mark,glow,motion,root:editing?root:null,session:s,start:s.index,end:s.index+(row.resonanceLink?2:defaults(row).magicLines)};
   state.transfer=transferCanvas(layer,row,true,motion,()=>transferResolved(state));
   for(const [node,label,color] of [[mark,'1 · Источник','#9effdd'],[glow,'2 · Получатель','#8be7ff']]){
-   node.textContent=focus?'Центр':label;node.dataset.aeLayout='magic-handle';node.style.cssText='position:absolute;transform:translate(-50%,-50%);border:1px dashed '+color+';border-radius:6px;background:#111c22d9;color:'+color+';font:600 12px system-ui;padding:8px;white-space:nowrap;touch-action:none;cursor:grab;pointer-events:auto;z-index:2';node.hidden=!editing||(focus&&node===glow);layer.append(node);
+   node.textContent=single?'Центр':label;node.dataset.aeLayout='magic-handle';node.style.cssText='position:absolute;transform:translate(-50%,-50%);border:1px dashed '+color+';border-radius:6px;background:#111c22d9;color:'+color+';font:600 12px system-ui;padding:8px;white-space:nowrap;touch-action:none;cursor:grab;pointer-events:auto;z-index:2';node.hidden=!editing||(single&&node===glow);layer.append(node);
   }
   state.refresh=()=>placeTransfer(state);s.effects.set(row,state);placeTransfer(state);if(!row.resonanceLink&&!editing&&!row.until&&defaults(row).magicSeconds)state.timer=setTimeout(()=>remove(s,state),defaults(row).magicSeconds*1000);
  }
@@ -349,12 +321,13 @@ window.algarMagic=(()=>{
   for(const [node,x,y] of [[mark,'magicX','magicY'],[glow,'magicGlowX','magicGlowY']]){
    if(node.hidden)continue;node.style.pointerEvents='auto';node.style.minWidth='44px';node.style.minHeight='28px';drag(node,(d,e)=>{const r=state.layer.getBoundingClientRect();updatePoint(node===glow,d.px+(e.clientX-d.x)*100/Math.max(1,r.width),d.py+(e.clientY-d.y)*100/Math.max(1,r.height));},()=>{const p=transferPointValues(state,node===glow);return {px:p.x,py:p.y};});
   }
-  const panel=el('details'),title=el('summary');title.textContent=effect(row).name+(paired(row.magicId)?' · две точки':' · одна точка');panel.open=true;panel.append(title);bar.append(panel);
+  const panel=el('details'),title=el('summary');title.textContent=effect(row).name+(twoPoints(row)?' · две точки':' · одна точка');panel.open=true;panel.append(title);bar.append(panel);
   Object.assign(bar.style,{maxWidth:'44%',maxHeight:'72%',overflowY:'auto'});
-  const hint=el('small');hint.textContent=row.magicId==='resonance-focus'?'Расположи центр концентрации на кристалле или объекте.':'Перетащи две точки на кристаллы или объекты. Если есть связанные персонажи, точки следуют за их позами.';panel.append(hint);
-  for(const target of row.magicId==='resonance-focus'?[false]:[false,true])for(const axis of ['x','y']){const l=el('label'),input=el('input'),out=el('output');input.type='range';input.min=2;input.max=98;input.step=.5;input.value=String(Math.round(transferPointValues(state,target)[axis]));out.textContent=input.value+'%';input.oninput=()=>{const p=transferPointValues(state,target);updatePoint(target,axis==='x'?Number(input.value):p.x,axis==='y'?Number(input.value):p.y);};l.style.cssText='display:flex;align-items:center;gap:6px';input.style.cssText='min-width:0;flex:1';l.append((target?'2':'1')+' · '+axis.toUpperCase(),input,out);panel.append(l);pointInputs.push({target,axis,input,out});}
+  const hint=el('small');hint.textContent=row.magicId==='resonance-focus'?'Расположи центр концентрации на кристалле или объекте.':twoPoints(row)?'Перетащи две точки на кристаллы или объекты. Если есть связанные персонажи, точки следуют за их позами.':'Перетащи центр нестабильного резонанса на кристалл или объект.';panel.append(hint);
+  if(row.magicId==='resonance-conflict')for(const [key,label] of [['resonanceColor',twoPoints(row)?'Цвет первого источника':'Цвет резонанса'],...(twoPoints(row)?[['resonanceColor2','Цвет второго источника']]:[])]){const l=el('label'),input=el('input');input.type='color';input.value=defaults(row)[key];l.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px';l.append(label,input);input.oninput=()=>{row[key]=input.value;placeTransfer(state);};panel.append(l);}
+  for(const target of twoPoints(row)?[false,true]:[false])for(const axis of ['x','y']){const l=el('label'),input=el('input'),out=el('output');input.type='range';input.min=2;input.max=98;input.step=.5;input.value=String(Math.round(transferPointValues(state,target)[axis]));out.textContent=input.value+'%';input.oninput=()=>{const p=transferPointValues(state,target);updatePoint(target,axis==='x'?Number(input.value):p.x,axis==='y'?Number(input.value):p.y);};l.style.cssText='display:flex;align-items:center;gap:6px';input.style.cssText='min-width:0;flex:1';l.append((target?'2':'1')+' · '+axis.toUpperCase(),input,out);panel.append(l);pointInputs.push({target,axis,input,out});}
   const inputs={};
-  for(const [key,label] of [['magicSize','Радиус волн'],['magicGlowSize','Размер вспышек'],['magicIntensity','Свечение'],['magicAlpha','Непрозрачность'],['magicSpeed','Скорость']]){
+  for(const [key,label] of [['magicSize',row.magicId==='resonance-focus'?'Радиус сбора':'Радиус волн'],['magicGlowSize','Размер вспышек'],['magicIntensity','Свечение'],['magicAlpha','Непрозрачность'],['magicSpeed','Скорость']]){
    const l=el('label'),input=inputs[key]=el('input'),out=el('output');input.type='range';[input.min,input.max]=ranges[key];input.value=defaults(row)[key];out.textContent=input.value+'%';
    input.oninput=()=>{row[key]=Number(input.value);out.textContent=input.value+'%';placeTransfer(state);};l.style.cssText='display:flex;gap:6px;align-items:center';input.style.cssText='min-width:0;flex:1';l.append(label,input,out);panel.append(l);
   }
@@ -363,7 +336,6 @@ window.algarMagic=(()=>{
  }
  function animate(node,fx,loop,motion,speed=100,row={}){
   const st=node.style;
-  if(fx.id==='resonance-echo'){st.aspectRatio='1';const img=el('img');img.src='assets/characters/alan/cast-20-clear.webp';img.style.cssText='width:100%;height:100%;object-fit:contain;filter:grayscale(1) sepia(1) saturate(2) hue-rotate(119deg) drop-shadow(0 0 4px #65e9c5)';node.append(img);if(motion&&img.animate)img.animate([{opacity:.55},{opacity:.04}],{duration:1700,iterations:Infinity});return;}
   if(paired(fx.id)||fx.id==='resonance-focus'){st.aspectRatio='16/9';transferCanvas(node,{...row,magicId:fx.id,magicSpeed:speed},true,motion);return;}
   if(fx.id==='text'){
    const v=defaults({...row,magicId:'text'}),glyphs='ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
@@ -473,15 +445,18 @@ window.algarMagic=(()=>{
    }
    const end=item.until?record.lines.findIndex((line,k)=>k>=index-(r.magicAnchor?1:0)&&line.effectKey===item.until):-1;
    panel.append(button('Расположить эффект',()=>{close();layout.click(j);}));
-   if(item.magicId==='resonance-echo'){const hint=el('p');hint.textContent='Привяжите к предыдущей реплике «Зов». Эхо появится после исчезновения проекции.';panel.append(hint);
-   }else if(paired(item.magicId)&&resonancePair(record.lines,index)||item.magicId==='resonance-transfer'){
+   if(item.magicId==='resonance-conflict'){
+    const l=el('label'),toggle=el('input');toggle.type='checkbox';toggle.checked=item.resonanceDouble===true;l.append(toggle,' Двойной резонанс (две точки)');panel.append(l);toggle.onchange=()=>{modify(j,{resonanceDouble:toggle.checked},false);close();options(j);};
+    for(const [key,title] of [['resonanceColor',item.resonanceDouble?'Цвет первого источника':'Цвет резонанса'],...(item.resonanceDouble?[['resonanceColor2','Цвет второго источника']]:[])]){const l=el('label'),input=el('input');input.type='color';input.value=item[key];l.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px';l.append(title,input);input.oninput=()=>modify(j,{[key]:input.value},false);panel.append(l);}
+   }
+   if(pairable(item)&&resonancePair(record.lines,index)||item.magicId==='resonance-transfer'){
     const pair=resonancePair(record.lines,index),hint=el('p');hint.textContent=pair?'Связь: '+(names.find(c=>c.id===pair.source.speaker)?.name||pair.source.speaker)+' → '+(names.find(c=>c.id===pair.receiver.speaker)?.name||pair.receiver.speaker)+'. Повторяется до переключения второй реплики.':'Расположите карточку эффекта между двумя непустыми репликами разных персонажей.';panel.append(hint);
    }else{
    const choose=button(end<0?'Выбрать последнюю реплику':'Завершить после реплики №'+(end+1)+' · Изменить',()=>{close();endpoint(j);});
    panel.append(choose);
    if(item.until)panel.append(button('Отменить привязку завершения',()=>{close();modify(j,{until:undefined});}));}
    for(const [key,title] of [['magicLines','Реплик с эффектом'],['magicSeconds','Лимит, сек. (0 — без лимита)'],['magicSpeed','Скорость, %'],['magicSound','Голос кристалла']]){
-    if((end>=0||item.magicId==='resonance-transfer'||item.magicId==='resonance-conflict'&&resonancePair(record.lines,index))&&(key==='magicLines'||key==='magicSeconds')||item.magicId==='resonance-echo'&&['magicLines','magicSound'].includes(key))continue;
+    if((end>=0||item.magicId==='resonance-transfer'||item.magicId==='resonance-conflict'&&item.resonanceDouble&&resonancePair(record.lines,index))&&(key==='magicLines'||key==='magicSeconds'))continue;
     const label=el('label'),input=el('input');label.textContent=title+' ';
     label.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px';
     if(key==='magicSound'){input.type='checkbox';input.checked=item.magicSound;input.onchange=()=>modify(j,{[key]:input.checked},false);}
@@ -497,18 +472,17 @@ window.algarMagic=(()=>{
    const fx=effect(item),cell=el('div'),b=tile(fx,false,()=>options(j));
    cell.style.cssText='position:relative;min-width:0';
    const end=item.until?record.lines.findIndex((line,k)=>k>=index-(r.magicAnchor?1:0)&&line.effectKey===item.until):-1;
-   if(paired(item.magicId))b.append(resonancePair(record.lines,index)?' · Две реплики':item.magicId==='resonance-conflict'?' · Две точки на сцене':' · Нужны две реплики');else if(end>=0)b.append('До №'+(end+1)+' вкл.');
+   if(item.magicId==='resonance-conflict')b.append(item.resonanceDouble?' · Двойной':' · Одинарный');else if(pairable(item))b.append(resonancePair(record.lines,index)?' · Две реплики':' · Нужны две реплики');else if(end>=0)b.append('До №'+(end+1)+' вкл.');
    const remove=button('×',()=>{
     if(confirm('удалить эффект?'))update(current().filter((_,k)=>k!==j));
    });
    remove.setAttribute('aria-label','Удалить эффект · '+fx.name);
    remove.style.cssText+=';position:absolute;right:0;top:0;width:28px;min-height:28px;height:28px;font-size:18px;padding:0;color:#ffd4c7;background:#4a2524';
-   const direct=button(item.magicId==='resonance-echo'?'Посмотреть исчезновение':'Расположить на сцене',()=>layout.click(j));direct.style.cssText+=';width:100%;margin-top:4px';cell.append(b,remove,direct);list.append(cell);
+   const direct=button('Расположить на сцене',()=>layout.click(j));direct.style.cssText+=';width:100%;margin-top:4px';cell.append(b,remove,direct);list.append(cell);
   });
   box.append(list,button('Добавить эффект',catalog));
  }
  function place(state){
-  if(state.echoPreview)return;
   if(state.transfer){placeTransfer(state);return;}
   const {actor,layer,mark,glow,row,root}=state,v=defaults(row);
   const w=actor.art.clientWidth,h=actor.art.clientHeight;
@@ -541,7 +515,7 @@ window.algarMagic=(()=>{
   for(const state of [...(s.effects?.values()||[])])remove(s,state,instant);
  }
  function remove(s,state,instant=false){
-  s.effects.delete(state.row);syncLight(s);clearTimeout(state.timer);state.transfer?.stop();state.echoPlayer?.stop();if(state.echoPreview)state.actor.image.style.opacity='1';
+  s.effects.delete(state.row);syncLight(s);clearTimeout(state.timer);state.transfer?.stop();
   state.actor.image.removeEventListener('load',state.refresh);
   const layer=state.layer;
   if(instant||!state.motion||!layer.animate)layer.remove();
@@ -564,7 +538,7 @@ window.algarMagic=(()=>{
  function syncLight(s){
   if(!s.effects)return;
   for(const state of s.effects.values()){
-   if(state.transfer||state.echoPreview)continue;
+   if(state.transfer)continue;
    const override=!!s.callLightOverride?.includes(state.row);
    if(state.row.magicId==='pulse'){state.glow.hidden=override;continue;}
    state.glow.hidden=override||state.row.magicGlow===false||[...s.effects.values()].some(other=>other.row.magicId==='pulse'&&other.actor.node===state.actor.node);
@@ -588,7 +562,6 @@ window.algarMagic=(()=>{
   syncLight(s);
  }
  function start(s,row,root,motion,stage){
-  if(row.magicId==='resonance-echo'){startEcho(s,row,root,motion,stage);return;}
   if(paired(row.magicId)||row.magicId==='resonance-focus'){startTransfer(s,row,root,motion,stage);return;}
   const actor=row.stage?{art:stage,node:stage,image:stage,frame:{flip:false,left:55,w:20}}:s.actors.get(row.speaker);
   if(!actor)return;
@@ -621,7 +594,6 @@ window.algarMagic=(()=>{
  }
  function controls(s,bar,drag,btn){
   const state=s.effects?.values().next().value;if(!state)return;
-  if(state.echoPreview){echoControls(state,bar,btn);return;}
   if(state.transfer){transferControls(state,bar,drag,btn);return;}
   const {mark,glow,row,actor}=state;
   for(const [node,key] of [[mark,'magic'],[glow,'magicGlow']]){
@@ -654,5 +626,5 @@ window.algarMagic=(()=>{
    place(state);
   });
  }
- return {syncLight,release,items,settings,card,split,host,linked,bind,compile,fields,picker,controls,render,stop,advance,paired,hasResonance,hasConflict,hasFreeEnergy,hasEcho,resonancePair,resonanceReceiver,emitEcho,portrait:src=>src===alan?'assets/characters/alan/cast-20-clear.webp':''};
+ return {syncLight,release,items,settings,card,split,host,linked,bind,compile,fields,picker,controls,render,stop,advance,paired,pairable,hasResonance,hasConflict,hasFreeEnergy,resonancePair,resonanceReceiver,portrait:src=>src===alan?'assets/characters/alan/cast-20-clear.webp':''};
 })();
