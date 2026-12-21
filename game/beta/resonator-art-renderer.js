@@ -107,45 +107,69 @@ vec3 sharpArt(vec3 x){
  vec3 near=(artAt(x+vec3(pixel,0.,0.))+artAt(x-vec3(pixel,0.,0.))+artAt(x+vec3(0.,pixel,0.))+artAt(x-vec3(0.,pixel,0.)))*.25;
  return clamp(c+clamp((c-near)*.75,vec3(-.065),vec3(.065)),0.,1.);
 }
-vec3 referenceGlass(vec3 N,vec3 E,vec3 R){
+vec3 referenceGlass(vec3 N,vec3 E,vec3 R,out float opacity){
  vec3 V=normalize(localEye),F=normalize(localN);
  if(dot(V,F)<0.)F=-F;
  vec3 inside=refract(-V,F,.625);
  float distanceToRear=1.5;vec3 rearN=vec3(0.,0.,-1.);
  coreExit(local+inside*.0004,inside,distanceToRear,rearN);
  float depth=clamp(distanceToRear,.012,1.02);
- vec3 rear=local+inside*depth;
- vec3 faceShift=(F-local*dot(F,local)/max(.001,dot(local,local)))*.023;
+ vec3 rear=local+inside*depth,mid=local+inside*depth*.57;
+ vec3 faceShift=(F-local*dot(F,local)/max(.001,dot(local,local)))*.016;
  vec3 art=sharpArt(local+faceShift);
- vec3 mid=local+inside*depth*.57;
  float stria=mineralNoise(mid*13.2+vec3(3.2,8.1,1.7))-.5;
  float wave=mineralNoise(mid*6.8+vec3(1.1,3.8,7.2))-.5;
- vec3 shift=vec3(stria*.027,wave*.032,-stria*.019)*smoothstep(.06,.50,depth);
- vec3 interior=artAt(rear+shift+rearN*.016);
- vec3 deeper=artAt(mid+shift*.6);
- vec3 base=artLinear(art),internal=artLinear(interior);
- float grazing=pow(1.-clamp(dot(N,E),0.,1.),4.);
+ vec3 shift=vec3(stria*.035,wave*.041,-stria*.023)*smoothstep(.06,.50,depth);
+ vec3 interior=artAt(rear+shift+rearN*.013),deeper=artAt(mid+shift*.6);
+ // Color-selective transmission, not a transparent image overlay.
+ vec3 absorb=vec3(0.);
+ float dense=0.;
+ for(int j=0;j<4;j++){
+  float f=(float(j)+.5)*.25;
+  vec3 q=local+inside*depth*f;
+  float coarse=mineralNoise(q*7.2+vec3(2.1,7.3,3.6));
+  float inclusion=smoothstep(.48,.80,coarse);
+  vec3 sampleArt=artAt(q+shift*f);
+  float lum=dot(sampleArt,vec3(.2126,.7152,.0722));
+  float pigment=smoothstep(.08,.48,lum);
+  vec3 hue=mix(vec3(.024,.74,.34),vec3(.025,.34,.96),smoothstep(-.30,.30,q.x));
+  absorb+=(vec3(1.)-hue)*(.43+.72*pigment)*depth*.25+vec3(.08+1.7*inclusion)*depth*.25;
+  dense+=inclusion*.25;
+ }
+ vec3 trans=exp(-absorb);
+ float nv=clamp(dot(N,E),0.,1.),grazing=pow(1.-nv,4.);
+ float fresnel=.042+.958*pow(1.-nv,5.);
  float warm=max(0.,dot(N,lampDir())),cool=max(0.,dot(N,windowDir()));
- float facetTone=.94+.09*mineralHash(floor(F*29.+.5));
- vec3 colour=base*facetTone*(vec3(.84)+vec3(.19,.12,.05)*warm+vec3(.045,.13,.21)*cool);
- float sheen=pow(max(0.,dot(N,normalize(E+windowDir()))),74.);
- float lanternGlint=pow(max(0.,dot(N,normalize(E+lampDir()))),98.);
+ float sheen=pow(max(0.,dot(N,normalize(E+windowDir()))),88.);
+ float lanternGlint=pow(max(0.,dot(N,normalize(E+lampDir()))),112.);
  vec3 leave=refract(inside,-rearN,1.6);
- vec3 bend=length(leave)>.001?leave:reflect(inside,-rearN);
- vec3 light=glassEnvironment(normalize(uView*uModel*bend),.045);
+ float tir=1.-step(.001,length(leave));
+ vec3 bend=tir>.5?reflect(inside,-rearN):leave;
+ vec3 light=glassEnvironment(normalize(uView*uModel*bend),.035);
+ vec3 bounce=glassEnvironment(normalize(uView*uModel*reflect(inside,-rearN)),.055);
  float lum=dot(art,vec3(.2126,.7152,.0722));
- float pulse=.80+.20*sin(uTime*1.7+local.y*6.+local.x*4.+depth*4.);
- float window=smoothstep(.15,.55,lum);
+ float window=smoothstep(.13,.59,lum);
+ float clearZone=(1.-dense)*smoothstep(.16,.68,dot(interior,vec3(.2126,.7152,.0722)));
+ vec3 base=artLinear(art),internal=artLinear(interior);
+ // Allow underlying structures to show through the thinner regions while
+ // retaining the rich reference palette in the dense interior.
+ float facetTone=.94+.09*mineralHash(floor(F*29.+.5));
+ vec3 colour=base*facetTone*(vec3(.77)+vec3(.19,.12,.05)*warm+vec3(.045,.13,.21)*cool);
+ colour*=mix(1.,.77,clearZone);
+ colour+=internal*trans*vec3(.05,.21,.26)*(.45+.55*window);
+ colour+=light*trans*vec3(.038,.14,.19)*(.24+.76*clearZone);
+ colour+=bounce*trans*vec3(.026,.10,.13)*(.15+.45*tir);
+ float pulse=.82+.18*sin(uTime*1.65+local.y*6.+local.x*4.+depth*4.);
  float planeA=cleavage(local,inside,depth,normalize(vec3(.65,-.48,.57)),-.045,.34);
  float planeB=cleavage(local,inside,depth,normalize(vec3(-.37,.78,.51)),.095,.27);
- float fleck=smoothstep(.78,.94,mineralNoise(mid*24.3+vec3(5.2,3.1,8.4)));
- vec3 glassTint=mix(vec3(.035,.80,.52),vec3(.055,.48,1.),smoothstep(-.30,.30,local.x));
- colour+=internal*vec3(.03,.13,.16)*window*(.6+.4*pulse);
- colour+=artLinear(deeper)*vec3(.032,.077,.097)*(planeA+planeB)*(.40+.60*window);
- colour+=glassTint*(.055*planeA+.035*planeB+.025*fleck)*window*pulse;
- colour+=light*vec3(.045,.15,.20)*window*(.3+.7*grazing);
- colour+=glassEnvironment(R,.032)*grazing*.23+vec3(.32,.68,.94)*sheen*.36;
+ float fleck=smoothstep(.81,.96,mineralNoise(mid*26.3+vec3(5.2,3.1,8.4)));
+ vec3 tint=mix(vec3(.035,.80,.52),vec3(.055,.48,1.),smoothstep(-.30,.30,local.x));
+ colour+=artLinear(deeper+vec3(0.))*vec3(.025,.078,.10)*(planeA+planeB)*trans*pulse;
+ colour+=tint*(.06*planeA+.045*planeB+.016*fleck)*window*pulse;
+ colour+=glassEnvironment(R,.026)*fresnel*.34+vec3(.32,.68,.94)*sheen*.36;
  colour+=vec3(.95,.60,.29)*lanternGlint*.23;
+ // Stable, thickness-dependent alpha: never driven by the light pulse.
+ opacity=clamp(.64+.24*dense+.12*smoothstep(.16,.76,depth)+.18*grazing-.24*clearZone,.48,.985);
  return max(colour,vec3(0.));
 }
 
@@ -202,12 +226,20 @@ void main(){
   if(!black)c+=vec3(.25,.50,.92)*windowSheen*(.21+.29*rim);
   if(!black)c+=metal*vec3(1.42,.99,.59)*sheen*(brass?.55:.26);
   c+=vec3(.012,.065,.074)*rim*(.25+.75*fill)*(black?.20:1.);
-  if(uPower>.9&&!black)c+=vec3(.025,.23,.19)*rim*min(uPower,2.)*.38;
+  
   if(black)c*=.36;
- }else if(m<4.5){float depth=clamp((1.05-length(local))/.29,0.,1.);c=vec3(.0006,.001,.0014)+exp(-5.4*depth)*vec3(.019,.032,.039)*(.25+.75*key);c+=vec3(.04,.65,.18)*uPower*.28;}
- else if(m<5.5){float strength=max(0.,uPower);c=mix(vec3(.002,.018,.022),mix(vec3(.026,.74,.64),vec3(.06,1.,.24),smoothstep(.4,.9,strength)),clamp(.12+.88*strength,0.,1.))*max(1.,strength);}
+ }else if(m<4.5){
+  // Dark machined reverse face: responds only to workshop light.
+  vec3 backN=dot(N,E)<0.?-N:N;
+  float warm=max(0.,dot(backN,lampDir())),cool=max(0.,dot(backN,windowDir()));
+  vec3 metal=vec3(.16,.125,.092);
+  float patina=.72+.48*w.r;
+  c=metal*(vec3(.065)+vec3(.48,.29,.13)*warm+vec3(.18,.34,.58)*cool)*patina;
+  c+=studio(reflect(-E,backN),.68)*metal*.26;
+ }
+ else if(m<5.5){c=vec3(.075,.061,.043)*(vec3(.10)+vec3(.65,.40,.19)*key+vec3(.23,.43,.70)*fill)+studio(R,.63)*vec3(.045,.038,.027);}
  else if(m<6.5){float wave=.50+.50*sin(uTime*3.1+local.y*9.+local.x*7.);vec3 light=mix(vec3(.015,.72,1.8),vec3(.07,1.9,.47),wave);c=light*(.28+3.4*uPower);}
- else if(m>12.5&&m<13.5&&uCoreArtReady>.5){c=referenceGlass(N,E,R);alpha=1.;}
+ else if(m>12.5&&m<13.5&&uCoreArtReady>.5){c=referenceGlass(N,E,R,alpha);}
  else {
   float k=mod(floor(m+.5)-7.,3.),isCore=step(12.5,m);
   vec3 localView=normalize(localEye),surface=normalize(localN);
@@ -323,7 +355,7 @@ void main(){
  }
  vec3 colour=pow(c/(1.+c),vec3(.50));
  if(m>=9.5&&m<12.5&&uPower>1.0){float peak=max(c.r,max(c.g,c.b));vec3 chromatic=pow(max(vec3(0.),c)/(1.+peak),vec3(.50));colour=mix(colour,chromatic,.42*smoothstep(1.,1.42,uPower));}
- if(uCavity>.001){vec3 a=uAperture.xyz;float cone=smoothstep(.55,.995,dot(normalize(p+vec3(.00001)),a));float trans=.018+cone*exp(-2.8*length(p-a*1.08))*(.12+.82*uAperture.w);colour=mix(vec3(.003,.006,.008),colour,mix(1.,trans,uCavity));colour+=vec3(.004,.017,.021)*cone*uCavity*uAperture.w*exp(-3.3*length(p-a*1.08));}
+ if(uCavity>.001){vec3 a=uAperture.xyz;float cone=smoothstep(.55,.995,dot(normalize(p+vec3(.00001)),a));float trans=.018+cone*exp(-2.8*length(p-a*1.08))*(.12+.82*uAperture.w);colour=mix(vec3(.003,.006,.008),colour,mix(1.,trans,uCavity));colour+=vec3(.009,.009,.010)*cone*uCavity*uAperture.w*exp(-3.3*length(p-a*1.08));}
  gl_FragColor=vec4(colour,alpha*uAlpha);
 }`;
 function compile(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,VS));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
@@ -475,8 +507,8 @@ if(assembly&&assembly.layers.length===3){
  let ls=assembly.layers,p=assembly.progress,pulse=2*(.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034)),power=ease((p-.90)/.10)*pulse;
  if(assembly.settled||p>=.999){layer(ls[0].slots,closed(ls[0]),[],1,0,pulse,ls[0].hole);finalRays(ls[0],pulse);return true}
  if(p<.51){let f=ease(p/.16)*(1-ease((p-.34)/.17));layer(ls[2].slots,closed(ls[2]),[],1,f,0,-1,1,true);coreDraw(1.10,1.10+.10*Math.sin(time*.0028))}
- else{let shrink=1-.6156*ease((p-.49)/.19),mid=ease((p-.64)/.16),out=ease((p-.80)/.17);layer(ls[2].slots,closed(ls[2]),[],shrink,0,.24,ls[2].hole);coreDraw(shrink*1.10,1.10);
- if(p>.64)layer(ls[1].slots,closed(ls[1]),[],.62,1-mid,.26,ls[1].hole,ease(mid/.68));if(p>.80)layer(ls[0].slots,closed(ls[0]),[],1,1-out,power,ls[0].hole,ease(out/.68));if(p>.97)finalRays(ls[0],power*ease((p-.97)/.03))}
+ else{let shrink=1-.6156*ease((p-.49)/.19),mid=ease((p-.64)/.16),out=ease((p-.80)/.17);layer(ls[2].slots,closed(ls[2]),[],shrink,0,0,ls[2].hole);coreDraw(shrink*1.10,1.10);
+ if(p>.64)layer(ls[1].slots,closed(ls[1]),[],.62,1-mid,0,ls[1].hole,ease(mid/.68));if(p>.80)layer(ls[0].slots,closed(ls[0]),[],1,1-out,power,ls[0].hole,ease(out/.68));if(p>.97)finalRays(ls[0],power*ease((p-.97)/.03))}
 }else if(transition){
  let q=transition.progress,cal=ease(clamp(q/transition.calibrationPart)),fly=phase<2?ease(clamp((q-transition.calibrationPart)/(1-transition.calibrationPart))):0;
  let tt=calibration(slots,tiles,holeIndex,cal,phase===2);
