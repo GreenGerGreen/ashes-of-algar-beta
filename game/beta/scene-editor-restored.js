@@ -1917,13 +1917,22 @@ function freeButtonOffset(e){
  const bounds=root.getBoundingClientRect(),box=e.getBoundingClientRect(),gap=8;
  if(!bounds.width||!bounds.height||!box.width||!box.height)return null;
  const rects=[];
- const push=el=>{if(!el||el===e||!visible(el))return;const b=el.getBoundingClientRect();if(b.width&&b.height)rects.push(b);};
+ const push=el=>{
+  if(!el||el===e||!visible(el))return;
+  const style=getComputedStyle(el);if(style.visibility==='hidden'||style.visibility==='collapse'||Number(style.opacity)===0)return;
+  const b=el.getBoundingClientRect();
+  // Only actual obstacles intersecting the scene matter. The dock container
+  // covers the entire stage but is transparent and has pointer-events:none.
+  const clipped={left:Math.max(bounds.left,b.left),right:Math.min(bounds.right,b.right),top:Math.max(bounds.top,b.top),bottom:Math.min(bounds.bottom,b.bottom)};
+  if(clipped.right>clipped.left&&clipped.bottom>clipped.top)rects.push(clipped);
+ };
  for(const other of elements()){
   if(other===e||!(other instanceof HTMLButtonElement)||item(key(other))?.deleted)continue;
   push(other);push(detached.get(other)?.node);
  }
- push(panel);
- for(const id of ['p-back','p-journal-button','committee-map-button','version-stack','ae-sync-status','algar-editor-toggle','algar-inventory-button'])push(document.getElementById(id));
+ if(panel.parentNode===root)push(panel);
+ else if(!panel.hidden&&getComputedStyle(panel).display!=='none')for(const section of panel.querySelectorAll('#ae-columns>.ae-section'))push(section);
+ for(const id of ['ae-workspace-tools','p-back','p-journal-button','committee-map-button','version-stack','ae-sync-status','algar-editor-toggle','algar-inventory-button'])push(document.getElementById(id));
  const ownLabel=detached.get(e)?.node,lr=ownLabel&&!ownLabel.hidden?ownLabel.getBoundingClientRect():null;
  const b={left:Math.min(box.left,lr?.left??box.left),top:Math.min(box.top,lr?.top??box.top),right:Math.max(box.right,lr?.right??box.right),bottom:Math.max(box.bottom,lr?.bottom??box.bottom)};
  const minX=bounds.left+gap-b.left,maxX=bounds.right-gap-b.right,minY=bounds.top+gap-b.top,maxY=bounds.bottom-gap-b.bottom;
@@ -1957,17 +1966,17 @@ function add(duplicate,kind='arrow',dialogueRef=''){
  selected=k;lastSignature='';refresh(false);
  renderFields();const bounds=root.getBoundingClientRect();positionPanel(panel.getBoundingClientRect().left-bounds.left,panel.getBoundingClientRect().top-bounds.top);
  const created=find(k);const previousCollapse=collapseSections.map(s=>s.classList.contains('ae-collapsed'));let offset=created&&freeButtonOffset(created);
- if(!offset){for(const section of collapseSections){collapseBlock(section,true);positionPanel(panel.getBoundingClientRect().left-bounds.left,panel.getBoundingClientRect().top-bounds.top);offset=created&&freeButtonOffset(created);if(offset)break;}}
+ if(!offset&&panel.parentNode===root){for(const section of collapseSections){collapseBlock(section,true);positionPanel(panel.getBoundingClientRect().left-bounds.left,panel.getBoundingClientRect().top-bounds.top);offset=created&&freeButtonOffset(created);if(offset)break;}}
  if(!offset){
   collapseSections.forEach((s,i)=>collapseBlock(s,previousCollapse[i]));
   delete r.extra[k];delete r.elements[k];extras.get(k)?.remove();extras.delete(k);
   selected=priorSelected;lastSignature='';refresh();renderFields();
-  say(gridEnabled?'Нет свободного перекрестия сетки. Уменьшите шаг, переместите окно или выключите сетку.':'Нет свободного места для новой кнопки. Освободите участок сцены или переместите окно редактора.');return;
+  say(gridEnabled?'Нет свободного перекрестия сетки. Уменьшите шаг или выключите сетку.':'Нет свободного места для новой кнопки. Освободите участок игрового поля.');return;
  }
  undo.push(before);trimHistory(undo);redo=[];
  r.elements[k].x=(r.elements[k].x||0)+offset.x;
  r.elements[k].y=(r.elements[k].y||0)+offset.y;
- newButtonKey=k;lastSignature='';refresh();select(k);if(gridEnabled)snapCurrentButton();persist();return k;
+ newButtonKey=k;lastSignature='';refresh();select(k);if(gridEnabled)snapCurrentButton();persist();say('Кнопка добавлена.');return k;
 }
 panel.onclick=ev=>{
  const a=ev.target.closest('button')?.dataset.act;if(!a)return;
