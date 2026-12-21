@@ -1482,7 +1482,7 @@ style.textContent+='#ae-dialogue-window .ae-dialogue-toolbar{display:grid;grid-t
 function playableDialogueLines(rows){
  return rows.flatMap((row,i)=>{
   if(!dialogueRowPlayable(row))return [];
-  if(row.magicOnly&&row.magicAnchor&&!dialogueRowPlayable(rows[i-1]))return [];
+  if(row.magicOnly&&row.magicAnchor&&!dialogueRowPlayable(rows[i-1]))return window.algarMagic.hasFreeEnergy(row)&&!window.algarMagic.hasResonance(row)&&!window.algarMagic.hasEcho(row)?[{...row,magicAnchor:''}]:[];
   if(row.rowType==='call'&&row.callAnchor&&!dialogueRowPlayable(rows[i-1]))return [{...row,callAnchor:''}];
   return [row];
  });
@@ -1567,14 +1567,13 @@ function drawDialogue(editKey=selected){const p=dialogueRecord(editKey);if(!p){o
  const pin=document.createElement('label'),check=document.createElement('input');
  check.type='checkbox';check.checked=!!row.magicAnchor;check.disabled=magic.hasResonance(row)||magic.hasEcho(row)||!magic.host(lines,i)&&!check.checked;
  check.onchange=()=>edit('magicAnchor',check.checked?'previous':'');
- pin.append(check,magic.hasResonance(row)?' Связь предыдущей и следующей реплик':' Прикрепить к предыдущей реплике');box.append(pin);if(magic.hasResonance(row)){const hint=document.createElement('small');hint.textContent=magic.resonancePair(lines,i)?'Резонанс работает до переключения второй реплики.':'Поставьте эффект между двумя репликами разных персонажей.';box.append(hint);}
+ pin.append(check,magic.hasResonance(row)?' Связь предыдущей и следующей реплик':magic.hasEcho(row)?' После исчезновения предыдущего Зова':' Прикрепить к предыдущей реплике');box.append(pin);if(magic.hasResonance(row)){const hint=document.createElement('small');hint.textContent=magic.resonancePair(lines,i)?'Резонанс работает до переключения второй реплики.':'Поставьте эффект между двумя репликами разных персонажей.';box.append(hint);}
  magic.picker(box,row,edit,{click(j){
   const current=p.lines[i],owner=magic.linked(p.lines,i),origin=dialogueOrigin(editKey);
-  if(current.magicAnchor&&(!owner||!dialogueRowPlayable(owner))){say('Перед эффектом нужна реплика');return;}
-  const effects=magic.items(current),isTransfer=magic.paired(effects[j]?.magicId),pair=isTransfer?magic.resonancePair(p.lines,i):null;if(isTransfer&&!pair){say('Передача резонанса должна находиться между двумя репликами разных персонажей');alert('Расположите эффект между двумя непустыми репликами разных персонажей.');return;}if(effects[j]?.magicId==='resonance-echo'&&owner?.rowType!=='call'){alert('Поместите остаточное эхо сразу после реплики «Зов».');return;}const fx=magic.bind(effects[j],pair?.source||owner);if(pair)fx.receiverSpeaker=pair.receiver.speaker;const preview=owner?{...owner,magicFx:fx}:{speaker:'',text:'',stageEffect:true,magicFx:fx};
+  const effects=magic.items(current),id=effects[j]?.magicId,isTransfer=magic.paired(id),pair=isTransfer?magic.resonancePair(p.lines,i):null;if(id==='resonance-transfer'&&!pair){alert('Передача резонанса: поставьте эффект между двумя непустыми репликами разных персонажей.');return;}if(current.magicAnchor&&(!owner||!dialogueRowPlayable(owner))&&!['resonance-focus','resonance-conflict'].includes(id)){alert('Перед эффектом нужна непустая реплика.');return;}if(effects[j]?.magicId==='resonance-echo'&&owner?.rowType!=='call'){alert('Поместите остаточное эхо сразу после реплики «Зов».');return;}const source=pair?.source||(owner&&dialogueRowPlayable(owner)?owner:null),fx=magic.bind(effects[j],source);if(pair)fx.receiverSpeaker=pair.receiver.speaker;const preview=source?{...source,magicFx:fx}:{speaker:'',text:'',stageEffect:true,magicFx:fx};const echoHost=id==='resonance-echo'&&source?.callAnchor&&source.callOffset?previousCallPose(p.lines,i-1):null;
   rememberDialogue(editKey,timeline,body);dialogueWindow.hidden=true;mode(false);
-  dialoguePreview(editKey,[preview],null,{magic:true,...(pair?{resonanceReceiver:{...pair.receiver}}:{}),onSave:patched=>{
-   effects[j]=magic.settings(patched.magicFx);p.lines[i]=magic.card({...current,effects},!!current.magicAnchor);dirty=true;persist();
+  dialoguePreview(editKey,[preview],null,{magic:true,...(pair?{resonanceReceiver:{...pair.receiver}}:{}),...(echoHost?{echoHost:{...echoHost}}:{}),onSave:patched=>{
+   effects[j]=magic.settings(patched.magicFx);p.lines[i]=magic.card({...current,effects},!!source&&!!current.magicAnchor);dirty=true;persist();
   },onClose:()=>{mode(true);selected=origin?key(origin):'';thoughtsOnly=isThought;openDialogue(editKey);}},
   {scale:p.dialogueScale??100,x:p.dialogueX??0,y:p.dialogueY??0,rosterRows:p.lines.filter(r=>!r.magicOnly)});
  }},dialogueWindow,p,i,chars);
