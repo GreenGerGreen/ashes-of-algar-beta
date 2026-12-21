@@ -85,53 +85,68 @@ window.algarMagic=(()=>{
  const el=tag=>document.createElement(tag);
 
  // Continuous, resolution-independent transfer on a transparent scene layer.
- // Source charges, threads form, the packet travels, then the receiver flashes.
+ // The crystals exchange information by reproducing the same pulse pattern.
  const transferClamp=n=>Math.max(0,Math.min(1,n));
  const ease=n=>{n=transferClamp(n);return n*n*(3-2*n);};
- function transferPoint(t,a,b,bend,phase=0){
-  const dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.hypot(dx,dy)),arc=Math.sin(Math.PI*t);
-  const offset=arc*(bend+Math.sin(t*11+phase)*bend*.12);
-  return {x:a.x+dx*t-dy/len*offset,y:a.y+dy*t+dx/len*offset};
- }
+ // Information is encoded in the pulse rhythm, not carried along a visible line.
+ const resonanceBeats=[{at:.12,amp:.68},{at:.41,amp:1},{at:.89,amp:.60},{at:1.15,amp:.93},{at:1.60,amp:.78}];
+ const resonanceDelay=.23;
+ function resonanceEnvelope(t){return t<0||t>.34?0:ease(t/.065)*(1-ease((t-.065)/.275));}
  function paintTransfer(ctx,w,h,row,time){
   const v=defaults(row),s=h/562.5,cl=x=>Math.max(2,Math.min(98,x)),a={x:w*cl(v.magicX)/100,y:h*cl(v.magicY)/100},b={x:w*cl(v.magicGlowX)/100,y:h*cl(v.magicGlowY)/100};
+  const strength=v.magicAlpha/100*Math.min(2,v.magicIntensity/100),size=v.magicSize/100,spread=v.magicGlowSize/100;
   ctx.clearRect(0,0,w,h);
-  const t=time,charge=ease(t/.30)*(1-ease((t-.58)/.46)),head=ease((t-.30)/1.12),arrive=ease((t-1.36)/.17)*(1-ease((t-1.60)/.60)),fade=1-ease((t-1.52)/.55),strength=v.magicAlpha/100*Math.min(2,v.magicIntensity/100),size=v.magicSize/100,spread=v.magicGlowSize/100;
-  const len=Math.hypot(b.x-a.x,b.y-a.y),bend=Math.min(len*.12,52*s)*size,phase=t*8;
-  const pos=(p,offset=0)=>transferPoint(p,a,b,bend+offset,phase);
-  function halo(p,r,power,color){
+  function halo(p,r,power,receiver){
    if(power<=.001||r<=0)return;
-   ctx.globalAlpha=Math.min(1,power*strength);const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
-   g.addColorStop(0,'rgba(240,255,255,.98)');g.addColorStop(.09,'rgba(184,255,242,.92)');g.addColorStop(.25,color);g.addColorStop(.55,'rgba(20,202,198,.19)');g.addColorStop(1,'rgba(20,202,198,0)');
+   ctx.globalAlpha=Math.min(1,power*strength);
+   const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
+   g.addColorStop(0,'rgba(244,255,255,.98)');g.addColorStop(.10,receiver?'rgba(170,235,255,.9)':'rgba(177,255,215,.9)');
+   g.addColorStop(.27,receiver?'rgba(47,178,255,.48)':'rgba(42,241,174,.48)');
+   g.addColorStop(.58,'rgba(31,205,201,.12)');g.addColorStop(1,'rgba(20,202,198,0)');
    ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,2*r,2*r);
   }
-  function ring(p,r,alpha){if(alpha<=0||r<=0)return;ctx.globalAlpha=Math.min(1,alpha*strength);ctx.strokeStyle='#9fffee';ctx.lineWidth=Math.max(.65,s);ctx.beginPath();ctx.arc(p.x,p.y,r,0,2*Math.PI);ctx.stroke();}
-  ctx.save();ctx.globalCompositeOperation='lighter';
-  halo(a,Math.max(8,52*s*spread),charge,'rgba(47,231,185,.65)');
-  if(t>.08&&t<.78)ring(a,(8+36*ease((t-.08)/.70))*s*spread,charge*.65);
-  if(t>.25&&fade>0){
-   const end=Math.max(.001,head),tail=Math.max(0,head-.38);
-   for(let k=0;k<3;k++){
-    const offset=(k-1)*8*s*size,from=k===0?0:Math.max(0,tail-.15);ctx.beginPath();
-    for(let j=0;j<=48;j++){const u=from+(end-from)*j/48,p=pos(u,offset);if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}
-    ctx.globalAlpha=Math.min(1,fade*strength*(k===0?.65:.28));ctx.strokeStyle=['#7affdf','#47cfff','#4de8bb'][k];ctx.lineWidth=Math.max(.55,(k===0?1.8:1)*s*size);ctx.shadowColor='#1ce9cc';ctx.shadowBlur=10*s;ctx.stroke();
+  function wave(p,age,amp,receiver){
+   if(age<0||age>.78)return;
+   const q=age/.78,fade=ease(age/.09)*(1-ease((age-.10)/.68));
+   const radius=(8+q*86)*s*size;
+   if(radius<=0)return;
+   ctx.globalAlpha=Math.min(1,fade*amp*strength*.51);
+   ctx.strokeStyle=receiver?'#82dfff':'#7fffc7';
+   ctx.lineWidth=Math.max(.45,(1.4-q*.8)*s);
+   ctx.shadowColor=receiver?'#279eff':'#17e7aa';ctx.shadowBlur=8*s;
+   // Closed, slightly breathing wavefronts, with no direction toward the other crystal.
+   ctx.beginPath();
+   for(let i=0;i<=100;i++){
+    const angle=i/100*Math.PI*2;
+    const r=radius*(1+.028*Math.sin(angle*5-age*13)+.015*Math.sin(angle*9+age*11));
+    const x=p.x+Math.cos(angle)*r,y=p.y+Math.sin(angle)*r*.94;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
    }
-   ctx.shadowBlur=0;
-   for(let i=0;i<26;i++){
-    const u=head-i*.017;if(u<0||u>1)continue;
-    const p=pos(u,Math.sin(i*2.8+t*7)*9*s*size),weight=(1-i/30)*fade,rad=(.7+(i%5)*.37)*s*size;
-    ctx.globalAlpha=Math.min(1,weight*strength);ctx.fillStyle=i%3?'#88ffdb':'#c2f7ff';ctx.beginPath();ctx.arc(p.x,p.y,rad,0,Math.PI*2);ctx.fill();
-   }
-   halo(pos(head),Math.max(6,27*s*size),fade*ease((t-.26)/.2),'rgba(30,222,240,.7)');
+   ctx.closePath();ctx.stroke();ctx.shadowBlur=0;
+   const r2=radius*.86;
+   ctx.globalAlpha=Math.min(1,fade*amp*strength*.14);ctx.lineWidth=Math.max(.45,2.5*s);
+   ctx.beginPath();ctx.ellipse(p.x,p.y,r2,r2*.94,0,0,Math.PI*2);ctx.stroke();
   }
-  halo(b,Math.max(8,73*s*spread),arrive,'rgba(75,245,205,.8)');
-  if(t>1.38){const q=transferClamp((t-1.38)/.72);ring(b,(9+55*q)*s*spread,(1-q)*arrive*.9);ring(b,(5+31*q)*s*spread,(1-q)*arrive*.48);}
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  let source=0,receiver=0;
+  resonanceBeats.forEach(({at,amp},i)=>{
+   // The receiver reproduces exactly the same rhythm, initially weak and then in resonance.
+   const delay=resonanceDelay*(1-i*.11),gain=.42+i*.14;
+   source+=amp*resonanceEnvelope(time-at);
+   receiver+=amp*gain*resonanceEnvelope(time-at-delay);
+   wave(a,time-at,amp,false);wave(b,time-at-delay,amp*gain,true);
+  });
+  halo(a,Math.max(4,52*s*spread),source,false);
+  halo(b,Math.max(4,59*s*spread),receiver,true);
+  // A short simultaneous confirmation pulse closes the information exchange.
+  const ack=resonanceEnvelope(time-2.02)*.66;
+  halo(a,Math.max(4,44*s*spread),ack,false);halo(b,Math.max(4,49*s*spread),ack,true);
   ctx.restore();
  }
  function transferCanvas(host,row,loop,motion){
   const canvas=el('canvas');canvas.width=1000;canvas.height=563;canvas.style.cssText='display:block;width:100%;height:100%;pointer-events:none';host.append(canvas);
   const ctx=canvas.getContext('2d');if(!ctx)return {refresh(){},stop(){}};
-  let raf=0,stopped=false,started=null,now=motion?0:1.48;
+  let raf=0,stopped=false,started=null,now=motion?0:1.34;
   function draw(){const r=canvas.getBoundingClientRect(),ratio=r.width/r.height;if(ratio>0){const width=Math.max(320,Math.min(1920,Math.round(563*ratio)));if(canvas.width!==width)canvas.width=width;}paintTransfer(ctx,canvas.width,canvas.height,row,now);}
   function tick(timestamp){if(stopped||!canvas.isConnected)return;if(started===null)started=timestamp;const duration=2.35,elapsed=(timestamp-started)/1000*(defaults(row).magicSpeed/100);now=loop?elapsed%duration:Math.min(duration,elapsed);draw();if(loop||elapsed<duration)raf=requestAnimationFrame(tick);}
   if(motion)raf=requestAnimationFrame(tick);else draw();
@@ -166,9 +181,9 @@ window.algarMagic=(()=>{
   }
   const panel=el('details'),title=el('summary');title.textContent='Передача резонанса · две точки';panel.open=true;panel.append(title);bar.append(panel);
   Object.assign(bar.style,{maxWidth:'44%',maxHeight:'72%',overflowY:'auto'});
-  const hint=el('small');hint.textContent='Перетащи источник и получателя на кристаллы. Точки привязаны к кадру сцены.';panel.append(hint);
+  const hint=el('small');hint.textContent='Перетащи источник и получателя на кристаллы. Получатель повторяет ритм источника. Между ними нет видимой связи.';panel.append(hint);
   const inputs={};
-  for(const [key,label] of [['magicSize','Толщина потока'],['magicGlowSize','Размер вспышек'],['magicIntensity','Свечение'],['magicAlpha','Непрозрачность'],['magicSpeed','Скорость']]){
+  for(const [key,label] of [['magicSize','Радиус волн'],['magicGlowSize','Размер вспышек'],['magicIntensity','Свечение'],['magicAlpha','Непрозрачность'],['magicSpeed','Скорость']]){
    const l=el('label'),input=inputs[key]=el('input'),out=el('output');input.type='range';[input.min,input.max]=ranges[key];input.value=defaults(row)[key];out.textContent=input.value+'%';
    input.oninput=()=>{row[key]=Number(input.value);out.textContent=input.value+'%';placeTransfer(state);};l.style.cssText='display:flex;gap:6px;align-items:center';input.style.cssText='min-width:0;flex:1';l.append(label,input,out);panel.append(l);
   }

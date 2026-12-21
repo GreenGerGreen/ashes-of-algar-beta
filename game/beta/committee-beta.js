@@ -1011,7 +1011,7 @@ function editorDialogueLine(){
   if(!s.layout&&s.stageIndex!==s.index){
    s.stageIndex=s.index;
    if(row.magicAudio){prepareCrystalVoice();playCrystalVoice(s.stageVoice={node:editorActor},s);}
-   const duration=Math.max(...row.magicEffects.map(f=>(!f.until&&f.magicSeconds)||1.608*100/(f.magicSpeed||100)+.85));
+   const duration=Math.max(...row.magicEffects.map(f=>(!f.until&&f.magicSeconds)||(f.magicId==='resonance-transfer'?2.35:1.608)*100/(f.magicSpeed||100)+.85));
    s.stageTimer=setTimeout(()=>{if(editorDialogue===s&&s.rows[s.index]===row)editorAdvanceDialogue();},duration*1000);
   }
   return;
