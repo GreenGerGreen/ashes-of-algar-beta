@@ -106,26 +106,40 @@ window.algarMagic=(()=>{
    ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,2*r,2*r);
   }
   function wave(p,age,amp,receiver){
-   if(age<0||age>.78)return;
-   const q=age/.78,fade=ease(age/.09)*(1-ease((age-.10)/.68));
-   const radius=(8+q*86)*s*size;
-   if(radius<=0)return;
-   ctx.globalAlpha=Math.min(1,fade*amp*strength*.51);
-   ctx.strokeStyle=receiver?'#82dfff':'#7fffc7';
-   ctx.lineWidth=Math.max(.45,(1.4-q*.8)*s);
-   ctx.shadowColor=receiver?'#279eff':'#17e7aa';ctx.shadowBlur=8*s;
-   // Closed, slightly breathing wavefronts, with no direction toward the other crystal.
-   ctx.beginPath();
-   for(let i=0;i<=100;i++){
-    const angle=i/100*Math.PI*2;
-    const r=radius*(1+.028*Math.sin(angle*5-age*13)+.015*Math.sin(angle*9+age*11));
-    const x=p.x+Math.cos(angle)*r,y=p.y+Math.sin(angle)*r*.94;
-    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   if(age<0||age>.86)return;
+   const q=age/.86,fade=ease(age/.11)*(1-ease((age-.12)/.74));
+   const radius=(9+q*100)*s*size;
+   if(radius<=0||fade<=.001||strength<=0)return;
+   const target=receiver?a:b,heading=Math.atan2(target.y-p.y,target.x-p.x);
+   const ux=Math.cos(heading),uy=Math.sin(heading);
+   const power=Math.min(1,fade*amp*strength);
+   // Open, tapered brush-like wavefronts. Their backs dissolve into the air.
+   function ribbon(rad,halfAngle,width,alpha,offset,echo=false){
+    if(rad<=0)return;
+    const N=76,outer=[],inner=[];
+    for(let i=0;i<=N;i++){
+     const u=i/N,local=(u*2-1)*halfAngle,angle=heading+local+offset;
+     const taper=Math.pow(Math.sin(Math.PI*u),1.4);
+     const texture=1+.055*Math.sin(local*3.2-age*4.6)+.023*Math.sin(local*7+age*6);
+     const r=rad*texture,thick=Math.max(.02,width*taper*(.78+.22*Math.sin(local*4-age*5)));
+     outer.push([p.x+Math.cos(angle)*(r+thick),p.y+Math.sin(angle)*(r+thick)]);
+     inner.push([p.x+Math.cos(angle)*(r-thick),p.y+Math.sin(angle)*(r-thick)]);
+    }
+    const gradient=ctx.createLinearGradient(p.x-ux*rad*.90,p.y-uy*rad*.90,p.x+ux*rad*1.08,p.y+uy*rad*1.08);
+    gradient.addColorStop(0,'rgba(24,190,190,0)');
+    gradient.addColorStop(.22,'rgba(45,213,201,.025)');
+    gradient.addColorStop(.46,receiver?'rgba(59,173,245,.18)':'rgba(42,214,170,.18)');
+    gradient.addColorStop(.76,receiver?'rgba(96,211,255,.57)':'rgba(91,248,202,.57)');
+    gradient.addColorStop(1,echo?'rgba(119,242,229,.56)':'rgba(216,255,244,.94)');
+    ctx.globalAlpha=Math.min(1,power*alpha);ctx.fillStyle=gradient;
+    ctx.shadowColor=receiver?'#43b8f4':'#3de6b4';ctx.shadowBlur=(echo?12:7)*s;
+    ctx.beginPath();outer.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    for(let i=N;i>=0;i--)ctx.lineTo(inner[i][0],inner[i][1]);
+    ctx.closePath();ctx.fill();ctx.shadowBlur=0;
    }
-   ctx.closePath();ctx.stroke();ctx.shadowBlur=0;
-   const r2=radius*.86;
-   ctx.globalAlpha=Math.min(1,fade*amp*strength*.14);ctx.lineWidth=Math.max(.45,2.5*s);
-   ctx.beginPath();ctx.ellipse(p.x,p.y,r2,r2*.94,0,0,Math.PI*2);ctx.stroke();
+   // One fine luminous crest, with a very soft offset echo. No ring or bridge.
+   ribbon(radius,2.32,Math.max(.28,(1.35-q*.62)*s),.82,.10*Math.sin(age*5));
+   ribbon(radius*.91,1.77,Math.max(.5,(2.5-q)*s),.24,-.14+.10*Math.sin(age*4),true);
   }
   ctx.save();ctx.globalCompositeOperation='lighter';
   let source=0,receiver=0;
@@ -148,7 +162,7 @@ window.algarMagic=(()=>{
   const ctx=canvas.getContext('2d');if(!ctx)return {refresh(){},stop(){}};
   let raf=0,stopped=false,started=null,now=motion?0:1.34;
   function draw(){const r=canvas.getBoundingClientRect(),ratio=r.width/r.height;if(ratio>0){const width=Math.max(320,Math.min(1920,Math.round(563*ratio)));if(canvas.width!==width)canvas.width=width;}paintTransfer(ctx,canvas.width,canvas.height,row,now);}
-  function tick(timestamp){if(stopped||!canvas.isConnected)return;if(started===null)started=timestamp;const duration=2.35,elapsed=(timestamp-started)/1000*(defaults(row).magicSpeed/100);now=loop?elapsed%duration:Math.min(duration,elapsed);draw();if(loop||elapsed<duration)raf=requestAnimationFrame(tick);}
+  function tick(timestamp){if(stopped||!canvas.isConnected)return;if(started===null)started=timestamp;const duration=2.5,elapsed=(timestamp-started)/1000*(defaults(row).magicSpeed/100);now=loop?elapsed%duration:Math.min(duration,elapsed);draw();if(loop||elapsed<duration)raf=requestAnimationFrame(tick);}
   if(motion)raf=requestAnimationFrame(tick);else draw();
   return {refresh:draw,stop(){stopped=true;cancelAnimationFrame(raf);}};
  }
