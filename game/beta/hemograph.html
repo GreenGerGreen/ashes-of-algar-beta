@@ -47,24 +47,37 @@ button:active{background:#526e66}#panel{background:radial-gradient(ellipse at 50
 #right{left:40.7%;width:23.85%;padding:.85cqw .75cqw}#right .analysisHead{font-size:1.15cqw}#remainingTime{font-size:1.35cqw}
 #controls{left:66.25%;width:25.5%;padding:.55cqw .75cqw}
 #foot{left:25%;width:50%;bottom:1.15%;padding:.12cqw 0;background:#151412;font-size:.95cqw;text-shadow:none}
+/* Microscopic optical field. All controls are live overlays, never baked into the artwork. */
+html,body{background:#102e36}#shell{background:#123a42}#scope{filter:none}
+#gameTitle{opacity:1;left:36%;width:28%;top:0%;padding:.32cqw .8cqw .2cqw;border:1px solid #d5cfac85;border-radius:0 0 1.2cqw 1.2cqw;background:linear-gradient(180deg,#193a43ed,#24535dcc);font-size:2.45cqw;color:#edf6ea;text-shadow:0 1px 5px #143b43;letter-spacing:.025em}
+#headerPhase{left:34%;top:4.7%;width:32%;height:3.3%;border:1px solid #c8d4b68c;border-radius:1cqw;background:#1a414bdc}#phase{font-size:1.04cqw;color:#e2eee3}
+#close{opacity:1;right:1.4%;top:1.5%;width:3.5cqw;height:3.5cqw;border:1px solid #d8d1b3;background:#123d47dc;box-shadow:none;color:#edf7ed}
+#status,#right,#controls{border:1px solid #c4d2b99e;box-shadow:0 2px 8px #0e344b55,inset 0 0 0 2px #98c7c018;border-radius:.9cqw;background:linear-gradient(145deg,#153f4be9,#15333ee8);color:#e5f3ed}
+#status{left:1.5%;top:81.3%;width:30%;height:16.2%;padding:.45cqw .7cqw;display:block}#status::before{content:'Целевые структуры';display:block;font-size:1.22cqw;color:#e5efdf;text-align:center;border-bottom:1px solid #c5d6c035;padding-bottom:.24cqw}
+#specimens{height:auto;min-height:0;margin:.12cqw 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.15cqw;align-items:start}#specimens .specimenRow{flex-direction:column;justify-content:center;text-align:center;gap:.12cqw;min-width:0;padding:.12cqw .1cqw;font-size:.94cqw;line-height:1.12;text-shadow:none}#specimens .specimenRow canvas{width:3.05cqw;height:3.05cqw}#specimens .specimenRow span{flex:none;min-height:1.55cqw;color:#edf7ea;display:block}#specimens .specimenRow small:not(.inFlight){display:none}#specimens .specimenRow b{font-size:1.02cqw;min-width:0;color:#e4eed7;text-align:center}#specimens .specimenRow small.inFlight{font-size:.72cqw;display:block;white-space:nowrap;margin:0}
+#right{left:68%;top:81.3%;width:30.5%;height:16.2%;padding:.65cqw .9cqw}#right .analysisHead{font-size:1.25cqw;color:#e9f4ed}#remainingTime{font-size:1.8cqw;color:#eaf7ed}#right .meter{height:.64cqw;margin:.24cqw 0 .4cqw;border-color:#aecbc383;background:#13333d}#flow{font-size:1.05cqw;text-shadow:none;line-height:1.2}
+#errorPanel{left:76%;top:91.3%;width:21%;height:4.2%;background:none;gap:.55cqw;justify-content:flex-end;color:#e9f2e7}#errorPanel::before{content:'Ошибки';font-size:.96cqw}#errorDots i{border-color:#b9d1c5;background:#2c5660;box-shadow:none}#errorCount{font-size:1.15cqw;color:#e3efdf}
+#controls{left:33%;top:91%;width:34%;height:5.7%;padding:.15cqw .5cqw;background:#153f4bdb;gap:.05cqw}#order,#flash,#emptyControls{font-size:.93cqw;color:#daf1e7;line-height:1.12}#focusLens{font-size:.9cqw;background:#255e69;border-color:#a6d0c0;padding:.1em .65em;box-shadow:none}
+#foot{left:32%;width:36%;bottom:.3%;padding:.1cqw;background:transparent;color:#e6eee0;font-size:.72cqw;text-shadow:0 1px 4px #12313a}
+#panel{background:radial-gradient(ellipse at 50% 0%,#416774,#183e49 85%);border:1px solid #b1c7bb;color:#e9f4e8;box-shadow:0 0 0 4px #244c55,0 18px 60px #08253099}#panel h2,#panel p{color:#e9f4e8}#panel button{background:linear-gradient(#42767e,#25505a);border-color:#b5c8b3;box-shadow:none}#modal{background:#133c4b90}
 </style></head><body><main id="shell"><canvas id="scope" width="1600" height="900" aria-label="Поле микроскопа с четырьмя заслонками"></canvas><h1 id="gameTitle">Гемограф</h1><header id="headerPhase"><div id="phase"></div><div id="instruction"></div></header>
 <section id="status" aria-label="Цели анализа"><div id="specimens"></div></section>
 <aside id="right"><div class="analysisHead"><span>Время анализа</span><strong id="remainingTime">01:35</strong></div><div class="meter"><i id="sample"></i></div><p id="flow" class="flow"></p></aside>
 <aside id="errorPanel" aria-label="Ошибки анализа"><div id="errorDots" aria-hidden="true"><i></i><i></i><i></i></div><strong id="errorCount">0 / 3</strong><div class="meter bad"><i id="dirt"></i></div></aside>
 <aside id="controls"><div id="emptyControls">Чистота пробы</div><div id="order" hidden></div><button id="focusLens" hidden type="button">Фокусировка линзы</button><p id="flash" aria-live="polite"></p></aside>
-<div id="foot">Открытый клапан — в цилиндр · Закрытый — в круглый расщепитель</div>
+<div id="foot">Зелёный наноклапан — в коллектор · Фиолетовый — в расщепитель</div>
 <button id="close" aria-label="Закрыть">×</button><div id="modal"><div id="panel"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="analysisReport" hidden></div><button id="proceed"></button><button id="leave" hidden>Завершить анализ</button></div></div></main>
 
 <script>
 (()=>{'use strict';
-const $=id=>document.getElementById(id),cv=$('scope'),W=1600,H=900,cx=800,cy=270,R=160;let ctx=cv.getContext('2d'),renderScale=1;let specimensReady=false,artFailed=false,specimenHudKey='';const specimenImages=Object.create(null);const atlasKinds=['blood','white','platelet','arc','depleted','healing','anomaly','toxin','foreign','velin','eyrit','alvey','merit','lumar','seyrin'];
+const $=id=>document.getElementById(id),cv=$('scope'),W=1600,H=900,cx=800,cy=257,R=165;let ctx=cv.getContext('2d'),renderScale=1;let specimensReady=false,artFailed=false,specimenHudKey='';const specimenImages=Object.create(null);const atlasKinds=['blood','white','platelet','arc','depleted','healing','anomaly','toxin','foreign','velin','eyrit','alvey','merit','lumar','seyrin'];
 const types={blood:{name:'Клетка крови',c:'#b85b6b'},arc:{name:'Активный энарин',c:'#76e4d3'},foreign:{name:'Чужеродное соединение',c:'#c7a2ef'},anomaly:{name:'Нестабильный энарин',c:'#f0cf86'},white:{name:'Лейкоцит',c:'#e6e2d6'},platelet:{name:'Тромбоцит',c:'#e6a184'},toxin:{name:'Продукт распада энарина',c:'#bc8a65'},healing:{name:'Связанный энарин',c:'#55c99a'},depleted:{name:'Истощённый энарин',c:'#8eabbc'},velin:{name:'Велин',c:'#48cb88',role:'Связь с тканями'},eyrit:{name:'Эйрит',c:'#6db9f5',role:'Передача энергии'},alvey:{name:'Альвей',c:'#ae80e5',role:'Стабилизация заряда'},merit:{name:'Мерит',c:'#eee7d6',role:'Защита от перегрузки'},lumar:{name:'Люмар',c:'#efcc72',role:'Свечение татуировки'},seyrin:{name:'Сейрин',c:'#a8c1d5',role:'Перенос через кровь'}};
 const phases=[
 {name:'I. Накопление и перенос',hint:'Выдели активный энарин, велин и сейрин. Пульсация ускоряет кровоток. Избыток нужного вещества отводится без штрафа.',need:{arc:5,velin:4,seyrin:4},duration:95,spawn:1.06,speed:4.18,junk:['blood','white','platelet','depleted','healing']},
 {name:'II. Передача и защита',hint:'Собирай эйрит → альвей → мерит. Нужное вещество вне очереди будет отведено без штрафа. Посторонние вещества загрязняют пробу.',need:{eyrit:5,alvey:5,merit:5},order:['eyrit','alvey','merit'],duration:120,spawn:.88,speed:3.72,junk:['blood','white','platelet','toxin','healing','depleted','arc','foreign','velin']},
 {name:'III. Следы перегрузки',hint:'Выдели люмар, нестабильный энарин и чужеродное соединение. У скрытого энарина заметен золотистый край. Фокус раскрывает его на 5 с, восстановление — 4 с.',need:{lumar:5,anomaly:5,foreign:4},duration:120,spawn:.79,speed:3.36,junk:['blood','white','platelet','toxin','healing','arc','depleted','eyrit','alvey','merit','seyrin']}
 ];
-const lanes=[{x:486,y:222,s:-1,upper:true,key:'q'},{x:480,y:438,s:-1,upper:false,key:'a'},{x:1125,y:222,s:1,upper:true,key:'e'},{x:1128,y:438,s:1,upper:false,key:'d'}];
+const lanes=[{x:367,y:271,s:-1,upper:true,key:'q'},{x:369,y:491,s:-1,upper:false,key:'a'},{x:1230,y:272,s:1,upper:true,key:'e'},{x:1230,y:490,s:1,upper:false,key:'d'}];
 let hudAt=0;let stage=0,mode='intro',particles=[],counts={},contamination=0,elapsed=0,acc=0,last=0,openGates=[false,false,false,false],sound=null,noticeUntil=0,complete=false,finalCounts={},lastLane=-1,flashTimes=[0,0,0,0],outcomes=[];
 const ambient=Array.from({length:0},()=>({x:Math.random()*800-400,y:Math.random()*800-400,r:7+Math.random()*21,a:Math.random()*6.28,sp:.1+Math.random()*.32,alpha:.09+Math.random()*.16}));
 function audio(){try{if(!sound)sound=new (window.AudioContext||window.webkitAudioContext)();if(sound.state==='suspended')sound.resume()}catch(e){}}
@@ -75,20 +88,20 @@ function prep(){const p=phases[stage];mode='intro';specimenHudKey='';$('proceed'
 function nextKind(){const order=phases[stage].order;return order?order[orderIndex%order.length]:null}
 function remaining(k){return Math.max(0,(phases[stage].need[k]||0)-(counts[k]||0)-(reserved[k]||0))}
 function classify(k){const p=phases[stage];if(!Object.prototype.hasOwnProperty.call(p.need,k))return 'foreign';if(remaining(k)===0)return 'surplus';if(p.order&&k!==nextKind())return 'waiting';return 'target'}
-function hud(){const p=phases[stage];$('phase').textContent=p.name;$('instruction').textContent=p.hint;const hudKey=stage+'|'+specimensReady+'|'+Object.values(counts).join(',')+'|'+Object.values(reserved).join(',')+'|'+orderIndex;if(hudKey!==specimenHudKey){specimenHudKey=hudKey;$('specimens').replaceChildren(...Object.entries(p.need).map(([k,n])=>{let div=document.createElement('div');div.className='specimenRow '+(remaining(k)===0?'quotaDone':(p.order&&k===nextKind()?'nextTarget':''));div.style.color=types[k].c;let thumb=document.createElement('canvas');thumb.width=thumb.height=72;let src=specimen(k),tc=thumb.getContext('2d');if(src){let scale=Math.min(72/src.width,72/src.height);tc.drawImage(src,(72-src.width*scale)/2,(72-src.height*scale)/2,src.width*scale,src.height*scale)}let label=document.createElement('span');label.textContent=types[k].name;if(types[k].role){let role=document.createElement('small');role.textContent=types[k].role;label.appendChild(role)}let count=document.createElement('b');count.textContent=Math.min(n,counts[k]||0)+' / '+n;if(reserved[k]>0){const inFlight=document.createElement('small');inFlight.className='inFlight';inFlight.textContent='+'+reserved[k]+' в пути';count.appendChild(inFlight)}div.append(thumb,label,count);return div}));}const sec=Math.max(0,Math.ceil(p.duration-elapsed));$('remainingTime').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');$('sample').style.width=Math.max(0,100*(1-elapsed/p.duration))+'%';$('dirt').style.width=Math.min(100,contamination/MAX_ERRORS*100)+'%';$('errorCount').textContent=contamination+' / '+MAX_ERRORS;Array.from($('errorDots').children).forEach((el,i)=>el.classList.toggle('used',i<contamination));$('flow').textContent=flowing?'Усиленный ток крови':streak>=2?'Чистая серия: '+streak:'Равномерный ток';$('flow').style.color=flowing?'#edc3a0':'#b0d7ca';$('emptyControls').hidden=stage!==0;const o=$('order');o.hidden=stage!==1;if(stage===1){const k=nextKind();o.textContent=Object.keys(p.need).some(k=>remaining(k)>0)?'Следующая: '+types[k].name:'Образцы направлены в резервуар';o.style.color=types[k].c}const f=$('focusLens');f.hidden=stage!==2;f.disabled=mode!=='play'||elapsed<focusReady||stopIntake;f.textContent=elapsed<focusUntil?'Фокус: '+Math.ceil(focusUntil-elapsed)+' с':elapsed<focusReady?'Восстановление: '+Math.ceil(focusReady-elapsed)+' с':'Фокусировка линзы'}
+function hud(){const p=phases[stage];$('phase').textContent=p.name;$('instruction').textContent=p.hint;const hudKey=stage+'|'+specimensReady+'|'+Object.values(counts).join(',')+'|'+Object.values(reserved).join(',')+'|'+orderIndex;if(hudKey!==specimenHudKey){specimenHudKey=hudKey;$('specimens').replaceChildren(...Object.entries(p.need).map(([k,n])=>{let div=document.createElement('div');div.className='specimenRow '+(remaining(k)===0?'quotaDone':(p.order&&k===nextKind()?'nextTarget':''));div.style.color=types[k].c;let thumb=document.createElement('canvas');thumb.width=thumb.height=72;let src=specimen(k),tc=thumb.getContext('2d');if(src){let scale=Math.min(72/src.width,72/src.height);tc.drawImage(src,(72-src.width*scale)/2,(72-src.height*scale)/2,src.width*scale,src.height*scale)}let label=document.createElement('span');label.textContent=types[k].name;if(types[k].role){let role=document.createElement('small');role.textContent=types[k].role;label.appendChild(role)}let count=document.createElement('b');count.textContent=Math.min(n,counts[k]||0)+' / '+n;if(reserved[k]>0){const inFlight=document.createElement('small');inFlight.className='inFlight';inFlight.textContent='+'+reserved[k]+' в пути';count.appendChild(inFlight)}div.append(thumb,label,count);return div}));}const sec=Math.max(0,Math.ceil(p.duration-elapsed));$('remainingTime').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');$('sample').style.width=Math.max(0,100*(1-elapsed/p.duration))+'%';$('dirt').style.width=Math.min(100,contamination/MAX_ERRORS*100)+'%';$('errorCount').textContent=contamination+' / '+MAX_ERRORS;Array.from($('errorDots').children).forEach((el,i)=>el.classList.toggle('used',i<contamination));$('flow').textContent=flowing?'Усиленный ток крови':streak>=2?'Чистая серия: '+streak:'Равномерный ток';$('flow').style.color=flowing?'#edc3a0':'#b0d7ca';$('emptyControls').textContent='Чистота пробы: '+(fillCount?Math.round(100*(fillCount-contamination)/fillCount):100)+'%';$('emptyControls').hidden=stage!==0;const o=$('order');o.hidden=stage!==1;if(stage===1){const k=nextKind();o.textContent=Object.keys(p.need).some(k=>remaining(k)>0)?'Следующая: '+types[k].name:'Структуры направлены в коллектор';o.style.color=types[k].c}const f=$('focusLens');f.hidden=stage!==2;f.disabled=mode!=='play'||elapsed<focusReady||stopIntake;f.textContent=elapsed<focusUntil?'Фокус: '+Math.ceil(focusUntil-elapsed)+' с':elapsed<focusReady?'Восстановление: '+Math.ceil(focusReady-elapsed)+' с':'Фокусировка линзы'}
 function focusLens(){if(stage!==2||mode!=='play'||elapsed<focusReady||stopIntake)return;focusUntil=elapsed+5;focusReady=elapsed+9;tone(530,.24,.025);note('Спектральный фокус активен');hud()}
 $('focusLens').onclick=focusLens;
 function note(s){$('flash').textContent=s;noticeUntil=elapsed+1.6}
 function spawn(){const p=phases[stage],pending=Object.keys(p.need).filter(k=>remaining(k)>0);let options=[0,1,2,3].filter(i=>i!==lastLane);let lane=options[Math.floor(Math.random()*options.length)];lastLane=lane;
 let targetOdds=stage===0?.72:stage===1?.81:.76,k;if(pending.length&&Math.random()<targetOdds){let wanted=nextKind();k=wanted&&pending.includes(wanted)&&Math.random()<.86?wanted:pending[Math.floor(Math.random()*pending.length)]}else{k=p.junk[Math.floor(Math.random()*p.junk.length)]}
 const travel=Math.max(p.speed*1.14*(flowing?.86:1)*(.87+Math.random()*.26),lastArrival-elapsed+(flowing?.55:.76));lastArrival=elapsed+travel;particles.push({lane,k,t:0,speed:travel,a:Math.random()*6.28,done:false,exitAge:0});nextSpawn=p.spawn*(flowing?.72:1)*(.84+Math.random()*.36)+(Math.random()<.12?.35:0);}
-function finish(ok){resetGate();mode='result';if(ok){outcomes[stage]={...counts,errors:contamination};for(const k in counts)finalCounts[k]=(finalCounts[k]||0)+counts[k];if(stage<phases.length-1){modal('Образцы готовы','Материал успешно выделен. Офелия подготавливает следующую пробу.','Следующий этап',()=>{stage++;prep()})}else{complete=true;modal('Исследование завершено','Все три пробы собраны. Выделены семь основных веществ состава татуировок, а также нестабильный энарин и чужеродное соединение. Офелия может сопоставить образцы и подготовить заключение.','Повторить анализ',restart,true)}}else{modal('Некорректный анализ',contamination>MAX_ERRORS?'В общий резервуар попала четвёртая посторонняя частица. Проба загрязнена. Офелия подготовила новый образец.':'Образец исчерпан. Необходимые частицы собраны не полностью.','Повторить этап',prep)}}
+function finish(ok){resetGate();mode='result';if(ok){outcomes[stage]={...counts,errors:contamination};for(const k in counts)finalCounts[k]=(finalCounts[k]||0)+counts[k];if(stage<phases.length-1){modal('Образцы готовы','Материал успешно выделен. Офелия подготавливает следующую пробу.','Следующий этап',()=>{stage++;prep()})}else{complete=true;modal('Исследование завершено','Все три пробы собраны. Выделены семь основных веществ состава татуировок, а также нестабильный энарин и чужеродное соединение. Офелия может сопоставить образцы и подготовить заключение.','Повторить анализ',restart,true)}}else{modal('Некорректный анализ',contamination>MAX_ERRORS?'В клетку-коллектор попала четвёртая посторонняя частица. Проба загрязнена. Офелия подготовила новый образец.':'Образец исчерпан. Необходимые частицы собраны не полностью.','Повторить этап',prep)}}
 function restart(){complete=false;stage=0;finalCounts={};outcomes=[];prep()}
 function close(){resetGate();mode='closed';if(parent!==window)parent.postMessage({type:'algar-hemograph-close',completed:complete,results:complete?{...finalCounts}:null},location.origin);else if(history.length>1)history.back();else location.href='index.html'}
 $('close').onclick=close;$('leave').onclick=close;
 function gate(i){if(mode!=='play'||stopIntake||i<0||i>3)return;openGates[i]=!openGates[i];tone(openGates[i]?245:140,.095,.028)}
 function pos(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();let p=pos(e),i=lanes.findIndex(l=>Math.abs(p.x-l.x)<75&&p.y>=l.y-115&&p.y<=l.y+67);if(i>=0){audio();gate(i)}});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();let p=pos(e),i=lanes.findIndex(l=>Math.hypot(p.x-l.x,p.y-l.y)<79);if(i>=0){audio();gate(i)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){close();return}if(e.code==='Space'){e.preventDefault();focusLens();return}let i=lanes.findIndex(l=>l.key===e.key.toLowerCase());if(i>=0&&!e.repeat){e.preventDefault();audio();gate(i)}});document.addEventListener('visibilitychange',()=>{last=0});
 function advance(dt){
  const p=phases[stage];elapsed+=dt;collectorPulse=Math.max(0,collectorPulse-dt*1.65);splitterPulse=Math.max(0,splitterPulse-dt*1.6);
@@ -136,107 +149,98 @@ function rr(x,y,w,h,r,fill,stroke,lw=1){ctx.beginPath();ctx.roundRect(x,y,w,h,r)
 function specimen(kind){return specimenImages[kind]||null}
 function blood(x,y,r,a,alpha=1){const img=specimen('blood');if(!img)return;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.globalAlpha*=alpha;ctx.scale(1+.035*Math.sin(a*1.1),.87+.11*Math.sin(a*.82+.6));const d=r*2.22;ctx.drawImage(img,-d/2,-d/2,d,d);ctx.restore()}
 function particle(k,x,y,r,a,hidden=false,reveal=null){if(k==='blood'){blood(x,y,r,a);return}const img=specimen(k);if(!img)return;const blend=k==='anomaly'?(reveal===null?(hidden?0:1):reveal):1;if(blend<.999){blood(x,y,r,a,1-blend);if(blend<=.001)return}ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.globalAlpha*=blend;
- const wobble=1+.025*Math.sin(a*2.7);ctx.scale(wobble,1-.025*Math.sin(a*2.7));const d=r*2.26;ctx.drawImage(img,-d/2,-d/2,d,d);
+ const wobble=1+.045*Math.sin(a*2.7);ctx.scale(wobble,1-.035*Math.sin(a*2.7));const d=r*2.26;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,-d/2,-d/2,d,d);
  // Modulate the painted internal luminosity without replacing its texture.
  if(!['white','platelet','toxin','depleted','seyrin'].includes(k)){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha*=.035+.035*(.5+.5*Math.sin(a*3.1));ctx.drawImage(img,-d/2,-d/2,d,d);ctx.restore()}ctx.restore()}
 let daylightArt=null,daylightReady=false,apparatusArt=null,returnArt=null;
 function artworkAvailable(){return daylightReady&&specimensReady}
-function loadDaylight(){const im=new Image();im.onload=()=>{if(im.naturalWidth!==1600||im.naturalHeight!==900){artFailed=true;refreshArtworkGate();return}daylightArt=im;try{buildApparatus();daylightReady=true;refreshArtworkGate()}catch(e){artFailed=true;console.warn('Hemograph apparatus',e);refreshArtworkGate()}};im.onerror=()=>{artFailed=true;refreshArtworkGate()};im.src='hemograph-final.webp?v=539'}
+function loadDaylight(){const im=new Image();im.onload=()=>{if(im.naturalWidth!==1600||im.naturalHeight!==900){artFailed=true;refreshArtworkGate();return}daylightArt=im;try{buildApparatus();daylightReady=true;refreshArtworkGate()}catch(e){artFailed=true;console.warn('Hemograph apparatus',e);refreshArtworkGate()}};im.onerror=()=>{artFailed=true;refreshArtworkGate()};im.src='hemograph-microworld.webp?v=548'}
 function refreshArtworkGate(){if(mode!=='intro')return;const b=$('proceed');if(artworkAvailable()){prep();return}if(artFailed){$('modalTitle').textContent='Не удалось загрузить рисунки';$('modalText').textContent='Гемограф использует нарисованные текстуры. Повтори загрузку, чтобы не подменять их упрощённой графикой.';b.disabled=false;b.textContent='Повторить загрузку';b.onclick=()=>location.reload()}else{b.disabled=true;b.textContent='Загрузка иллюстраций…'}}
 function loadSpecimenAtlas(){const image=new Image();image.onload=()=>{try{if(image.naturalWidth!==400||image.naturalHeight!==240)throw Error('Incorrect atlas dimensions');for(let i=0;i<atlasKinds.length;i++){const c=document.createElement('canvas');c.width=c.height=80;c.getContext('2d').drawImage(image,(i%5)*80,Math.floor(i/5)*80,80,80,0,0,80,80);specimenImages[atlasKinds[i]]=c}if(Object.keys(types).some(k=>!specimen(k)))throw Error('Incomplete painted specimen atlas');specimensReady=true;specimenHudKey='';refreshArtworkGate()}catch(e){artFailed=true;console.warn('Hemograph specimen atlas',e);refreshArtworkGate()}};image.onerror=()=>{artFailed=true;refreshArtworkGate()};image.src='hemograph-specimens.webp?v=523'}
-// The approved painting is the static machine. Paths are measured from its
-// visible glass centerlines; no tubes are reconstructed or overpainted.
-const DESTROY_TIME=2.10,CAPTURE_TIME=1.55;
+// The entire micro-world is a painted image. Only the motion overlays and
+// live sample are generated at runtime. Measured centerlines are independent.
+const DESTROY_TIME=2.1,CAPTURE_TIME=1.65;
+const cell={x:780,y:655,rx:247,ry:113,angle:-.31};
 function point(x,y){return{x,y}}
 function clamp01(n){return Math.max(0,Math.min(1,n))}
 function cubicAt(a,b,c,d,u){const v=1-u;return{x:v*v*v*a.x+3*v*v*u*b.x+3*v*u*u*c.x+u*u*u*d.x,y:v*v*v*a.y+3*v*v*u*b.y+3*v*u*u*c.y+u*u*u*d.y}}
-function mirror(l,x,y){
- const base=l.upper?486:480,delta=l.x-(W-base);
- return point(l.s<0?x:W-x+delta*(800-x)/(800-base),y)
-}
-const routeData={
- upper:{
-  inlet:[[-38,210],[75,205],[80,222],[165,223],[260,224],[355,216],[398,221],[425,225],[460,222],[486,222]],
-  outlet:[[486,222],[542,222],[575,214],[607,226],[632,237],[639,246],[657,245],[704,249],[756,264],[800,270]],
-  collect:[[486,222],[486,244],[486,265],[486,285],[490,312],[522,328],[552,344],[588,364],[599,391],[607,419],[615,450],[650,477],[683,483],[714,483],[763,484],[800,483]]
- },
- lower:{
-  inlet:[[-38,423],[40,414],[95,421],[162,426],[250,427],[340,418],[395,430],[420,438],[450,438],[480,438]],
-  outlet:[[480,438],[536,438],[576,440],[603,426],[625,414],[635,391],[650,380],[686,354],[734,315],[800,270]],
-  collect:[[480,438],[480,462],[480,481],[480,500],[480,532],[497,559],[530,573],[563,589],[628,583],[683,582],[715,582],[768,582],[800,582]]
- }
-};
-function makePath(l,data){
- const p=data.map(([x,y])=>mirror(l,x,y)),table=[{...p[0],distance:0}];let length=0;
- for(let j=0;j+3<p.length;j+=3){for(let i=1;i<=32;i++){const q=cubicAt(p[j],p[j+1],p[j+2],p[j+3],i/32),prev=table[table.length-1];length+=Math.hypot(q.x-prev.x,q.y-prev.y);table.push({...q,distance:length})}}
- return{table,length}
-}
-const routes=lanes.map(l=>{const d=routeData[l.upper?'upper':'lower'];return{inlet:makePath(l,d.inlet),outlet:makePath(l,d.outlet),collect:makePath(l,d.collect)}});
-function pathAt(path,u){
- const a=path.table,d=clamp01(u)*path.length;let lo=0,hi=a.length-1;
- while(hi-lo>1){let m=(lo+hi)>>1;if(a[m].distance<d)lo=m;else hi=m}
- const p=a[lo],q=a[hi],f=(d-p.distance)/Math.max(.00001,q.distance-p.distance);return point(p.x+(q.x-p.x)*f,p.y+(q.y-p.y)*f)
-}
+const routeData=[
+ {inlet:[[-40,239],[76,258],[174,257],[240,257],[295,258],[332,275],[367,271]],outlet:[[367,271],[459,293],[521,207],[579,216],[636,200],[680,220],[710,238],[751,242],[778,251],[800,257]],collect:[[367,271],[411,300],[458,306],[460,372],[466,435],[451,482],[484,522],[515,561],[566,541],[589,596],[612,627],[708,642],[780,655]]},
+ {inlet:[[-40,472],[91,489],[166,476],[232,479],[290,480],[332,490],[369,491]],outlet:[[369,491],[465,481],[493,463],[541,419],[581,384],[618,351],[656,347],[707,327],[752,283],[800,257]],collect:[[369,491],[390,542],[374,597],[419,632],[451,658],[503,646],[530,680],[563,709],[700,682],[780,655]]},
+ {inlet:[[1640,239],[1513,253],[1422,258],[1365,258],[1312,259],[1264,277],[1230,272]],outlet:[[1230,272],[1145,287],[1075,207],[1025,215],[970,200],[922,223],[889,240],[850,246],[821,253],[800,257]],collect:[[1230,272],[1195,300],[1143,305],[1137,370],[1130,434],[1142,483],[1109,515],[1080,546],[1040,536],[1013,550],[982,579],[867,622],[780,655]]},
+ {inlet:[[1640,474],[1514,487],[1430,477],[1360,480],[1308,482],[1264,492],[1230,490]],outlet:[[1230,490],[1151,483],[1107,466],[1060,419],[1019,382],[971,352],[920,350],[871,327],[828,282],[800,257]],collect:[[1230,490],[1200,540],[1194,599],[1141,625],[1092,651],[1042,624],[1013,643],[971,676],[858,676],[780,655]]}
+];
+function makePath(data){const p=data.map(([x,y])=>point(x,y)),table=[{...p[0],distance:0}];let length=0;for(let j=0;j+3<p.length;j+=3){for(let i=1;i<=38;i++){const q=cubicAt(p[j],p[j+1],p[j+2],p[j+3],i/38),prev=table[table.length-1];length+=Math.hypot(q.x-prev.x,q.y-prev.y);table.push({...q,distance:length})}}return{table,length}}
+const routes=routeData.map(d=>({inlet:makePath(d.inlet),outlet:makePath(d.outlet),collect:makePath(d.collect)}));
+function pathAt(path,u){const a=path.table,d=clamp01(u)*path.length;let lo=0,hi=a.length-1;while(hi-lo>1){let m=(lo+hi)>>1;if(a[m].distance<d)lo=m;else hi=m}const p=a[lo],q=a[hi],f=(d-p.distance)/Math.max(.00001,q.distance-p.distance);return point(p.x+(q.x-p.x)*f,p.y+(q.y-p.y)*f)}
 function inlet(l,u){return pathAt(routes[lanes.indexOf(l)].inlet,u)}
 function outlet(l,u){return pathAt(routes[lanes.indexOf(l)].outlet,u)}
 function catchPath(l,u){return pathAt(routes[lanes.indexOf(l)].collect,u)}
-function glassOpening(c){
- c.beginPath();c.moveTo(718,463);c.lineTo(882,463);c.lineTo(882,644);c.lineTo(827,648);c.lineTo(800,624);c.lineTo(773,648);c.lineTo(718,644);c.closePath()
-}
+let drifting=[],valveArt=[],vortexArt=null;
+function softPatch(x,y,w,h,fade=.17){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(daylightArt,x-w/2,y-h/2,w,h,0,0,w,h);g.globalCompositeOperation='destination-in';g.save();g.translate(w/2,h/2);g.scale(w/2,h/2);const m=g.createRadialGradient(0,0,0,0,0,1);m.addColorStop(0,'#fff');m.addColorStop(1-fade,'#fff');m.addColorStop(1,'#ffffff00');g.fillStyle=m;g.fillRect(-1,-1,2,2);g.restore();return c}
 function buildApparatus(){
- const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(daylightArt,0,0,W,H);
- // Empty the painted sample by extending the upper clear glass texture. This
- // small patch is clipped inside the cylinder; its rim and all ports are intact.
- g.save();glassOpening(g);g.clip();
- const patch=document.createElement('canvas');patch.width=164;patch.height=148;const pg=patch.getContext('2d');
- pg.drawImage(daylightArt,718,482,164,29,0,0,164,148);
- const mask=pg.createLinearGradient(0,0,0,148);mask.addColorStop(0,'#ffffff00');mask.addColorStop(.09,'#ffffffff');mask.addColorStop(1,'#ffffffff');pg.globalCompositeOperation='destination-in';pg.fillStyle=mask;pg.fillRect(0,0,164,148);
- g.drawImage(patch,718,509);g.restore();apparatusArt=c;
- // Only an occlusion mask from the original artwork: the lower splitter
- // pipes are in front of the upper collection pipes at their crossings.
+ const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(daylightArt,0,0,W,H);apparatusArt=c;
+ valveArt=lanes.map(l=>softPatch(l.x,l.y,112,126,.23));vortexArt=softPatch(cx,cy,288,288,.20);
+ // Slowly drifting organelles are extracted from peripheral painted details.
+ drifting=[[221,139,220,126,.35],[1420,110,195,120,1.8],[154,690,240,182,2.4],[1437,672,232,172,3.8],[1081,102,90,90,5.5]].map(([x,y,w,h,a])=>({x,y,w,h,a,img:softPatch(x,y,w,h,.45)}));
  const f=document.createElement('canvas');f.width=W;f.height=H;const p=f.getContext('2d');
- for(const l of lanes.filter(l=>!l.upper)){
-  const poly=[[571,414],[589,410],[605,402],[620,388],[641,406],[628,423],[611,438],[592,449],[571,451]];
-  p.save();p.beginPath();poly.map(([x,y])=>mirror(l,x,y)).forEach((q,i)=>i?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y));p.closePath();p.clip();p.drawImage(daylightArt,0,0,W,H);p.restore()
- }returnArt=f
+ for(const poly of [[[445,470],[475,458],[492,458],[505,479],[484,493],[459,500],[445,490]],[[1117,458],[1143,465],[1155,478],[1155,499],[1136,494],[1118,484],[1105,472]]]){p.save();p.beginPath();poly.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();p.clip();p.drawImage(daylightArt,0,0,W,H);p.restore()}returnArt=f
+}
+function drawAmbient(t){for(const a of drifting){ctx.save();ctx.globalAlpha=.55;ctx.translate(a.x+Math.sin(t*.09+a.a)*5,a.y+Math.cos(t*.075+a.a)*4);ctx.rotate(Math.sin(t*.055+a.a)*.025);const k=1+.012*Math.sin(t*.18+a.a);ctx.scale(k,k);ctx.drawImage(a.img,-a.w/2,-a.h/2);ctx.restore()}
+ for(let j=0;j<34;j++){const x=((j*137.3+t*(2+j%3))%1660)-30,y=((j*79.7-t*(1.3+j%2)*.75)%900+900)%900; if((x>300&&x<1300&&y>190&&y<790)||Math.abs(y-260)<70||Math.abs(y-490)<70)continue;const r=1.1+j%4*.6;ctx.save();ctx.globalAlpha=.12+.08*Math.sin(j+t*.6);circle(x,y,r,grad(x,y,r,'#c6f4f3','#b7ddf000'));ctx.restore()}}
+function traceFlow(path,start,end,t,offset=0){ctx.beginPath();const n=36;for(let i=0;i<=n;i++){const u=start+(end-start)*i/n,p=pathAt(path,u),b=pathAt(path,Math.min(1,u+.003)),a=pathAt(path,Math.max(0,u-.003)),angle=Math.atan2(b.y-a.y,b.x-a.x),r=offset*(1+.085*Math.sin(t*3.1-u*13));const x=p.x-Math.sin(angle)*r,y=p.y+Math.cos(angle)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}}
+function flowTube(path,t,activity,color,start,end,width,seed){
+ // Low-frequency membrane expansion, a moving pulse front and suspended fluid.
+ const pulse=.5+.5*Math.sin(t*3.25+seed);ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.globalCompositeOperation='screen';
+ ctx.globalAlpha=.045+.095*activity;traceFlow(path,start,end,t);ctx.lineWidth=width*(.72+.08*pulse);ctx.strokeStyle=color;ctx.stroke();
+ for(const side of [-1,1]){ctx.globalAlpha=.06+activity*(.08+.07*pulse);traceFlow(path,start,end,t,side*width*.44);ctx.lineWidth=1.1+activity*.65;ctx.strokeStyle=color;ctx.stroke()}
+ if(activity>.015){const n=width>40?6:4;for(let j=0;j<n;j++){const u=start+(end-start)*(((t*(flowing?.39:.27)+j/n+seed*.12)%1+1)%1),p=pathAt(path,u),a=pathAt(path,Math.max(start,u-.028)),b=pathAt(path,Math.min(end,u+.014));ctx.globalAlpha=activity*(.13+.14*Math.sin(Math.PI*(j+1)/(n+1)));ctx.strokeStyle=color;ctx.lineWidth=width*.28;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(p.x,p.y,b.x,b.y);ctx.stroke();ctx.globalAlpha=activity*.42;circle(p.x,p.y,width*.085,color)}}
+ ctx.restore()
 }
 function drawValve(l,i,t){
- const a=gateMotion[i],x=l.x,y=l.y,lightY=y+(l.upper?38:40);
- // The actual painted wheel and housing remain visible. A small illuminated
- // crystal below the body is the state indicator.
- ctx.save();ctx.globalAlpha=(1-a)*.86;circle(x,lightY,6.4,'#1b3135');ctx.restore();
- if(a>.005){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=a*.85;ctx.shadowColor='#69f8df';ctx.shadowBlur=10;circle(x,lightY,5.4,'#b8ffe6');ctx.globalAlpha=a*.30;ctx.strokeStyle='#adffe7';ctx.lineWidth=1.7;ctx.beginPath();ctx.ellipse(x,y-(l.upper?82:67),51,22,0,0,6.283);ctx.stroke();ctx.restore()}
- if(flashTimes[i]>elapsed){const u=clamp01((flashTimes[i]-elapsed)/.65);ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.28*u;circle(x,y,40,grad(x,y,40,'#c7ffed','#8fffe000'));ctx.restore()}
+ const a=gateMotion[i],pulse=.5+.5*Math.sin(t*3.1+i*.7),beat=Math.pow(pulse,4),x=l.x,y=l.y,k=1+.035*beat;
+ ctx.save();ctx.translate(x,y);ctx.scale(k,1+.047*beat);ctx.drawImage(valveArt[i],-56,-63);ctx.restore();
+ // Neutralise the painted centre, then use the real valve texture and a
+ // soft membrane rim to show the actual route, independently for each node.
+ ctx.save();ctx.globalAlpha=.52;circle(x,y,31,'#153f4b');ctx.globalAlpha=1;
+ const col=a>.5?'#b8ffe0':'#eec0f6',outer=a>.5?'#50dcae':'#c179d8';
+ ctx.globalCompositeOperation='screen';ctx.globalAlpha=.35+beat*.16+a*.16;circle(x,y,38,grad(x,y,38,outer+'aa',outer+'00'));
+ ctx.globalAlpha=.60+a*.30;ctx.strokeStyle=col;ctx.lineWidth=1.9+beat*.8;ctx.shadowColor=outer;ctx.shadowBlur=9+a*12;ctx.beginPath();ctx.ellipse(x,y,31+beat*1.6,32+beat*1.4,-.14,0,6.283);ctx.stroke();
+ ctx.globalAlpha=.25+a*.25;for(let j=0;j<5;j++){const ang=j*1.256+t*.32+i;circle(x+Math.cos(ang)*24,y+Math.sin(ang)*24,1.6+beat*.8,col)}
+ ctx.globalAlpha=.64;ctx.lineWidth=2.1;ctx.beginPath();ctx.moveTo(x-9,y);ctx.quadraticCurveTo(x,y-8-4*a,x+9,y);ctx.quadraticCurveTo(x,y+8+4*a,x-9,y);ctx.stroke();
+ if(flashTimes[i]>elapsed){ctx.globalAlpha=(flashTimes[i]-elapsed)/.65*.48;circle(x,y,48,grad(x,y,48,'#ecfff9','#a8f4e300'))}ctx.restore()
 }
 function drawSplitter(t){
- ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,6.283);ctx.clip();
- const pulse=splitterPulse;ctx.globalCompositeOperation='screen';
- if(pulse>0){ctx.globalAlpha=pulse*.72;circle(cx,cy,138,grad(cx,cy,138,'#befff6bb','#4cf8d200'));ctx.globalAlpha=1}
- for(let j=0;j<4;j++){const r=30+j*28+Math.sin(t*1.6+j)*5,angle=t*.55+j*1.7;ctx.globalAlpha=.07+pulse*.18;ctx.strokeStyle='#a5fff0';ctx.lineWidth=1.1+pulse;ctx.beginPath();ctx.ellipse(cx,cy,r,r*.79,angle,angle,angle+2.6);ctx.stroke()}
- for(let j=0;j<18;j++){const a=j*2.39996+t*.22,r=25+((j*37+t*(12+pulse*45))%120);ctx.globalAlpha=.08+pulse*.35;circle(cx+Math.cos(a)*r,cy+Math.sin(a)*r*.85,1.1+pulse*.8,'#b9fff0')}
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(t*.10);ctx.globalAlpha=.84;ctx.drawImage(vortexArt,-144,-144);ctx.restore();
+ ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,6.283);ctx.clip();ctx.globalCompositeOperation='screen';const pulse=splitterPulse;
+ if(pulse>0){ctx.globalAlpha=pulse*.52;circle(cx,cy,154,grad(cx,cy,154,'#f7d8ffac','#d672ed00'))}
+ for(let j=0;j<22;j++){const a=j*2.39996+t*.68,r=20+((j*23-t*(9+pulse*45))%120+120)%120;ctx.globalAlpha=.11+pulse*.29;circle(cx+Math.cos(a)*r,cy+Math.sin(a)*r,.9+(j%3)*.65,'#efc1ff')}
  ctx.restore()
 }
 function drawSplitEffects(){for(const fx of splitEffects){
  const u=clamp01((elapsed-fx.start)/.78),x=fx.x,y=fx.y,img=specimen(fx.k);ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,6.283);ctx.clip();
- if(u<.28){ctx.globalCompositeOperation='screen';ctx.globalAlpha=(1-u/.28)*.95;const g=ctx.createRadialGradient(x,y,0,x,y,72);g.addColorStop(0,'#ffffff');g.addColorStop(.3,types[fx.k].c+'d0');g.addColorStop(1,types[fx.k].c+'00');circle(x,y,72,g);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
- if(img){const iw=img.width,ih=img.height;for(let j=0;j<16;j++){const a=j*2.39996+fx.seed+u*.8,r=u*(28+(j%5)*12),px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.85-u*17,sw=iw/4,sh=ih/4,d=Math.max(.6,12*(1-u));ctx.save();ctx.globalAlpha=(1-u)*(1-u);ctx.translate(px,py);ctx.rotate(a+u*2);ctx.drawImage(img,(j%4)*sw,Math.floor(j/4)*sh,sw,sh,-d/2,-d/2,d,d);ctx.restore()}}
- ctx.globalAlpha=(1-u)*.74;ctx.strokeStyle='#c2fce9';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,7+u*65,0,6.283);ctx.stroke();ctx.restore()
+ ctx.globalCompositeOperation='screen';ctx.globalAlpha=(1-u)*.74;circle(x,y,42+65*u,grad(x,y,42+65*u,'#fff1ff','#d67ee500'));
+ ctx.globalAlpha=(1-u)*.65;circle(x,y,9+u*100,null,'#efc5ff',1.8);
+ if(img){const iw=img.width,ih=img.height;for(let j=0;j<20;j++){const a=j*2.39996+fx.seed+u*2.5,r=u*(24+(j%6)*14),px=x+Math.cos(a)*r,py=y+Math.sin(a)*r,sw=iw/5,sh=ih/4,d=Math.max(.5,13*(1-u));ctx.save();ctx.globalAlpha=(1-u)*(1-u);ctx.translate(px,py);ctx.rotate(a+u*3);ctx.drawImage(img,(j%5)*sw,Math.floor(j/5)*sh,sw,sh,-d/2,-d/2,d,d);ctx.restore()}}
+ for(let j=0;j<14;j++){const a=j*2.4+fx.seed+u*4,r=22+u*(28+j*4);ctx.globalAlpha=(1-u)*.7;circle(x+Math.cos(a)*r,y+Math.sin(a)*r,1.6*(1-u)+.5,'#fff3ff')}
+ ctx.restore()
 }}
+function cellPoint(x,y){const a=cell.angle;return point(cell.x+x*Math.cos(a)-y*Math.sin(a),cell.y+x*Math.sin(a)+y*Math.cos(a))}
 function drawReceiver(t){
- const x=800,top=466,bottom=648,h=(bottom-top)*visualFill,surface=bottom-h;
- ctx.save();glassOpening(ctx);ctx.clip();
- if(h>.3){
-  const g=ctx.createLinearGradient(718,0,882,0);g.addColorStop(0,'#6b2447d8');g.addColorStop(.17,'#9b3264d9');g.addColorStop(.46,'#632039da');g.addColorStop(.78,'#b44178d9');g.addColorStop(1,'#57253fd9');ctx.fillStyle=g;
-  ctx.beginPath();ctx.moveTo(718,surface+Math.sin(t*3)*1.5+Math.sin(t*10)*liquidSlosh*4);ctx.bezierCurveTo(765,surface-4,832,surface+Math.sin(t*3.2)*3,882,surface);ctx.lineTo(882,bottom+1);ctx.lineTo(718,bottom+1);ctx.closePath();ctx.fill();
-  if(visualDirt>.001){ctx.save();ctx.globalAlpha=visualDirt*.75;ctx.fillStyle='#653d3a';ctx.fill();ctx.restore()}
-  ctx.strokeStyle='#f6bddb9e';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(718,surface);ctx.bezierCurveTo(765,surface-4,832,surface+Math.sin(t*3.2)*3,882,surface);ctx.stroke();
-  for(let j=0;j<Math.min(fillCount*3,32);j++){const yy=bottom-((j*13+t*12)%182);if(yy<surface)continue;const px=x+Math.sin(j*2.7+t*.6)*68;circle(px,yy,1.1+(j%3)*.65,j%3===0?'#84f7dcaa':'#fcb1c08e')}
-  // Retain original glass reflections, without bringing back the painted sample.
-  ctx.globalAlpha=.16;ctx.drawImage(apparatusArt,718,463,164,185,718,463,164,185);ctx.globalAlpha=1
- }
- if(collectorPulse>0){ctx.globalCompositeOperation='screen';ctx.globalAlpha=collectorPulse*.55;circle(x,555,83,grad(x,555,83,'#b8ffe6bb','#4cffe300'));ctx.globalAlpha=1}ctx.restore()
+ ctx.save();ctx.translate(cell.x,cell.y);ctx.rotate(cell.angle);ctx.beginPath();ctx.ellipse(0,0,cell.rx,cell.ry,0,0,6.283);ctx.clip();
+ // A living vesicle, no liquid level. The luminous matrix assembles as
+ // valid structures arrive and its membrane breathes.
+ ctx.globalCompositeOperation='screen';ctx.globalAlpha=.06+visualFill*.24+collectorPulse*.16;const g=ctx.createRadialGradient(10,0,5,0,0,225);g.addColorStop(0,'#8ce9c8');g.addColorStop(.55,'#3b9ab2a0');g.addColorStop(1,'#8ce9c800');ctx.fillStyle=g;ctx.fillRect(-250,-120,500,240);
+ const items=[];for(const [k,n] of Object.entries(counts))for(let j=0;j<n;j++)items.push(k);
+ // Each accepted reagent remains visible as a distinct painted sprite.
+ const pts=items.map((k,j)=>{const a=j*2.39996+t*.09,r=18+Math.sqrt(j+1)*29;return{x:Math.cos(a)*r*1.46,y:Math.sin(a)*r*.58,k}});
+ ctx.globalAlpha=.18+visualFill*.28;ctx.strokeStyle='#c2f5e4';ctx.lineWidth=1.2;for(let j=1;j<pts.length;j++){const a=pts[j-1],b=pts[j];ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)*.42,(a.y+b.y)*.45,b.x,b.y);ctx.stroke()}
+ ctx.globalCompositeOperation='source-over';for(let j=0;j<pts.length;j++){const p=pts[j];ctx.save();ctx.globalAlpha=.76+.12*Math.sin(t*.9+j);particle(p.k,p.x,p.y,16+1.6*Math.sin(t*1.8+j),t*.24+j*.85,false,1);ctx.restore()}
+ if(visualDirt>.001){ctx.globalCompositeOperation='screen';ctx.globalAlpha=visualDirt*.40;circle(30,8,105,grad(30,8,105,'#dd8b9b','#dd8b9b00'))}
+ ctx.globalCompositeOperation='screen';for(let j=0;j<18;j++){const a=j*2.4+t*.16,r=25+(j*19)%120;ctx.globalAlpha=.09+visualFill*.17;circle(Math.cos(a)*r*1.52,Math.sin(a)*r*.62,1.3+j%3*.45,'#d7ffec')}
+ ctx.restore();
+ ctx.save();ctx.translate(cell.x,cell.y);ctx.rotate(cell.angle);ctx.globalCompositeOperation='screen';ctx.globalAlpha=.16+collectorPulse*.42;ctx.strokeStyle='#c8f6dd';ctx.lineWidth=1.4;ctx.shadowColor='#9ce7c9';ctx.shadowBlur=8;ctx.beginPath();ctx.ellipse(0,0,cell.rx*(1+.008*Math.sin(t*2.2)),cell.ry*(1+.025*Math.sin(t*2.2)),0,.14,3.5);ctx.stroke();ctx.restore()
 }
-
 function drawCatchEffects(){for(const fx of catchEffects){const age=elapsed-fx.start;if(age<0||age>.8)continue;const l=lanes[fx.lane],c=fx.good?types[fx.k].c:'#ff8b89',u=Math.min(1,age/.78),alpha=(1-u)*(1-u),radius=13+64*u;ctx.save();ctx.globalCompositeOperation='lighter';const halo=ctx.createRadialGradient(l.x,l.y,2,l.x,l.y,76);halo.addColorStop(0,c+'bb');halo.addColorStop(.25,c+'60');halo.addColorStop(1,c+'00');ctx.globalAlpha=alpha;circle(l.x,l.y,76,halo);
  ctx.shadowColor=c;ctx.shadowBlur=8;ctx.globalAlpha=Math.max(0,1-u)*.85;ctx.beginPath();ctx.ellipse(l.x,l.y,radius,radius*.92,0,0,Math.PI*2);ctx.strokeStyle=c;ctx.lineWidth=1.1+2*alpha;ctx.stroke();
  if(age<.12){ctx.globalAlpha=(1-age/.12)*.85;circle(l.x,l.y,8+age*55,'#faffed')}
@@ -246,28 +250,18 @@ function drawCatchEffects(){for(const fx of catchEffects){const age=elapsed-fx.s
 function opticalMark(p,pt,r,t){const verdict=classify(p.k);if(p.done)return;const masked=p.k==='anomaly'&&stage===2&&elapsed>=focusUntil;if(masked||verdict==='target'){ctx.save();ctx.globalAlpha*=masked?.55:.63;ctx.shadowColor=masked?'#e7b958':'#bbffed';ctx.shadowBlur=masked?4:6;ctx.strokeStyle=masked?'#ffe0a2':'#c3fff1';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,r+2.5,t*.45+p.a,t*.45+p.a+(masked?1.6:4.9));ctx.stroke();ctx.restore()}}
 function draw(t){
  ctx.setTransform(renderScale,0,0,renderScale,0,0);ctx.clearRect(0,0,W,H);
- if(!daylightReady||!apparatusArt)return;ctx.drawImage(apparatusArt,0,0,W,H);
- drawSplitter(t);drawReceiver(t);
- for(let i=0;i<4;i++)drawValve(lanes[i],i,t);
- // The entire inlet is visible before the selection point. Sprite size is
- // matched to the actual glass diameter rather than the old wide pipes.
- for(const p of particles){if(p.done)continue;const l=lanes[p.lane],pt=inlet(l,p.t),r=15;
-  const reveal=p.k==='anomaly'?(stage===2&&elapsed>=focusUntil?Math.max(.09,Math.min(.24,(Math.sin(t*4+p.a)-.65)*.7)):1):null;
-  ctx.save();particle(p.k,pt.x,pt.y,r,p.a+t*.36+.13*Math.sin(t*2+p.a),false,reveal);opticalMark(p,pt,r,t);ctx.restore()
- }
- // Collection stream is behind the two lower pipes at the crossing.
- for(const p of particles){if(!p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/CAPTURE_TIME),pt=catchPath(l,u),rad=14*(1-.35*clamp01((u-.75)/.25));ctx.save();ctx.globalAlpha=u>.94?clamp01((1-u)/.06):1;
-  if(u>.05){const behind=catchPath(l,Math.max(0,u-.035));ctx.save();ctx.lineCap='round';ctx.strokeStyle=types[p.k].c+'77';ctx.lineWidth=2;ctx.shadowColor=types[p.k].c;ctx.shadowBlur=5;ctx.beginPath();ctx.moveTo(behind.x,behind.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();ctx.restore()}particle(p.k,pt.x,pt.y,rad,p.a+t*.8,false);ctx.restore()
- }
+ if(!daylightReady||!apparatusArt)return;ctx.drawImage(apparatusArt,0,0,W,H);drawAmbient(t);drawSplitter(t);drawReceiver(t);
+ for(let i=0;i<4;i++){const r=routes[i],a=gateMotion[i];flowTube(r.inlet,t,1,'#b3e4f6',0,1,58,i);flowTube(r.collect,t,a,'#9af2d0',0,.82,23,i+.4)}
+ for(const p of particles){if(!p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/CAPTURE_TIME),pt=catchPath(l,u),rad=12.4*(1-.18*clamp01((u-.8)/.2));ctx.save();ctx.globalAlpha=u>.94?clamp01((1-u)/.06):1;particle(p.k,pt.x,pt.y,rad,p.a+t*.65,false,1);ctx.restore()}
  if(returnArt)ctx.drawImage(returnArt,0,0,W,H);
- // Foreground: rejected particles follow the original short connections into
- // the circular chamber, then disintegrate at its center.
- for(const p of particles){if(p.captured||!p.done)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/DESTROY_TIME),pt=outlet(l,u),r=15*(1-.38*clamp01((u-.76)/.24));
-  const reveal=p.k==='anomaly'?(u>.55?1:stage===2&&elapsed>=focusUntil?.12:1):null;
-  ctx.save();particle(p.k,pt.x,pt.y,r,p.a+t*.7,false,reveal);ctx.restore()
- }
+ for(let i=0;i<4;i++){const r=routes[i];flowTube(r.outlet,t,1-gateMotion[i],'#e8a9ee',0,.68,26,i+.8)}
+ for(const p of particles){if(!p.done||p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/DESTROY_TIME),pt=outlet(l,u),r=13*(1-.50*clamp01((u-.7)/.3));ctx.save();particle(p.k,pt.x,pt.y,r,p.a+t*(.65+u),false,p.k==='anomaly'&&u<.55&&stage===2&&elapsed>=focusUntil?.12:1);ctx.restore()}
+ for(let i=0;i<4;i++)drawValve(lanes[i],i,t);
+ for(const p of particles){if(p.done)continue;const l=lanes[p.lane],pt=inlet(l,p.t),r=22*(1-.26*clamp01((p.t-.83)/.17));const reveal=p.k==='anomaly'&&stage===2&&elapsed>=focusUntil?.14:1;ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.18;circle(pt.x,pt.y,r*1.6,grad(pt.x,pt.y,r*1.6,types[p.k].c+'aa',types[p.k].c+'00'));ctx.restore();particle(p.k,pt.x,pt.y,r,p.a+t*.42+.16*Math.sin(t*2+p.a),false,reveal);opticalMark(p,pt,r,t)}
  drawSplitEffects();drawCatchEffects();
- if(stage===2&&elapsed<focusUntil){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.65;circle(cx,cy,R-2,null,'#8af9e6',2);ctx.setLineDash([6,14]);circle(cx,cy,R-10,null,'#b4fff1',1.2);ctx.restore()}
+ if(stage===2&&elapsed<focusUntil){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.55;circle(cx,cy,R,null,'#a2f6ec',2);ctx.setLineDash([6,14]);circle(cx,cy,R-10,null,'#b4fff1',1.2);ctx.restore()}
+ // Labels are deliberately live and subdued, outside the active passages.
+ ctx.save();ctx.textAlign='center';ctx.font='20px Georgia';ctx.shadowColor='#153746';ctx.shadowBlur=5;ctx.fillStyle='#efe6f6';ctx.fillText('Расщепитель',800,126);ctx.fillStyle='#e2f2e9';ctx.fillText('Коллектор',780,812);ctx.restore()
 }
 function resizeOptics(){const b=cv.getBoundingClientRect();renderScale=Math.max(1,Math.min(2,(window.devicePixelRatio||1)*b.width/W));const w=Math.round(W*renderScale),h=Math.round(H*renderScale);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}addEventListener('resize',resizeOptics);resizeOptics();function frame(ms){let dt=last?Math.min(.045,(ms-last)/1000):0;last=ms;if(mode==='play'&&!document.hidden)advance(dt);for(let i=0;i<4;i++){const goal=openGates[i]?1:0;gateMotion[i]+=(goal-gateMotion[i])*(1-Math.exp(-dt*15));if(Math.abs(goal-gateMotion[i])<.002)gateMotion[i]=goal}draw(ms/1000);requestAnimationFrame(frame)}prep();loadSpecimenAtlas();loadDaylight();requestAnimationFrame(frame);
 })();
