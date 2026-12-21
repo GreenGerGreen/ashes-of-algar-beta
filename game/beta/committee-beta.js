@@ -323,7 +323,7 @@ function playCallExit(){
  voice.start(now,.39);voice.stop(now+1.25);
 }
 function endProjection(actor,closing=false){
- const ring=closing&&actor.projectionKind==='call';
+ const ring=closing&&actor.projectionKind==='call';if(ring)window.algarMagic.emitEcho(actor,editorDialogue,editorMotionEnabled());
  actor.projectionKind='';
  actor.reveal?.cancel();actor.reveal=null;
  stopCrystalVoice(actor);
@@ -423,7 +423,7 @@ function fixedCallPortrait(s,row){
 function editorDismissActor(s,actor){
  if(!actor||actor.exiting)return;
  window.algarMagic.release(s,actor,editorActor);
- endProjection(actor,!s.layout);
+ window.algarMagic.emitEcho(actor,s,editorMotionEnabled());endProjection(actor,!s.layout);
  if(!editorMotionEnabled()||actor.node.hidden||actor.node.classList.contains('ae-entering')){editorRemoveActor(s,actor);return;}
  actor.exiting=true;actor.node.classList.add('ae-exiting');
  actor.exitTimer=setTimeout(()=>{if(editorDialogue===s&&actor.exiting)editorRemoveActor(s,actor);},editorActorDuration+20);
@@ -676,7 +676,7 @@ function editorCompleteLine(s){
  }else if(s.pair?.host.speaker===row.speaker)return;
  if(!row.hideAfter)return;
  if(callPair(s,s.rows[s.index+1],s.index+1))return;
- const link=row.magicEffects?.find(f=>f.magicId==='resonance-transfer'&&f.resonanceLink)?.resonanceLink;if(link&&s.rows[s.index+1]?.resonanceArrival===link){s.resonanceDeferredExit={link,speaker:row.speaker};return;}
+ const link=row.magicEffects?.find(f=>window.algarMagic.paired(f.magicId)&&f.resonanceLink)?.resonanceLink;if(link&&s.rows[s.index+1]?.resonanceArrival===link){s.resonanceDeferredExit={link,speaker:row.speaker};return;}
  s.last.delete(row.speaker);
  const actor=s.actors.get(row.speaker);
  queueActorExit(s,actor);
@@ -1016,7 +1016,7 @@ function editorDialogueLine(){
   if(!s.layout&&s.stageIndex!==s.index){
    s.stageIndex=s.index;
    if(row.magicAudio){prepareCrystalVoice();playCrystalVoice(s.stageVoice={node:editorActor},s);}
-   const duration=Math.max(...row.magicEffects.map(f=>(!f.until&&f.magicSeconds)||(f.magicId==='resonance-transfer'?2.35:1.608)*100/(f.magicSpeed||100)+.85));
+   const duration=Math.max(...row.magicEffects.map(f=>(!f.until&&f.magicSeconds)||((window.algarMagic.paired(f.magicId)||f.magicId==='resonance-focus')?2.5:1.608)*100/(f.magicSpeed||100)+.85));
    s.stageTimer=setTimeout(()=>{if(editorDialogue===s&&s.rows[s.index]===row)editorAdvanceDialogue();},duration*1000);
   }
   return;
@@ -1072,7 +1072,7 @@ function editorAdvanceDialogue(){
  s.finishing=true;if(s.callGlowNode)s.callGlowNode.hidden=true;next.disabled=true;next.style.pointerEvents='none';
  for(const actor of [...s.actors.values()])editorDismissActor(s,actor);
  const exitDuration=moodOwner===s&&moodLeaving&&!moodPanel.hidden?Math.max(editorActorDuration,choiceMotionTiming.duration):editorActorDuration;
- s.finishTimer=setTimeout(()=>{if(editorDialogue===s)editorDialogueEnd(true);},exitDuration+30);
+ s.finishTimer=setTimeout(()=>{if(editorDialogue===s)editorDialogueEnd(true);},Math.max(exitDuration+30,(s.echoUntil||0)-performance.now()));
 }
 function editorDialogueEnd(completed=false){
  const s=editorDialogue;if(!s)return;closeGuardReplyChoice();hideMood(s,true);window.algarMagic.stop(s,true);clearTimeout(s.stageTimer);if(s.stageVoice)stopCrystalVoice(s.stageVoice);editorDialogue=null;clearTimeout(s.finishTimer);for(const actor of s.actors.values()){endProjection(actor,completed&&!s.layout);clearTimeout(actor.exitTimer);}s.observer?.disconnect();window.removeEventListener('resize',s.resize);s.previousCallWindow?.remove();s.callGlowNode?.remove();s.frameOverlay?.remove();s.cleanup?.();
