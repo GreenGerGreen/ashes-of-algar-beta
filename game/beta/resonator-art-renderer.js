@@ -792,7 +792,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   let n=ss[t.slot].normal;if(!included(n))continue;
   let root=rootAnchor(n,under,scale),endR=(1.174+radialTravel+Math.max(0,t.lift||0))*scale;
   let startR=Math.min(endR-.19*scale,Math.max(.49*scale,dot(root,n)+.014*scale)),start=mul(n,startR);
-  let length=endR-startR,extension=Math.max(0,radialTravel+(t.lift||0))*scale;
+  let length=endR-startR;
   let bodyLength=Math.min(length*.78,.43*scale),bodyEnd=startR+bodyLength;
   let midStart=Math.max(startR+.025*scale,bodyEnd-.11*scale);
   let midEnd=Math.min(endR-.035*scale,midStart+Math.max(.13*scale,(endR-midStart)*.63));
@@ -830,7 +830,8 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
  // until the incoming plate reaches the same outer radial position.
  let expanded=(showCore?.29:.31)*tune;
  let travel=expanded*(1-.39*unlock);
- let aperture=1+.17*tune*(1-unlock);
+ let clearance=ss.length===20?.46:ss[0].shape==='leaf'?.43:.42;
+ let aperture=1+clearance*tune*(1-unlock);
  let result=tt.map(t=>({...t,lift:0,extra:Z}));
  // The spare only appears after the truss has cleared its travel path.
  if(tune>=.94){
