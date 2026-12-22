@@ -9,11 +9,12 @@ window.algarMagic=(()=>{
   {id:'text',name:'Проекция текста',ratio:0.84},
   {id:'resonance-transfer',name:'Передача резонанса',ratio:16/9},
   {id:'resonance-focus',name:'Концентрация резонанса',ratio:16/9},
-  {id:'resonance-conflict',name:'Ошибочный резонанс',ratio:16/9}
+  {id:'resonance-conflict',name:'Ошибочный резонанс',ratio:16/9},
+  {id:'access-denied',name:'Отказ доступа',ratio:16/9}
  ];
  const ranges={magicX:[-300,400],magicY:[-200,300],magicSize:[10,400],magicAngle:[-180,180],
   magicFont:[30,180],magicSpacing:[80,250],magicIntensity:[0,200],magicAlpha:[0,100],magicSpeed:[10,400],magicSeconds:[0,120],magicLines:[1,200],
-  magicGlowX:[-300,400],magicGlowY:[-200,300],magicGlowSize:[10,400],resonancePeriod:[.3,20],resonanceDistortion:[0,200],resonanceSourceX:[-300,400],resonanceSourceY:[-300,400],resonanceTargetX:[-300,400],resonanceTargetY:[-300,400]};
+  magicGlowX:[-300,400],magicGlowY:[-200,300],magicGlowSize:[10,400],resonancePeriod:[.3,20],resonanceDistortion:[0,200],resonanceFeather:[0,100],accessRadius:[10,300],accessSecondary:[10,150],resonanceSourceX:[-300,400],resonanceSourceY:[-300,400],resonanceTargetX:[-300,400],resonanceTargetY:[-300,400]};
  const bound=(key,n)=>Math.max(ranges[key][0],Math.min(ranges[key][1],n));
  const effect=r=>library.find(e=>e.id===r.magicId)||library[0];
  const validKey=k=>typeof k==='string'&&/^[a-z0-9-]{1,64}$/i.test(k);
@@ -24,7 +25,8 @@ window.algarMagic=(()=>{
   if(validKey(r.until))out.until=r.until;
   for(const key of Object.keys(ranges))if(Number.isFinite(r[key]))out[key]=bound(key,r[key]);
   out.magicLines=Math.round(out.magicLines??(r.pose===alan?2:1));
-  if(out.magicId==='resonance-conflict'){out.resonanceDouble=r.resonanceDouble===true;out.resonanceColor=validColor(r.resonanceColor,'#ed5579');out.resonanceColor2=validColor(r.resonanceColor2,'#ac78f2');out.resonanceMode=r.resonanceMode==='pulse'?'pulse':'continuous';out.resonancePeriod=bound('resonancePeriod',Number.isFinite(r.resonancePeriod)?r.resonancePeriod:2);out.resonanceDistortion=bound('resonanceDistortion',Number.isFinite(r.resonanceDistortion)?r.resonanceDistortion:100);}
+  if(out.magicId==='resonance-conflict'){out.resonanceDouble=r.resonanceDouble===true;out.resonanceColor=validColor(r.resonanceColor,'#ed5579');out.resonanceColor2=validColor(r.resonanceColor2,'#ac78f2');out.resonanceMode=r.resonanceMode==='pulse'?'pulse':'continuous';out.resonancePeriod=bound('resonancePeriod',Number.isFinite(r.resonancePeriod)?r.resonancePeriod:2);out.resonanceDistortion=bound('resonanceDistortion',Number.isFinite(r.resonanceDistortion)?r.resonanceDistortion:100);out.resonanceFeather=bound('resonanceFeather',Number.isFinite(r.resonanceFeather)?r.resonanceFeather:85);}
+  if(out.magicId==='access-denied'){out.accessColor=validColor(r.accessColor,'#ed4e67');out.accessRadius=bound('accessRadius',Number.isFinite(r.accessRadius)?r.accessRadius:100);out.accessSecondary=bound('accessSecondary',Number.isFinite(r.accessSecondary)?r.accessSecondary:75);out.magicSound=r.magicSound===true;out.magicLines=1;delete out.until;delete out.magicSeconds;}
   return out;
  }
  function items(r){
@@ -36,7 +38,8 @@ window.algarMagic=(()=>{
  const twoPoints=pairable;
  const hasResonance=r=>!!r?.magicOnly&&items(r).some(x=>x.magicId==='resonance-transfer');
  const hasConflict=r=>!!r?.magicOnly&&items(r).some(x=>x.magicId==='resonance-conflict');
- const hasFreeEnergy=r=>!!r?.magicOnly&&items(r).some(x=>['resonance-focus','resonance-conflict'].includes(x.magicId));
+ const sceneEffect=id=>paired(id)||id==='resonance-focus'||id==='access-denied';
+ const hasFreeEnergy=r=>!!r?.magicOnly&&items(r).some(x=>['resonance-focus','resonance-conflict','access-denied'].includes(x.magicId));
  
  const speech=r=>!!r?.speaker&&!r.magicOnly&&!['choices','frame'].includes(r.rowType)&&!!r.text?.trim();
  function resonancePair(rows,i){const source=rows[i-1],receiver=rows[i+1];return speech(source)&&speech(receiver)&&source.speaker!==receiver.speaker?{source,receiver}:null;}
@@ -110,7 +113,7 @@ window.algarMagic=(()=>{
   for(const state of [...(s.effects?.values()||[])])if(state.transfer&&state.row.resonanceLink&&s.index>=resonanceEnd(s,state))remove(s,state);
  }
  function defaults(r){
-  if(paired(r.magicId)||r.magicId==='resonance-focus')return {magicX:twoPoints(r)?27:50,magicY:59,magicGlowX:73,magicGlowY:59,magicSize:100,magicAngle:0,magicGlowSize:100,magicIntensity:100,magicAlpha:100,magicSeconds:0,magicSpeed:100,...settings(r)};
+  if(sceneEffect(r.magicId))return {magicX:twoPoints(r)?27:50,magicY:59,magicGlowX:73,magicGlowY:59,magicSize:100,magicAngle:0,magicGlowSize:100,magicIntensity:100,magicAlpha:100,magicSeconds:0,magicSpeed:100,...settings(r)};
   const original=r.pose===alan;
   return {magicX:original?59800/767:65,magicY:original?20000/2160:24,magicGlowX:original?67400/767:52,
    magicGlowY:original?46400/2160:43,magicGlowSize:100,magicSize:100,magicAngle:0,
@@ -284,11 +287,12 @@ window.algarMagic=(()=>{
    const cl=x=>Math.max(2,Math.min(98,x)),toPoint=(x,y)=>({x:(r.left+r.width*cl(x)/100-rect.left)/rect.width,y:(r.top+r.height*cl(y)/100-rect.top)/rect.height});
    const radius=Math.max(4,Math.min(r.height*.46,133*r.height/563*v.magicSize/100)),rx=radius/rect.width,ry=radius/rect.height;
    const a=toPoint(v.magicX,v.magicY),b=toPoint(v.magicGlowX,v.magicGlowY),phase=entry.time*Math.PI*2/2.5;
-   sources.push({...a,rx,ry,amp,phase,seed:1.9});
+   const softness=v.resonanceFeather/100;
+   sources.push({...a,rx,ry,amp,phase,softness,seed:1.9});
    if(v.resonanceDouble){
-    sources.push({...b,rx,ry,amp,phase,seed:4.7});
+    sources.push({...b,rx,ry,amp,phase,softness,seed:4.7});
     const distance=Math.hypot((a.x-b.x)*rect.width,(a.y-b.y)*rect.height),overlap=ease(1-distance/(radius*2));
-    if(overlap>.01)sources.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,rx:rx*.62,ry:ry*.80,amp:amp*overlap*.85,phase,seed:8.1});
+    if(overlap>.01)sources.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,rx:rx*.62,ry:ry*.80,amp:amp*overlap*.85,phase,softness,seed:8.1});
    }
   }
   return sources;
@@ -306,10 +310,10 @@ window.algarMagic=(()=>{
    const phi=p.phase,seed=p.seed,gain=(H/360)*Math.min(2.5,p.amp)*(15+8*Math.sin(phi*5+seed)**2),vib=Math.sin(phi*17+seed)*.35;
    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const u=((x+.5)/W-p.x)/p.rx,w=((y+.5)/H-p.y)/p.ry,d=u*u+w*w;if(d>=1)continue;
-    const feather=(1-d)*(1-d),i=y*W+x;
+    const fall=ease((1-Math.sqrt(d))/(.10+.90*(p.softness??.85))),feather=fall*(.62+.38*(1-d)),i=y*W+x;
     dx[i]+=gain*feather*(Math.sin(w*10+u*5-phi*9+seed)*.67+Math.sin(u*16-w*7+phi*13)*.25+vib);
     dy[i]+=gain*feather*(Math.sin(u*9-w*4+phi*8+seed)*.60+Math.cos(w*15+u*6-phi*11)*.30+Math.cos(phi*13+seed)*.20);
-    mask[i]=Math.max(mask[i],Math.min(1,p.amp*2)*ease((1-d)/.28));
+    mask[i]=Math.max(mask[i],Math.min(1,p.amp*2)*fall);
    }
   }
   for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
@@ -317,7 +321,7 @@ window.algarMagic=(()=>{
    const X=Math.max(0,Math.min(W-1,x+dx[i])),Y=Math.max(0,Math.min(H-1,y+dy[i])),ix=Math.floor(X),iy=Math.floor(Y),jx=Math.min(W-1,ix+1),jy=Math.min(H-1,iy+1),fx=X-ix,fy=Y-iy;
    const A=(iy*W+ix)*4,B=(iy*W+jx)*4,C=(jy*W+ix)*4,D=(jy*W+jx)*4,o=i*4;
    for(let c=0;c<3;c++)out[o+c]=(base[A+c]*(1-fx)+base[B+c]*fx)*(1-fy)+(base[C+c]*(1-fx)+base[D+c]*fx)*fy;
-   out[o+3]=255*mask[i];
+   out[o+3]=((base[A+3]*(1-fx)+base[B+3]*fx)*(1-fy)+(base[C+3]*(1-fx)+base[D+3]*fx)*fy)*mask[i];
   }
  }
  function acquireRefraction(stage,host){
@@ -325,48 +329,103 @@ window.algarMagic=(()=>{
   let manager=refractionManagers.get(stage);
   if(!manager){
    const root=stage.closest('#prologue'),world=root?.querySelector('#p-world');if(!root||!world)return null;
-   const canvas=el('canvas'),source=el('canvas');canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0';
+   const canvas=el('canvas'),source=el('canvas'),scratch=el('canvas');canvas.setAttribute('aria-hidden','true');canvas.dataset.aeRefraction='';canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10006';stage.append(canvas);
    const ctx=canvas.getContext('2d'),src=source.getContext('2d',{willReadFrequently:true});if(!ctx||!src)return null;
-   const fields=new Map();let pixels,base,workspace,signature='',imageRef=null;
-   function visibleBackground(){
-    for(const id of ['ae-replacement-background','p-bg']){const img=world.querySelector('#'+id);if(!img||img.hidden||!img.complete||!img.naturalWidth)continue;const style=getComputedStyle(img);if(style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity)>.01)return img;}
-    return null;
+   const fields=new Map();let pixels,workspace;
+   function ordered(node){return [...node.children].map((n,i)=>({n,i,z:Number(getComputedStyle(n).zIndex)||0})).sort((a,b)=>a.z-b.z||a.i-b.i).map(x=>x.n);}
+   function paintScene(rect,W,H){
+    src.clearRect(0,0,W,H);const sx=W/rect.width,sy=H/rect.height;
+    // Composite the real scene layers, respecting portrait stacking, opacity,
+    // transforms, fitted artwork and dialogue masks. Never sample the UI.
+    function draw(node,opacity=1,flip=false,filter='none'){
+     if(node===canvas||node.hasAttribute('data-ae-refraction')||node.hidden||node.matches('button,input,select,textarea,svg,[data-ae-layout]:not(.ae-magic),#p-dialogue'))return;
+     const cs=getComputedStyle(node);if(cs.display==='none'||cs.visibility==='hidden')return;
+     opacity*=Number(cs.opacity)||0;if(opacity<.003)return;
+     const matrix=cs.transform.match(/^matrix\(([^,]+)/),scale=String(cs.scale||'').split(' ')[0];
+     flip=flip!==((matrix&&Number(matrix[1])<0)||Number(scale)<0);
+     if(cs.filter&&cs.filter!=='none')filter=filter==='none'?cs.filter:filter+' '+cs.filter;
+     const tag=node.tagName.toLowerCase(),r=node.getBoundingClientRect(),x=(r.left-rect.left)*sx,y=(r.top-rect.top)*sy,w=r.width*sx,h=r.height*sy;
+     if(w<=0||h<=0)return;
+     if(tag==='img'||tag==='canvas'){
+      const iw=tag==='img'?node.naturalWidth:node.width,ih=tag==='img'?node.naturalHeight:node.height;if(!iw||!ih||tag==='img'&&!node.complete)return;
+      let ox=0,oy=0,dw=w,dh=h;
+      const fit=cs.objectFit,position=cs.objectPosition||'50% 50%';
+      if(tag==='img'&&(fit==='cover'||fit==='contain')){
+       const f=fit==='cover'?Math.max(w/iw,h/ih):Math.min(w/iw,h/ih);dw=iw*f;dh=ih*f;
+       const pos=position.split(' '),pct=q=>q?.endsWith('%')?parseFloat(q)/100:q==='bottom'||q==='right'?1:q==='top'||q==='left'?0:.5;
+       ox=(w-dw)*pct(pos[0]);oy=(h-dh)*pct(pos[1]);
+      }
+      const mask=cs.maskImage&&cs.maskImage!=='none'?cs.maskImage:cs.webkitMaskImage;
+      src.save();src.globalAlpha=opacity;src.beginPath();src.rect(x,y,w,h);src.clip();src.translate(x+(flip?w:0),y);if(flip)src.scale(-1,1);
+      try{
+       if(mask&&mask!=='none'&&(/linear-gradient|radial-gradient/.test(mask))){
+        scratch.width=Math.max(1,Math.min(W,Math.ceil(w)));scratch.height=Math.max(1,Math.min(H,Math.ceil(h)));
+        const t=scratch.getContext('2d'),tw=scratch.width,th=scratch.height,kx=tw/w,ky=th/h;
+        if('filter'in t)t.filter=filter;t.drawImage(node,ox*kx,oy*ky,dw*kx,dh*ky);if('filter'in t)t.filter='none';
+        let g;
+        if(mask.startsWith('radial')){
+         const q=mask.match(/circle\s+([\d.]+)px\s+at\s+([\d.]+)px\s+([\d.]+)px/),px=q?Number(q[2])/(node.clientWidth||r.width)*tw:tw*.5,py=q?Number(q[3])/(node.clientHeight||r.height)*th:th*.28,rad=q?Number(q[1])/(node.clientWidth||r.width)*tw:Math.min(tw,th)*.5;
+         const stops=[...mask.matchAll(/([\d.]+)%/g)].map(a=>Number(a[1])/100);g=t.createRadialGradient(px,py,0,px,py,Math.max(1,rad));g.addColorStop(0,'rgba(0,0,0,.82)');g.addColorStop(Math.max(0,Math.min(.99,stops.at(-2)??.6)),'rgba(0,0,0,.82)');g.addColorStop(1,'transparent');
+        }else{
+         const left=/to right|90deg/.test(mask),stops=[...mask.matchAll(/([\d.]+)%/g)].map(a=>Number(a[1])/100);
+         g=t.createLinearGradient(left?0:tw,0,left?tw:0,0);g.addColorStop(Math.max(0,Math.min(.49,stops[0]??0)),'transparent');g.addColorStop(.5,'#000');g.addColorStop(1,'#000');
+        }
+        t.globalCompositeOperation='destination-in';t.fillStyle=g;t.fillRect(0,0,tw,th);src.drawImage(scratch,0,0,w,h);
+       }else{if('filter'in src)src.filter=filter;src.drawImage(node,ox,oy,dw,dh);}
+      }catch{}finally{src.restore();}
+      return;
+     }
+     if(node.id==='p-vignette'){
+      src.save();src.translate(x+w*.5,y+h*.45);src.scale(w*.70,h*.78);const g=src.createRadialGradient(0,0,.48,0,0,1);g.addColorStop(0,'transparent');g.addColorStop(1,'rgba(16,7,4,.22)');src.globalAlpha=opacity;src.fillStyle=g;src.fillRect(-1,-1,2,2);src.restore();return;
+     }
+     for(const child of ordered(node))draw(child,opacity,flip,filter);
+    }
+    draw(world);draw(stage);
    }
    manager={fields,last:-Infinity,refresh(force=false){
     const stamp=performance.now();if(!force&&stamp-this.last<33)return;this.last=stamp;
-    const rect=world.getBoundingClientRect();if(!rect.width||!rect.height)return;
+    const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;
     const entries=[...fields.values()].map(e=>({...e,rect:e.host.getBoundingClientRect()})),sources=refractionField(entries,rect);
     if(!sources.length){canvas.style.visibility='hidden';return;}
-    const img=visibleBackground();if(!img){canvas.style.visibility='hidden';return;}
-    // Replacement scenes use a separate real IMG. Sample whichever is currently visible.
-    if(canvas.previousElementSibling!==img)img.after(canvas);
-    const H=360,W=Math.max(240,Math.min(900,Math.round(H*rect.width/rect.height)));
-    if(canvas.width!==W||canvas.height!==H||!pixels){canvas.width=source.width=W;canvas.height=source.height=H;pixels=ctx.createImageData(W,H);workspace={dx:new Float32Array(W*H),dy:new Float32Array(W*H),mask:new Float32Array(W*H)};signature='';base=null;}
-    const r=img.getBoundingClientRect(),fit=getComputedStyle(img).objectFit;
-    const key=[img.currentSrc||img.src,img.naturalWidth,img.naturalHeight,r.left-rect.left,r.top-rect.top,r.width,r.height,W,H,fit].map(x=>typeof x==='number'?Math.round(x*10)/10:x).join('|');
-    if(key!==signature||imageRef!==img){
-     signature=key;imageRef=img;base=null;src.clearRect(0,0,W,H);
-     try{
-      const iw=img.naturalWidth,ih=img.naturalHeight,cw=img.clientWidth||r.width,ch=img.clientHeight||r.height;
-      let sx=0,sy=0,sw=iw,sh=ih;
-      if(fit==='cover'){if(iw/ih>cw/ch){sw=ih*cw/ch;sx=(iw-sw)/2;}else{sh=iw*ch/cw;sy=(ih-sh)/2;}}
-      src.drawImage(img,sx,sy,sw,sh,(r.left-rect.left)/rect.width*W,(r.top-rect.top)/rect.height*H,r.width/rect.width*W,r.height/rect.height*H);
-      base=src.getImageData(0,0,W,H).data;
-     }catch{base=null;}
-    }
-    if(!base){canvas.style.visibility='hidden';return;}
+    const H=Math.max(540,Math.min(810,Math.round(rect.height))),W=Math.max(320,Math.min(1440,Math.round(H*rect.width/rect.height)));
+    if(canvas.width!==W||canvas.height!==H||!pixels){canvas.width=source.width=W;canvas.height=source.height=H;pixels=ctx.createImageData(W,H);workspace={dx:new Float32Array(W*H),dy:new Float32Array(W*H),mask:new Float32Array(W*H)};}
+    let base;try{paintScene(rect,W,H);base=src.getImageData(0,0,W,H).data;}catch{canvas.style.visibility='hidden';return;}
     warpRefraction(base,pixels.data,W,H,sources,workspace);ctx.putImageData(pixels,0,0);canvas.style.visibility='visible';
    },close(){canvas.remove();refractionManagers.delete(stage);}};refractionManagers.set(stage,manager);
   }
   const key={};return {update(row,time,seconds,force=false){manager.fields.set(key,{host,row,time,seconds});manager.refresh(force);},stop(){manager.fields.delete(key);if(!manager.fields.size)manager.close();else manager.refresh(true);}};
  }
+ function accessPattern(seed){
+  const rand=i=>{const x=Math.sin((seed+1)*91.73+i*173.41)*43758.5453;return x-Math.floor(x);};
+  const angle=rand(1)*Math.PI*2;
+  return Array.from({length:3},(_,i)=>({angle:angle+i*Math.PI*2/3+(rand(4+i)-.5)*.8,r:.30+.64*Math.sqrt(rand(10+i)),at:.25+i*.145+rand(20+i)*.04,size:.50+.26*rand(30+i)}));
+ }
+ function paintAccess(ctx,w,h,row,time,seed){
+  const v=defaults(row),s=h/562.5,x=w*Math.max(2,Math.min(98,v.magicX))/100,y=h*Math.max(2,Math.min(98,v.magicY))/100,R=18*s*v.magicSize/100,area=R*1.6*v.accessRadius/100;
+  const col=[1,3,5].map(i=>parseInt(v.accessColor.slice(i,i+2),16)),rgba=(a,white=0)=>'rgba('+col.map(c=>Math.round(c+(255-c)*white)).join(',')+','+a+')',strength=v.magicAlpha/100*Math.min(2,v.magicIntensity/100);
+  ctx.clearRect(0,0,w,h);ctx.save();ctx.globalCompositeOperation='lighter';
+  function glint(px,py,r,q,weight){
+   if(q<0||q>1||r<.1)return;
+   const peak=ease(q/.16)*(1-ease((q-.16)/.84))*weight*strength;
+   if(peak<=.002)return;
+   const rr=r*(.76+.24*ease(q/.4)),g=ctx.createRadialGradient(px,py,0,px,py,rr*2.35);
+   g.addColorStop(0,rgba(.99,.88));g.addColorStop(.13,rgba(.92,.56));g.addColorStop(.33,rgba(.70,.19));g.addColorStop(.62,rgba(.20));g.addColorStop(1,rgba(0));
+   ctx.globalAlpha=Math.min(1,peak);ctx.fillStyle=g;ctx.fillRect(px-rr*2.35,py-rr*2.35,rr*4.7,rr*4.7);
+   // Inner refraction glint: soft, narrow facets rather than a starburst.
+   ctx.save();ctx.translate(px,py);ctx.rotate(-.43);ctx.scale(.42,1);const lens=ctx.createRadialGradient(0,0,0,0,0,rr*.83);lens.addColorStop(0,rgba(.95,.94));lens.addColorStop(.4,rgba(.76,.52));lens.addColorStop(1,rgba(0));ctx.globalAlpha=Math.min(1,peak*.82);ctx.fillStyle=lens;ctx.fillRect(-rr,-rr,rr*2,rr*2);ctx.restore();
+  }
+  glint(x,y,R,time/.32,1);
+  for(const p of accessPattern(seed))glint(x+Math.cos(p.angle)*area*p.r,y+Math.sin(p.angle)*area*p.r,R*p.size,(time-p.at)/.24,v.accessSecondary/100);
+  ctx.restore();
+ }
  function transferCanvas(host,row,loop,motion,resolveRow=()=>row,stage=null){
   const canvas=el('canvas');canvas.width=1000;canvas.height=563;canvas.style.cssText='display:block;width:100%;height:100%;pointer-events:none';host.append(canvas);
   const ctx=canvas.getContext('2d');if(!ctx)return {refresh(){},stop(){}};
   const refraction=row.magicId==='resonance-conflict'&&motion?acquireRefraction(stage,host):null;
-  let raf=0,stopped=false,previous=null,elapsed=0,seconds=motion?0:.22,now=motion?0:1.34;
-  function draw(force=false){const r=canvas.getBoundingClientRect(),ratio=r.width/r.height;if(ratio>0){const width=Math.max(320,Math.min(1920,Math.round(563*ratio)));if(canvas.width!==width)canvas.width=width;}const resolved=resolveRow();if(['resonance-focus','resonance-conflict'].includes(resolved.magicId))paintEnergy(ctx,canvas.width,canvas.height,resolved,now,seconds);else paintTransfer(ctx,canvas.width,canvas.height,resolved,now);refraction?.update(resolved,now,seconds,force);}
-  function tick(timestamp){if(stopped||!canvas.isConnected)return;if(previous===null)previous=timestamp;const dt=Math.min(.1,Math.max(0,(timestamp-previous)/1000));seconds+=dt;elapsed+=dt*(defaults(row).magicSpeed/100);previous=timestamp;const duration=2.5;now=loop?elapsed%duration:Math.min(duration,elapsed);draw();if(loop||elapsed<duration)raf=requestAnimationFrame(tick);}
+  const access=row.magicId==='access-denied',duration=access?1.18:2.5,seed=Math.random()*100000;
+  let raf=0,stopped=false,previous=null,elapsed=0,seconds=motion?0:.22,now=motion?0:access?.055:1.34;
+  function draw(force=false){const r=canvas.getBoundingClientRect(),ratio=r.width/r.height;if(ratio>0){const width=Math.max(320,Math.min(1920,Math.round(563*ratio)));if(canvas.width!==width)canvas.width=width;}const resolved=resolveRow();if(['resonance-focus','resonance-conflict'].includes(resolved.magicId))paintEnergy(ctx,canvas.width,canvas.height,resolved,now,seconds);else if(access)paintAccess(ctx,canvas.width,canvas.height,resolved,now,seed+Math.floor(elapsed/duration));else paintTransfer(ctx,canvas.width,canvas.height,resolved,now);refraction?.update(resolved,now,seconds,force);}
+  function tick(timestamp){if(stopped||!canvas.isConnected)return;if(previous===null)previous=timestamp;const dt=Math.min(.1,Math.max(0,(timestamp-previous)/1000));seconds+=dt;elapsed+=dt*(defaults(row).magicSpeed/100);previous=timestamp;now=loop?elapsed%duration:Math.min(duration,elapsed);draw();if(loop||elapsed<duration)raf=requestAnimationFrame(tick);}
   if(motion)raf=requestAnimationFrame(tick);else draw();
   return {refresh:()=>draw(true),stop(){stopped=true;cancelAnimationFrame(raf);refraction?.stop();}};
  }
@@ -405,11 +464,11 @@ window.algarMagic=(()=>{
   (editing?root:stage).append(layer);
   const actor={art:editing?root:stage,node:stage,image:stage,frame:{flip:false,left:50,w:100}};
   const focus=row.magicId==='resonance-focus',single=!twoPoints(row),state={actor,row,layer,mark,glow,motion,root:editing?root:null,session:s,start:s.index,end:s.index+(row.resonanceLink?2:defaults(row).magicLines)};
-  state.transfer=transferCanvas(layer,row,true,motion,()=>transferResolved(state),stage);
+  state.transfer=transferCanvas(layer,row,row.magicId!=='access-denied'||editing,motion,()=>transferResolved(state),stage);
   for(const [node,label,color] of [[mark,'1 · Источник','#9effdd'],[glow,'2 · Получатель','#8be7ff']]){
    node.textContent=single?'Центр':label;node.dataset.aeLayout='magic-handle';node.style.cssText='position:absolute;transform:translate(-50%,-50%);border:1px dashed '+color+';border-radius:6px;background:#111c22d9;color:'+color+';font:600 12px system-ui;padding:8px;white-space:nowrap;touch-action:none;cursor:grab;pointer-events:auto;z-index:2';node.hidden=!editing||(single&&node===glow);layer.append(node);
   }
-  state.refresh=()=>placeTransfer(state);s.effects.set(row,state);placeTransfer(state);if(!row.resonanceLink&&!editing&&!row.until&&defaults(row).magicSeconds)state.timer=setTimeout(()=>remove(s,state),defaults(row).magicSeconds*1000);
+  state.refresh=()=>placeTransfer(state);s.effects.set(row,state);placeTransfer(state);if(!editing&&row.magicId==='access-denied')state.timer=setTimeout(()=>remove(s,state),1180*100/defaults(row).magicSpeed);else if(!row.resonanceLink&&!editing&&!row.until&&defaults(row).magicSeconds)state.timer=setTimeout(()=>remove(s,state),defaults(row).magicSeconds*1000);
  }
  function faultModeControls(panel,item,change){
   const l=el('label'),select=el('select');l.textContent='Воспроизведение ';
@@ -427,11 +486,12 @@ window.algarMagic=(()=>{
   }
   const panel=el('details'),title=el('summary');title.textContent=effect(row).name+(twoPoints(row)?' · две точки':' · одна точка');panel.open=true;panel.append(title);bar.append(panel);
   Object.assign(bar.style,{overflowY:'auto'});
-  const hint=el('small');hint.textContent=row.magicId==='resonance-focus'?'Расположи центр концентрации на кристалле или объекте.':twoPoints(row)?'Перетащи две точки на кристаллы или объекты. Если есть связанные персонажи, точки следуют за их позами.':'Перетащи центр нестабильного резонанса на кристалл или объект.';panel.append(hint);
+  const hint=el('small');hint.textContent=row.magicId==='resonance-focus'?'Расположи центр концентрации на кристалле или объекте.':twoPoints(row)?'Перетащи две точки на кристаллы или объекты. Если есть связанные персонажи, точки следуют за их позами.':row.magicId==='access-denied'?'Перетащи центр вспышки внутрь кристалла. Три вторичных вспышки выбираются случайно.':'Перетащи центр нестабильного резонанса на кристалл или объект.';panel.append(hint);
+  if(row.magicId==='access-denied'){const l=el('label'),input=el('input');input.type='color';input.value=defaults(row).accessColor;l.append('Цвет вспышки',input);input.oninput=()=>{row.accessColor=input.value;placeTransfer(state);};panel.append(l);}
   if(row.magicId==='resonance-conflict')for(const [key,label] of [['resonanceColor',twoPoints(row)?'Цвет первого источника':'Цвет резонанса'],...(twoPoints(row)?[['resonanceColor2','Цвет второго источника']]:[])]){const l=el('label'),input=el('input');input.type='color';input.value=defaults(row)[key];l.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px';l.append(label,input);input.oninput=()=>{row[key]=input.value;placeTransfer(state);};panel.append(l);}
   if(row.magicId==='resonance-conflict')faultModeControls(panel,row,patch=>{Object.assign(row,patch);placeTransfer(state);});
   const inputs={};
-  for(const [key,label] of [['magicSize',row.magicId==='resonance-focus'?'Радиус сбора':row.magicId==='resonance-conflict'?'Радиус искажения':'Радиус волн'],['magicGlowSize','Размер вспышек'],['magicIntensity','Свечение'],['magicAlpha','Непрозрачность'],['magicSpeed','Скорость'],...(row.magicId==='resonance-conflict'?[['resonanceDistortion','Сила искажения']]:[])]){
+  for(const [key,label] of [['magicSize',row.magicId==='resonance-focus'?'Радиус сбора':row.magicId==='resonance-conflict'?'Радиус искажения':row.magicId==='access-denied'?'Размер главной вспышки':'Радиус волн'],...(row.magicId==='access-denied'?[['accessRadius','Радиус трёх вспышек'],['accessSecondary','Яркость трёх вспышек']]:[['magicGlowSize','Размер вспышек']]),['magicIntensity','Свечение'],['magicAlpha','Непрозрачность'],['magicSpeed','Скорость'],...(row.magicId==='resonance-conflict'?[['resonanceDistortion','Сила искажения'],['resonanceFeather','Размытость границы']]:[])]){
    const l=el('label'),input=inputs[key]=el('input'),out=el('output');input.type='range';[input.min,input.max]=ranges[key];input.value=defaults(row)[key];out.textContent=input.value+'%';
    input.oninput=()=>{row[key]=Number(input.value);out.textContent=input.value+'%';placeTransfer(state);};l.style.cssText='display:flex;gap:6px;align-items:center';input.style.cssText='min-width:0;flex:1';l.append(label,input,out);panel.append(l);
   }
@@ -440,7 +500,7 @@ window.algarMagic=(()=>{
  }
  function animate(node,fx,loop,motion,speed=100,row={}){
   const st=node.style;
-  if(paired(fx.id)||fx.id==='resonance-focus'){st.aspectRatio='16/9';transferCanvas(node,{...row,magicId:fx.id,magicSpeed:speed},true,motion);return;}
+  if(sceneEffect(fx.id)){st.aspectRatio='16/9';transferCanvas(node,{...row,magicId:fx.id,magicSpeed:speed},true,motion);return;}
   if(fx.id==='text'){
    const v=defaults({...row,magicId:'text'}),glyphs='ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
    Object.assign(st,{containerType:'inline-size',width:'100%',overflow:'visible',color:'#b8fff0',textAlign:'center'});
@@ -554,14 +614,15 @@ window.algarMagic=(()=>{
     const l=el('label'),toggle=el('input');toggle.type='checkbox';toggle.checked=item.resonanceDouble===true;l.append(toggle,' Двойной резонанс (две точки)');panel.append(l);toggle.onchange=()=>{modify(j,{resonanceDouble:toggle.checked},false);close();options(j);};
     for(const [key,title] of [['resonanceColor',item.resonanceDouble?'Цвет первого источника':'Цвет резонанса'],...(item.resonanceDouble?[['resonanceColor2','Цвет второго источника']]:[])]){const l=el('label'),input=el('input');input.type='color';input.value=item[key];l.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px';l.append(title,input);input.oninput=()=>modify(j,{[key]:input.value},false);panel.append(l);}
    }
-   if(pairable(item)&&resonancePair(record.lines,index)||item.magicId==='resonance-transfer'){
+   if(item.magicId==='access-denied'){const l=el('label'),input=el('input');input.type='color';input.value=defaults(item).accessColor;l.append('Цвет вспышки',input);input.oninput=()=>modify(j,{accessColor:input.value},false);panel.append(l);const hint=el('p');hint.textContent='Однократно: главная вспышка, затем три случайные. Размер и радиус — в расположении эффекта.';panel.append(hint);}
+   if(item.magicId==='access-denied'){}else if(pairable(item)&&resonancePair(record.lines,index)||item.magicId==='resonance-transfer'){
     const pair=resonancePair(record.lines,index),hint=el('p');hint.textContent=pair?'Связь: '+(names.find(c=>c.id===pair.source.speaker)?.name||pair.source.speaker)+' → '+(names.find(c=>c.id===pair.receiver.speaker)?.name||pair.receiver.speaker)+'. Повторяется до переключения второй реплики.':'Расположите карточку эффекта между двумя непустыми репликами разных персонажей.';panel.append(hint);
    }else{
    const choose=button(end<0?'Выбрать последнюю реплику':'Завершить после реплики №'+(end+1)+' · Изменить',()=>{close();endpoint(j);});
    panel.append(choose);
    if(item.until)panel.append(button('Отменить привязку завершения',()=>{close();modify(j,{until:undefined});}));}
    for(const [key,title] of [['magicLines','Реплик с эффектом'],['magicSeconds','Лимит, сек. (0 — без лимита)'],['magicSpeed','Скорость, %'],['magicSound','Голос кристалла']]){
-    if((end>=0||item.magicId==='resonance-transfer'||item.magicId==='resonance-conflict'&&item.resonanceDouble&&resonancePair(record.lines,index))&&(key==='magicLines'||key==='magicSeconds'))continue;
+    if((end>=0||item.magicId==='access-denied'||item.magicId==='resonance-transfer'||item.magicId==='resonance-conflict'&&item.resonanceDouble&&resonancePair(record.lines,index))&&(key==='magicLines'||key==='magicSeconds'))continue;
     const label=el('label'),input=el('input');label.textContent=title+' ';
     label.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px';
     if(key==='magicSound'){input.type='checkbox';input.checked=item.magicSound;input.onchange=()=>modify(j,{[key]:input.checked},false);}
@@ -667,7 +728,7 @@ window.algarMagic=(()=>{
   syncLight(s);
  }
  function start(s,row,root,motion,stage){
-  if(paired(row.magicId)||row.magicId==='resonance-focus'){startTransfer(s,row,root,motion,stage);return;}
+  if(sceneEffect(row.magicId)){startTransfer(s,row,root,motion,stage);return;}
   const actor=row.stage?{art:stage,node:stage,image:stage,frame:{flip:false,left:55,w:20}}:s.actors.get(row.speaker);
   if(!actor)return;
   s.playedEffects.add(row);
