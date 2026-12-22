@@ -13,7 +13,7 @@ window.algarMagic=(()=>{
  ];
  const ranges={magicX:[-300,400],magicY:[-200,300],magicSize:[10,400],magicAngle:[-180,180],
   magicFont:[30,180],magicSpacing:[80,250],magicIntensity:[0,200],magicAlpha:[0,100],magicSpeed:[10,400],magicSeconds:[0,120],magicLines:[1,200],
-  magicGlowX:[-300,400],magicGlowY:[-200,300],magicGlowSize:[10,400],resonancePeriod:[.3,20],resonanceSourceX:[-300,400],resonanceSourceY:[-300,400],resonanceTargetX:[-300,400],resonanceTargetY:[-300,400]};
+  magicGlowX:[-300,400],magicGlowY:[-200,300],magicGlowSize:[10,400],resonancePeriod:[.3,20],resonanceDistortion:[0,200],resonanceSourceX:[-300,400],resonanceSourceY:[-300,400],resonanceTargetX:[-300,400],resonanceTargetY:[-300,400]};
  const bound=(key,n)=>Math.max(ranges[key][0],Math.min(ranges[key][1],n));
  const effect=r=>library.find(e=>e.id===r.magicId)||library[0];
  const validKey=k=>typeof k==='string'&&/^[a-z0-9-]{1,64}$/i.test(k);
@@ -24,7 +24,7 @@ window.algarMagic=(()=>{
   if(validKey(r.until))out.until=r.until;
   for(const key of Object.keys(ranges))if(Number.isFinite(r[key]))out[key]=bound(key,r[key]);
   out.magicLines=Math.round(out.magicLines??(r.pose===alan?2:1));
-  if(out.magicId==='resonance-conflict'){out.resonanceDouble=r.resonanceDouble===true;out.resonanceColor=validColor(r.resonanceColor,'#ed5579');out.resonanceColor2=validColor(r.resonanceColor2,'#ac78f2');out.resonanceMode=r.resonanceMode==='pulse'?'pulse':'continuous';out.resonancePeriod=bound('resonancePeriod',Number.isFinite(r.resonancePeriod)?r.resonancePeriod:2);}
+  if(out.magicId==='resonance-conflict'){out.resonanceDouble=r.resonanceDouble===true;out.resonanceColor=validColor(r.resonanceColor,'#ed5579');out.resonanceColor2=validColor(r.resonanceColor2,'#ac78f2');out.resonanceMode=r.resonanceMode==='pulse'?'pulse':'continuous';out.resonancePeriod=bound('resonancePeriod',Number.isFinite(r.resonancePeriod)?r.resonancePeriod:2);out.resonanceDistortion=bound('resonanceDistortion',Number.isFinite(r.resonanceDistortion)?r.resonanceDistortion:100);}
   return out;
  }
  function items(r){
@@ -240,97 +240,107 @@ window.algarMagic=(()=>{
    halo(a,Math.max(4,51*s*spread),.18+.23*t+flash*.55,green);halo(a,Math.max(2,17*s*spread),.34+.12*Math.sin(t*6.28)+flash*.52,blue);
    for(let i=0;i<8;i++){const angle=i*2.399+t*Math.PI*2,rad=(3+hash(i+3)*5)*s*spread;const p={x:a.x+Math.cos(angle)*rad,y:a.y+Math.sin(angle)*rad};mote(p,Math.max(.35,s*(.55+hash(i+2))),(.20+.35*flash)*(.5+.5*Math.sin(t*12+i)),i%2?green:blue);}
   }else if(strength>.001){
-   // Phase rupture: a small volume of translucent, torn energy folds.
-   // Silhouettes remain coherent in time; the bright seam travels through each fold.
-   const TAU=Math.PI*2;
-   const beat=[{at:.07,d:.24,a:.72},{at:.40,d:.32,a:1},{at:.85,d:.15,a:.56}];
-   function pulse(at,d){const q=((t-at+1)%1)/d;return q<1?ease(q/.19)*(1-ease((q-.23)/.77)):0;}
-   function agitation(delay){return beat.reduce((p,e)=>Math.max(p,e.a*pulse((e.at+delay)%1,e.d)),0);}
-   const powerA=agitation(0),powerB=agitation(.065);
-   // Periodic smooth noise avoids random frame-to-frame flicker and loop seams.
-   function wobble(n,u){return .62*Math.sin(TAU*(t*(1+Math.floor(hash(n+7)*3))+hash(n+9))+u*5.2)+.25*Math.sin(TAU*(t*3+hash(n+12))-u*13.4)+.13*Math.sin(TAU*(t*5+hash(n+17))+u*27);}
-   function fold(p,angle,L,W,seed,col,alpha,stress,phase=0){
-    if(alpha<.006||L<.1||W<.01)return;
-    const dx=Math.cos(angle),dy=Math.sin(angle),nx=-dy,ny=dx,N=21,upper=[],lower=[],ridge=[];
-    for(let i=0;i<=N;i++){
-     const u=i/N,taper=Math.pow(Math.sin(Math.PI*u),.76),bend=(Math.sin(u*4.9+seed)*.24+wobble(seed,u)*(.18+.21*stress))*W;
-     const drift=phase*taper*W,along=L*u+Math.sin(u*7.4+seed)*L*.055*taper;
-     const x=p.x+dx*along+nx*(bend+drift),y=p.y+dy*along+ny*(bend+drift);
-     const edge=W*taper*(.52+.32*hash(seed+Math.floor(i/3)*3)+.16*Math.sin(u*17+seed));
-     ridge.push([x,y]);upper.push([x+nx*edge,y+ny*edge]);lower.push([x-nx*edge*(.40+.25*hash(seed+i)),y-ny*edge*(.40+.25*hash(seed+i))]);
-    }
-    const apex=ridge[Math.floor(N*.46)],across=Math.max(.4,W);
-    const glass=ctx.createLinearGradient(apex[0]-nx*across,apex[1]-ny*across,apex[0]+nx*across,apex[1]+ny*across);
-    glass.addColorStop(0,rgba(col,0));glass.addColorStop(.21,rgba(col,.06));glass.addColorStop(.44,rgba(col,.27));glass.addColorStop(.60,rgba(col,.64,.24));glass.addColorStop(.72,rgba(col,.16));glass.addColorStop(1,rgba(col,0));
-    ctx.globalAlpha=Math.min(1,strength*alpha);ctx.fillStyle=glass;ctx.shadowColor=rgba(col,.55);ctx.shadowBlur=5*s;
-    ctx.beginPath();upper.forEach((v,i)=>i?ctx.lineTo(...v):ctx.moveTo(...v));for(let i=N;i>=0;i--)ctx.lineTo(...lower[i]);ctx.closePath();ctx.fill();ctx.shadowBlur=0;
-    // A migrating thin hot fissure inside the transparent sheet, interrupted by dark gaps.
-    const tip=ridge[N],g=ctx.createLinearGradient(...ridge[0],...tip);
-    const hot=.23+.54*(.5+.5*wobble(seed+36,.3));
-    g.addColorStop(0,rgba(col,0));g.addColorStop(Math.max(.02,hot-.21),rgba(col,.16));g.addColorStop(hot,rgba(col,.96,.80));g.addColorStop(Math.min(.98,hot+.21),rgba(col,.26));g.addColorStop(1,rgba(col,0));
-    ctx.globalAlpha=Math.min(1,strength*alpha*(.58+.39*stress));ctx.strokeStyle=g;ctx.lineWidth=Math.max(.35,.8*s);ctx.shadowColor=rgba(col,.8);ctx.shadowBlur=3*s;
-    ctx.beginPath();
-    for(let i=1;i<=N;i++){if((i+seed)%7===0&&stress>.36)continue;ctx.moveTo(...ridge[i-1]);ctx.lineTo(...ridge[i]);}ctx.stroke();ctx.shadowBlur=0;
+   // The refraction field is the effect. This canvas adds only restrained local light.
+   function fault(p,col,seed){
+    const phi=2*Math.PI*t,fast=Math.sin(phi*17+seed),slow=Math.sin(phi*3+seed*.8),strain=.46+.30*Math.sin(phi*5+seed)+.16*Math.sin(phi*9-seed),surge=Math.pow(Math.max(0,Math.sin(phi*3+seed)*Math.sin(phi*5+seed*.4)),3);
+    const r=Math.max(2,Math.min(10*s*spread,15*s*size)),shift=Math.min(5*s*size,(1.6+2.2*surge)*s);
+    const core={x:p.x+shift*(.65*fast+.35*slow),y:p.y+shift*Math.cos(phi*13+seed)*.72};
+    halo(p,Math.max(3,34*s*spread),.055+.065*strain+.18*surge,col);
+    halo({x:p.x-(core.x-p.x)*.7,y:p.y-(core.y-p.y)*.7},r*1.3,.09+.17*surge,col);
+    halo(core,r,.18+.18*strain+.55*surge,col);
+    // Only a few tiny transients, not decorative shards or lightning.
+    for(let i=0;i<3;i++){const q=(t*(2+i%2)+hash(seed+i*11))%1,amp=ease(q/.13)*(1-ease((q-.23)/.77))*surge,ang=hash(seed+81+i)*Math.PI*2,dist=(6+q*19)*s*size;
+     if(amp>.04)mote({x:core.x+Math.cos(ang)*dist,y:core.y+Math.sin(ang)*dist},Math.max(.3,.65*s),amp*.48,col);}
+    return surge;
    }
-   function fault(p,col,seed,power,face){
-    const R=Math.min(116*s*size,dual?Math.max(7,len*.51):Math.max(w,h)*.32),unit=Math.max(.18,s*size);
-    const delay=seed===69?.065:0,turn=(hash(seed+52)-.5)*.8;
-    const slip=wobble(seed+48,.2)*unit*(2+8*power),normal=face+Math.PI*.5+turn;
-    const core={x:p.x+Math.cos(normal)*slip,y:p.y+Math.sin(normal)*slip};
-    const echo={x:p.x-Math.cos(normal)*slip*.72,y:p.y-Math.sin(normal)*slip*.72};
-    // The light remains local to the crystal; no large white ball.
-    halo(p,Math.max(3,50*s*spread),.085+.30*power,col);
-    halo(echo,Math.max(2,18*s*spread),.10+.17*power,col);
-    halo(core,Math.max(2,(9+6*power)*s*spread),.22+.50*power,col);
-    // Three asymmetric folds compress toward the centre and slip out of phase.
-    for(let i=0;i<3;i++){
-     const n=seed+i*17,angle=hash(n+38)*TAU+.27*wobble(n,.5)+turn;
-     const d=(1.5+hash(n+70)*4)*unit,origin={x:p.x+Math.cos(angle)*d,y:p.y+Math.sin(angle)*d};
-     const L=Math.min(R*.72,(26+hash(n+25)*35)*unit*(.70+.30*power)),W=(5+hash(n+96)*9)*unit*(.75+.25*power);
-     const alpha=(.20+.63*power)*(.70+.30*wobble(n+31,.2));
-     // Delayed, displaced echo of the same fold rather than independent polygons.
-     fold(origin,angle+.055*wobble(n+21,.7),L*.95,W*.82,n,col,alpha*.28,power,-slip/Math.max(1,W));
-     fold(origin,angle,L,W,n,col,alpha,power,slip*.25/Math.max(1,W));
-    }
-    // A fold briefly rips free, curls, then dissolves into a few small glints.
-    for(let k=0;k<beat.length;k++){
-     const event=beat[k],at=(event.at+delay)%1;
-     for(let i=0;i<3;i++){
-      const n=seed+k*31+i*11,age=(t-at-.034*hash(n+8)+1)%1,life=.17+.12*hash(n+5),q=age/life;
-      if(q>=1)continue;
-      const angle=dual?face+(hash(n+81)-.5)*2.3:hash(n+81)*TAU;
-      const dist=R*(.13+.65*Math.pow(q,.63))*(.60+.40*hash(n+21)),alpha=ease(q/.16)*(1-ease((q-.25)/.75))*event.a;
-      const pos={x:p.x+Math.cos(angle)*dist,y:p.y+Math.sin(angle)*dist};
-      fold(pos,angle+.6*wobble(n,.4),Math.min(R*.42,(18+26*hash(n+20))*unit)*(1-.66*q),(3+5*hash(n+91))*unit*(1-.65*q),n,col,alpha*.66,power);
-      if(q>.40)for(let j=0;j<2;j++){const v=pos.x+Math.cos(angle+.6*j)*unit*(j+1)*5,w=pos.y+Math.sin(angle+.6*j)*unit*(j+1)*5;mote({x:v,y:w},Math.max(.35,unit*(.45+.7*hash(n+j))),alpha*.40,col);}
-     }
-    }
-   }
-   fault(a,first,13,powerA,heading);
-   if(dual){
-    fault(b,second,69,powerB,heading+Math.PI);
-    // Opposing fields briefly shear past one another, never form a permanent thread.
-    const reach=232*s*size,overlap=ease((reach-len)/Math.max(1,reach*.45)),contact=Math.min(powerA,powerB)*overlap;
-    if(contact>.015){
-     const mix=first.map((x,i)=>Math.round((x+second[i])/2)),cross=Math.min(len*.25,39*s*size),normal=heading+Math.PI/2;
-     halo(mid,Math.max(3,30*s*spread),contact*.52,mix);
-     for(let i=0;i<2;i++){
-      const side=i?1:-1,ang=normal+(i?Math.PI:0)+.20*wobble(90+i,.5),p={x:mid.x+Math.cos(heading)*side*cross*.12,y:mid.y+Math.sin(heading)*side*cross*.12};
-      fold(p,ang,cross,Math.max(1,6*s*size),90+i,i?first:second,contact*.90,contact);
-     }
-    }
+   const x=fault(a,first,13);
+   if(dual){const y=fault(b,second,69),reach=190*s*size,overlap=ease((reach-len)/Math.max(1,reach*.45));const contact=Math.min(x,y)*overlap;
+    if(contact>.02)halo(mid,Math.max(3,19*s*spread),contact*.25,first.map((n,i)=>Math.round((n+second[i])/2)));
    }
   }
   ctx.restore();
  }
- function transferCanvas(host,row,loop,motion,resolveRow=()=>row){
+ const refractionManagers=new WeakMap();let refractionSerial=0;
+ function refractionField(entries,rect){
+  const sources=[];
+  for(const entry of entries){
+   const v=defaults(entry.row),r=entry.rect;if(!r.width||!r.height)continue;
+   const amp=v.magicAlpha/100*Math.min(2,v.magicIntensity/100)*(v.resonanceDistortion/100)*faultEnvelope(v,entry.seconds);
+   if(amp<.002)continue;
+   const cl=x=>Math.max(2,Math.min(98,x)),toPoint=(x,y)=>({x:(r.left+r.width*cl(x)/100-rect.left)/rect.width,y:(r.top+r.height*cl(y)/100-rect.top)/rect.height});
+   const radius=Math.max(4,Math.min(r.height*.46,112*r.height/563*v.magicSize/100)),rx=radius/rect.width,ry=radius/rect.height;
+   const a=toPoint(v.magicX,v.magicY),b=toPoint(v.magicGlowX,v.magicGlowY),phase=entry.time*Math.PI*2/2.5;
+   sources.push({...a,rx,ry,amp,phase,seed:1.9});
+   if(v.resonanceDouble){
+    sources.push({...b,rx,ry,amp,phase,seed:4.7});
+    const distance=Math.hypot((a.x-b.x)*rect.width,(a.y-b.y)*rect.height),overlap=ease(1-distance/(radius*2));
+    if(overlap>.01)sources.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,rx:rx*.62,ry:ry*.80,amp:amp*overlap*.85,phase,seed:8.1});
+   }
+  }
+  return sources;
+ }
+ function fillRefraction(data,W,H,sources,aspect){
+  // Signed local displacements. Outside the irregular feathered region, the map is neutral.
+  const accumX=new Float32Array(W*H),accumY=new Float32Array(W*H);
+  for(const p of sources){
+   const x0=Math.max(0,Math.floor((p.x-p.rx)*W)),x1=Math.min(W-1,Math.ceil((p.x+p.rx)*W));
+   const y0=Math.max(0,Math.floor((p.y-p.ry)*H)),y1=Math.min(H-1,Math.ceil((p.y+p.ry)*H));
+   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const u=((x+.5)/W-p.x)/p.rx,w=((y+.5)/H-p.y)/p.ry,d=u*u+w*w;if(d>=1)continue;
+    const feather=(1-d)*(1-d),core=.55+.45*Math.exp(-d*4),ph=p.phase,seed=p.seed;
+    const drift=.65+.35*Math.sin(ph*5+seed),vibration=Math.sin(ph*17+seed)*.23;
+    const dx=(Math.sin(w*12+u*5-ph*9+seed)*.57+Math.sin(u*19-w*8+ph*13+seed)*.23+vibration)*drift;
+    const dy=(Math.sin(u*11-w*4+ph*8+seed)*.56+Math.cos(w*17+u*7-ph*11)*.24+Math.cos(ph*13+seed)*.20)*drift;
+    const i=y*W+x,power=p.amp*feather*core;accumX[i]+=dx*power*91;accumY[i]+=dy*power*91*Math.min(2,aspect);
+   }
+  }
+  for(let i=0;i<W*H;i++){data[i*4]=128+Math.max(-120,Math.min(120,accumX[i]));data[i*4+1]=128+Math.max(-120,Math.min(120,accumY[i]));data[i*4+2]=128;data[i*4+3]=255;}
+ }
+ function acquireRefraction(stage,host){
+  if(!stage?.isConnected||!host?.isConnected)return null;
+  let manager=refractionManagers.get(stage);
+  if(!manager){
+   const root=stage.closest('#prologue'),world=root?.querySelector('#p-world');if(!root||!world)return null;
+   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),defs=document.createElementNS(ns,'defs');
+   svg.setAttribute('width','0');svg.setAttribute('height','0');svg.setAttribute('aria-hidden','true');svg.style.cssText='position:absolute;width:0;height:0;pointer-events:none;overflow:hidden';svg.append(defs);document.body.append(svg);
+   const fields=new Map(),layers=[];
+   for(const node of [world,stage]){
+    const id='algar-phase-field-'+(++refractionSerial),filter=document.createElementNS(ns,'filter'),image=document.createElementNS(ns,'feImage'),displace=document.createElementNS(ns,'feDisplacementMap');
+    for(const [k,val] of Object.entries({id,x:'0',y:'0',width:'1',height:'1',filterUnits:'objectBoundingBox',primitiveUnits:'objectBoundingBox','color-interpolation-filters':'sRGB'}))filter.setAttribute(k,val);
+    for(const [k,val] of Object.entries({x:'0',y:'0',width:'1',height:'1',preserveAspectRatio:'none',result:'field'}))image.setAttribute(k,val);
+    for(const [k,val] of Object.entries({in:'SourceGraphic',in2:'field',scale:'0',xChannelSelector:'R',yChannelSelector:'G'}))displace.setAttribute(k,val);
+    filter.append(image,displace);defs.append(filter);
+    const old=node.style.getPropertyValue('filter'),priority=node.style.getPropertyPriority('filter'),base=getComputedStyle(node).filter;
+    const value=(base&&base!=='none'?base+' ':'')+'url(#'+id+')';
+    const canvas=el('canvas');canvas.width=160;canvas.height=90;const ctx=canvas.getContext('2d');if(!ctx)continue;
+    const pixels=ctx.createImageData(canvas.width,canvas.height);fillRefraction(pixels.data,canvas.width,canvas.height,[],1);ctx.putImageData(pixels,0,0);image.setAttribute('href',canvas.toDataURL());node.style.setProperty('filter',value,'important');
+    layers.push({node,old,priority,value,image,displace,canvas,ctx,pixels});
+   }
+   if(!layers.length){svg.remove();return null;}
+   manager={fields,layers,svg,last:-Infinity,refresh(force=false){
+    const stamp=performance.now();if(!force&&stamp-this.last<42)return;this.last=stamp;
+    const entries=[...fields.values()].map(e=>({...e,rect:e.host.getBoundingClientRect()}));
+    for(const l of layers){const rect=l.node.getBoundingClientRect();if(!rect.width||!rect.height)continue;const sources=refractionField(entries,rect);
+     if(!sources.length){l.displace.setAttribute('scale','0');continue;}
+     fillRefraction(l.pixels.data,l.canvas.width,l.canvas.height,sources,rect.width/rect.height);l.ctx.putImageData(l.pixels,0,0);
+     l.image.setAttribute('href',l.canvas.toDataURL());l.displace.setAttribute('scale','.045');
+    }
+   },close(){
+    for(const l of layers){if(l.node.style.getPropertyValue('filter')===l.value){if(l.old)l.node.style.setProperty('filter',l.old,l.priority);else l.node.style.removeProperty('filter');}}
+    svg.remove();refractionManagers.delete(stage);
+   }};refractionManagers.set(stage,manager);
+  }
+  const key={};return {update(row,time,seconds,force=false){manager.fields.set(key,{host,row,time,seconds});manager.refresh(force);},stop(){manager.fields.delete(key);if(!manager.fields.size)manager.close();else manager.refresh(true);}};
+ }
+ function transferCanvas(host,row,loop,motion,resolveRow=()=>row,stage=null){
   const canvas=el('canvas');canvas.width=1000;canvas.height=563;canvas.style.cssText='display:block;width:100%;height:100%;pointer-events:none';host.append(canvas);
   const ctx=canvas.getContext('2d');if(!ctx)return {refresh(){},stop(){}};
+  const refraction=row.magicId==='resonance-conflict'&&motion?acquireRefraction(stage,host):null;
   let raf=0,stopped=false,previous=null,elapsed=0,seconds=motion?0:.22,now=motion?0:1.34;
-  function draw(){const r=canvas.getBoundingClientRect(),ratio=r.width/r.height;if(ratio>0){const width=Math.max(320,Math.min(1920,Math.round(563*ratio)));if(canvas.width!==width)canvas.width=width;}const resolved=resolveRow();if(['resonance-focus','resonance-conflict'].includes(resolved.magicId))paintEnergy(ctx,canvas.width,canvas.height,resolved,now,seconds);else paintTransfer(ctx,canvas.width,canvas.height,resolved,now);}
+  function draw(force=false){const r=canvas.getBoundingClientRect(),ratio=r.width/r.height;if(ratio>0){const width=Math.max(320,Math.min(1920,Math.round(563*ratio)));if(canvas.width!==width)canvas.width=width;}const resolved=resolveRow();if(['resonance-focus','resonance-conflict'].includes(resolved.magicId))paintEnergy(ctx,canvas.width,canvas.height,resolved,now,seconds);else paintTransfer(ctx,canvas.width,canvas.height,resolved,now);refraction?.update(resolved,now,seconds,force);}
   function tick(timestamp){if(stopped||!canvas.isConnected)return;if(previous===null)previous=timestamp;const dt=Math.min(.1,Math.max(0,(timestamp-previous)/1000));seconds+=dt;elapsed+=dt*(defaults(row).magicSpeed/100);previous=timestamp;const duration=2.5;now=loop?elapsed%duration:Math.min(duration,elapsed);draw();if(loop||elapsed<duration)raf=requestAnimationFrame(tick);}
   if(motion)raf=requestAnimationFrame(tick);else draw();
-  return {refresh:draw,stop(){stopped=true;cancelAnimationFrame(raf);}};
+  return {refresh:()=>draw(true),stop(){stopped=true;cancelAnimationFrame(raf);refraction?.stop();}};
  }
  // Optional portrait-local anchors follow listener/active animation.
  function transferActor(state,target){return state.session.actors?.get(target?state.row.receiverSpeaker:state.row.speaker);}
@@ -367,7 +377,7 @@ window.algarMagic=(()=>{
   (editing?root:stage).append(layer);
   const actor={art:editing?root:stage,node:stage,image:stage,frame:{flip:false,left:50,w:100}};
   const focus=row.magicId==='resonance-focus',single=!twoPoints(row),state={actor,row,layer,mark,glow,motion,root:editing?root:null,session:s,start:s.index,end:s.index+(row.resonanceLink?2:defaults(row).magicLines)};
-  state.transfer=transferCanvas(layer,row,true,motion,()=>transferResolved(state));
+  state.transfer=transferCanvas(layer,row,true,motion,()=>transferResolved(state),stage);
   for(const [node,label,color] of [[mark,'1 · Источник','#9effdd'],[glow,'2 · Получатель','#8be7ff']]){
    node.textContent=single?'Центр':label;node.dataset.aeLayout='magic-handle';node.style.cssText='position:absolute;transform:translate(-50%,-50%);border:1px dashed '+color+';border-radius:6px;background:#111c22d9;color:'+color+';font:600 12px system-ui;padding:8px;white-space:nowrap;touch-action:none;cursor:grab;pointer-events:auto;z-index:2';node.hidden=!editing||(single&&node===glow);layer.append(node);
   }
@@ -393,7 +403,7 @@ window.algarMagic=(()=>{
   if(row.magicId==='resonance-conflict')for(const [key,label] of [['resonanceColor',twoPoints(row)?'Цвет первого источника':'Цвет резонанса'],...(twoPoints(row)?[['resonanceColor2','Цвет второго источника']]:[])]){const l=el('label'),input=el('input');input.type='color';input.value=defaults(row)[key];l.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px';l.append(label,input);input.oninput=()=>{row[key]=input.value;placeTransfer(state);};panel.append(l);}
   if(row.magicId==='resonance-conflict')faultModeControls(panel,row,patch=>{Object.assign(row,patch);placeTransfer(state);});
   const inputs={};
-  for(const [key,label] of [['magicSize',row.magicId==='resonance-focus'?'Радиус сбора':'Радиус волн'],['magicGlowSize','Размер вспышек'],['magicIntensity','Свечение'],['magicAlpha','Непрозрачность'],['magicSpeed','Скорость']]){
+  for(const [key,label] of [['magicSize',row.magicId==='resonance-focus'?'Радиус сбора':row.magicId==='resonance-conflict'?'Радиус искажения':'Радиус волн'],['magicGlowSize','Размер вспышек'],['magicIntensity','Свечение'],['magicAlpha','Непрозрачность'],['magicSpeed','Скорость'],...(row.magicId==='resonance-conflict'?[['resonanceDistortion','Сила искажения']]:[])]){
    const l=el('label'),input=inputs[key]=el('input'),out=el('output');input.type='range';[input.min,input.max]=ranges[key];input.value=defaults(row)[key];out.textContent=input.value+'%';
    input.oninput=()=>{row[key]=Number(input.value);out.textContent=input.value+'%';placeTransfer(state);};l.style.cssText='display:flex;gap:6px;align-items:center';input.style.cssText='min-width:0;flex:1';l.append(label,input,out);panel.append(l);
   }
