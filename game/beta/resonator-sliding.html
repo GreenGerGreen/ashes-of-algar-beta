@@ -301,7 +301,7 @@ if(conflict&&!detail?.edgeFlashes&&visible(conflict.from)){
 }
 
 }
-const nestedCache=new Map();function innerLayer(){if(phase>=2)return null;let i=phase+1;if(nestedCache.has(i))return nestedCache.get(i);let l=levels[i],b=buildInnerBoard(l),ss=l.geometry.slots;let inner={slots:ss,tiles:b.flatMap((id,i)=>id?[{matrix:ss[i].matrix,normal:ss[i].normal,slot:i,id,kind:kind(id),fixed:l.fixed.includes(i)}]:[]),targets:l.targets.slice(0,i===2?2:undefined).map((slot,i)=>({slot,kind:i+1,done:false})),hole:b.indexOf(0)};nestedCache.set(i,inner);return inner}
+const nestedCache=new Map();function innerLayer(i=phase+1){if(i>2)return null;if(nestedCache.has(i))return nestedCache.get(i);let l=levels[i],b=buildInnerBoard(l),ss=l.geometry.slots;let inner={slots:ss,tiles:b.flatMap((id,i)=>id?[{matrix:ss[i].matrix,normal:ss[i].normal,slot:i,id,kind:kind(id),fixed:l.fixed.includes(i)}]:[]),targets:l.targets.slice(0,i===2?2:undefined).map((slot,i)=>({slot,kind:i+1,done:false})),hole:b.indexOf(0),under:innerLayer(i+1)};nestedCache.set(i,inner);return inner}
 function buildInnerBoard(l){let b=Array(l.geometry.slots.length).fill(-1);l.pos.slice(0,-1).forEach((p,i)=>b[p]=i+1);b[l.pos[l.pos.length-1]]=0;let id=4;for(let i=0;i<b.length;i++)if(b[i]===-1)b[i]=id++;return b}
 function finalResonanceGlow(t){
  let l=savedLayers[0],gain=assembled?1:slideProgress(clamp((t-assemblyAt-6500)/600,0,1));
@@ -423,7 +423,7 @@ function slide(i,undo=false,destination=null){renderDirty=true;
  beep('move');noticeUntil=0;updateUI(performance.now(),true);return true;
 }
 function undo(){if(win||move||gesture||cam?.lock||zoomAt||!historyMoves.length)return;let p=historyMoves.pop();if(!slide(p.to,true,p.source))historyMoves.push(p);updateUI(performance.now(),true)}
-function snapshotLayer(){return {slots,tiles:tiles(performance.now()).map(t=>({...t,runeFresh:1,seatPulse:0,rejectPulse:0,matrix:t.matrix.slice(),normal:t.normal.slice()})),targets:targets().map(t=>({...t})),hole:hole()}}
+function snapshotLayer(){return {slots,tiles:tiles(performance.now()).map(t=>({...t,runeFresh:1,seatPulse:0,rejectPulse:0,matrix:t.matrix.slice(),normal:t.normal.slice()})),targets:targets().map(t=>({...t})),hole:hole(),reserve:reserveRoute()}}
 const FOCUS_MS=720,TUNE_MS=720,SEAL_MS=780,UNLOCK_MS=260,CALIBRATION_MS=FOCUS_MS+TUNE_MS+SEAL_MS+UNLOCK_MS,DISPERSAL_MS=2300,ASSEMBLY_MS=7350;
 function advance(){renderDirty=true;if(win||move||!complete()||cam?.lock||zoomAt||gesture)return;
  savedLayers[phase]=snapshotLayer();sequenceCues.clear();beep('win');win=true;transitionStart=performance.now();opening=0;
