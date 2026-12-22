@@ -195,7 +195,7 @@ void main(){
   c=metal*(vec3(.085)+vec3(.68,.415,.19)*warm+vec3(.24,.48,.82)*cool)*wear;
   c+=metal*studio(reflect(-E,nn),rough)*(.55+.35*rim);
   // Local z for radial piston components, radius for the central linkage.
-  alpha=m>=27.5?smoothstep(.0,.30,local.z):m>26.5?smoothstep(.35,.57,length(local)):smoothstep(.40,.79,local.z);
+  alpha=m>=27.5?smoothstep(.0,.30,local.z):m>26.5?smoothstep(.35,.57,length(local)):1.;
  }else if(m>20.5){
   float u=clamp(localN.x,0.,1.),h=clamp(localN.y,0.,1.);
   float arch=pow(max(0.,sin(3.14159265*u)),.72);
@@ -559,7 +559,28 @@ function linearSupport(radius,material){
  }
  return b.finish()
 }
-const ramShaft=linearSupport(.028,28),ramMid=linearSupport(.036,29),ramBase=linearSupport(.048,3);
+const ramShaft=linearSupport(.019,25),ramMid=linearSupport(.026,24),ramBase=linearSupport(.034,24),ramCollar=linearSupport(.039,26),ramMount=linearSupport(.018,3);
+const railOuter=linearSupport(.011,3),railInner=linearSupport(.007,1);
+const seamLinks=new WeakMap();
+function perimeterLinks(ss){
+ if(seamLinks.has(ss))return seamLinks.get(ss);
+ const edges=new Map(),key=p=>p.map(x=>Math.round(x*1e5)).join(',');
+ for(let i=0;i<ss.length;i++){
+  let m=ss[i].matrix,c=ss[i].corners.map(p=>unit(v(m[0]*p[0]+m[3]*p[1]+m[6]*p[2],m[1]*p[0]+m[4]*p[1]+m[7]*p[2],m[2]*p[0]+m[5]*p[1]+m[8]*p[2])));
+  for(let j=0;j<c.length;j++){
+   let a=c[j],b=c[(j+1)%c.length],k=[key(a),key(b)].sort().join('|');
+   if(edges.has(k)){let e=edges.get(k);e.b=i}else edges.set(k,{a:i,b:-1,n:unit(mix(a,b,.5))});
+  }
+ }
+ let out=[...edges.values()].filter(e=>e.b>=0);seamLinks.set(ss,out);return out
+}
+// Tangential stretching opens the perimeter of just the empty guide
+// without changing the size or shape of the physical incoming tile.
+function apertureMatrix(n,f,scale){
+ return [0,1,2].flatMap(j=>[0,1,2].map(i=>scale*((i===j?f:0)+(1-f)*n[i]*n[j])));
+}
+function aperturePoint(p,n,f){return add(mul(p,f),mul(n,dot(p,n)*(1-f)))}
+
 function ballMesh(r,mat){
  let b=builder();
  for(let i=0;i<8;i++)for(let j=0;j<12;j++){
@@ -579,7 +600,7 @@ function reserveRails(ss,route){
   let path=[];
   for(let leg of route.legs)for(let j=0;j<=12;j++){
    let n=rotateVector(leg.sourceMatrix.slice(6,9),leg.axis,leg.angle*j/12);
-   path.push(mul(unit(add(n,mul(leg.axis,.095*side))),.735));
+   path.push(mul(unit(add(n,mul(leg.axis,.095*side))),.785));
   }
   b.tube(path,.012,3);b.tube(path.map(p=>mul(p,1.016)),.0045,1);
  }
@@ -597,7 +618,7 @@ function reservePose(route,f){
  let mat=[0,3,6].flatMap(j=>rotateVector(leg.sourceMatrix.slice(j,j+3),leg.axis,leg.angle*q));
  mat=[0,3,6].flatMap(j=>rotateVector(mat.slice(j,j+3),n,leg.twist*q));
  if(p>=1){mat=route.endMatrix.slice();n=mat.slice(6,9)}
- return {matrix:mat,normal:n,slot:route.hole,id:99,kind:0,fixed:false,lift:-.255*(1-rise),extra:Z,reserve:true,sliding:p<1,reserveProgress:p}
+ return {matrix:mat,normal:n,slot:route.hole,id:99,kind:0,fixed:false,lift:-.19*(1-rise),extra:Z,reserve:true,sliding:p<1,reserveProgress:p,reserveRise:rise}
 }
 function linkMatrix(a,b,scale){
  let z=sub(b,a),n=unit(z),x=unit(cross(Math.abs(n[1])>.9?v(1,0,0):v(0,1,0),n)),y=unit(cross(n,x));
@@ -695,43 +716,72 @@ function dispose(){canvas.remove();try{gl.getExtension('WEBGL_lose_context')?.lo
 return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition,reserve,opened=[],coreOrientation}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);let activeScale=Math.pow(.62,phase),zoomScale=assembly?activeScale+(1-activeScale)*ease(clamp((assembly.progress-.46)/.51)):activeScale;
 gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);coreBasis=coreOrientation||coreBasis||I;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
-function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,persistent=false){
+function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,persistent=false,mechanical=null,pass='all'){
  if(alpha<.005)return;
  gl.uniform1f(U.uMist,compact?0:ease(clamp((fly-.23)/.77))*.30);
  let fixedTiles=tt.filter(t=>t.fixed),fixedSet=new Set(fixedTiles.map(t=>t.slot)),m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],flashes=[],fading=persistent||alpha<.999;
- last=null;let guides=supportFrame(ss,fixedSet),radialTravel=(compact?.70:1.22)*ease(fly);
+ last=null;let guides=supportFrame(ss,fixedSet),radialTravel=mechanical?.travel??(compact?.70:1.22)*ease(fly),aperture=mechanical?.aperture??1,apertureSlot=mechanical?.hole??-1;
+ function included(n){let z=dot(n,F);return pass==='all'||(pass==='rear'?z<-.08:z>=-.08)}
  function offset(n){return mul(n,radialTravel*scale)}
  function faceAlpha(n){return alpha*(persistent?1-.70*ease(clamp((dot(n,F)+.12)/.86))*ease(clamp((fly-.28)/.72)):1)}
  // The perimeter truss remains present at every opening. All its pieces
  // follow exactly the same transform as the corresponding plate.
- if(fly<.0001){if(fading)blend(true);draw(guides.whole,M(I),Z,0,alpha,.43,cavity);blend(false)}
+ if(radialTravel<.0001&&aperture===1&&pass==='all'){if(fading)blend(true);draw(guides.whole,M(I),Z,0,alpha,.43,cavity);blend(false)}
  else{
   if(fading)blend(true);
   for(let i of ss.map((_,i)=>i).sort((a,b)=>dot(ss[a].normal,F)-dot(ss[b].normal,F))){
-   let n=ss[i].normal,p=offset(n);draw(guides.parts[i],M(I),p,0,faceAlpha(n),.43,cavity);
+   let n=ss[i].normal,p=offset(n);if(!included(n))continue;let mat=i===apertureSlot&&aperture>1?apertureMatrix(n,aperture,scale):M(I);draw(guides.parts[i],mat,p,0,faceAlpha(n),.43,cavity);
   }
   blend(false)
  }
- // Only the three original locked sectors have rams. Their telescopic
- // sections remain drawn throughout the life of the enclosing mechanism.
- for(let t of fixedTiles){
-  let n=ss[t.slot].normal,root=rootAnchor(n,under,scale),end=mul(n,(1.165+radialTravel+Math.max(0,t.lift||0))*scale);
-  let mechanismAlpha=alpha*(1-cavity*.28)*(persistent?.82+.18*faceAlpha(n):1);
-  let reach=dot(end,n),baseR=Math.min(reach-.06*scale,Math.max(.69*scale,dot(root,n)+.045*scale));
-  let base=mul(n,baseR),delta=sub(end,base),mid=mix(base,end,.69),shaftStart=mix(base,end,.36),bodyEnd=mix(base,end,.43);
-  const segment=(mesh,a,b,seed)=>{if(Math.hypot(...sub(b,a))>.0005)draw(mesh,linkMatrix(a,b,scale),a,0,mechanismAlpha,seed,cavity)};
-  blend(true);
-  draw(jointHousing,M(I),root,0,mechanismAlpha,.42,cavity);
-  segment(ramBase,root,base,.32);
-  segment(ramBase,base,bodyEnd,.31);
-  segment(ramMid,mix(base,end,.17),mid,.46);
-  segment(ramShaft,shaftStart,end,.61);
-  draw(ballJoint,M(I),mul(n,(.889+radialTravel)*scale),0,mechanismAlpha,.51,cavity);
+ // Tiny perimeter telescopes join corresponding edge guides as the
+ // truss opens. They never run across the underside of an ordinary tile.
+ if(radialTravel>.002){
+  if(fading)blend(true);
+  for(let e of perimeterLinks(ss)){
+   let na=ss[e.a].normal,nb=ss[e.b].normal;if(!included(e.n))continue;
+   let A=mul(unit(mix(e.n,na,.040)),.928),B=mul(unit(mix(e.n,nb,.040)),.928);
+   if(e.a===apertureSlot)A=aperturePoint(A,na,aperture);
+   if(e.b===apertureSlot)B=aperturePoint(B,nb,aperture);
+   A=add(mul(A,scale),offset(na));B=add(mul(B,scale),offset(nb));
+   if(Math.hypot(...sub(A,B))<.003*scale)continue;
+   let middle=mix(A,B,.62),innerStart=mix(A,B,.42),aa=faceAlpha(e.n);
+   draw(railOuter,linkMatrix(A,middle,scale),A,0,aa,.41,cavity);
+   draw(railInner,linkMatrix(innerStart,B,scale),innerStart,0,aa,.54,cavity);
+  }
   blend(false)
  }
- if(route&&fly<.0001){draw(reserveRails(ss,route),M(I),Z,0,alpha,.36,cavity)}
+ // The little cap on a locked plate is the end of one coaxial telescope.
+ // The only non-coaxial part is a small, dark attachment to the inner
+ // bearing rail. It does not get stretched into a diagonal piston.
+ for(let t of fixedTiles){
+  let n=ss[t.slot].normal;if(!included(n))continue;
+  let root=rootAnchor(n,under,scale),endR=(1.174+radialTravel+Math.max(0,t.lift||0))*scale;
+  let startR=Math.min(endR-.19*scale,Math.max(.49*scale,dot(root,n)+.014*scale)),start=mul(n,startR);
+  let length=endR-startR,extension=Math.max(0,radialTravel+(t.lift||0))*scale;
+  let bodyLength=Math.min(length*.78,.43*scale),bodyEnd=startR+bodyLength;
+  let midStart=Math.max(startR+.025*scale,bodyEnd-.11*scale);
+  let midEnd=Math.min(endR-.035*scale,midStart+Math.max(.13*scale,(endR-midStart)*.63));
+  let shaftStart=Math.max(midStart,midEnd-.12*scale);
+  let mechanismAlpha=alpha*(1-cavity*.28)*(persistent?.82+.18*faceAlpha(n):1);
+  function radialSegment(mesh,z0,z1,seed){if(z1-z0>.0005){let A=mul(n,z0),B=mul(n,z1);draw(mesh,linkMatrix(A,B,scale),A,0,mechanismAlpha,seed,cavity)}}
+  blend(true);
+  if(Math.hypot(...sub(root,start))>.005){
+   draw(ramMount,linkMatrix(root,start,scale),root,0,mechanismAlpha,.32,cavity);
+   draw(ballJoint,M(I).map(x=>x*.72),root,0,mechanismAlpha,.42,cavity);
+  }
+  radialSegment(ramBase,startR,bodyEnd,.31);
+  radialSegment(ramCollar,bodyEnd-.034*scale,bodyEnd,.42);
+  radialSegment(ramMid,midStart,midEnd,.46);
+  radialSegment(ramCollar,midEnd-.024*scale,midEnd,.48);
+  radialSegment(ramShaft,shaftStart,endR,.61);
+  blend(false)
+ }
+
+ if(route&&mechanical?.feedActive&&pass==='all'){draw(reserveRails(ss,route),M(I),Z,0,alpha,.36,cavity)}
  function tile(t){
-  let alpha=faceAlpha(t.normal),p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;
+  if(!included(t.normal))return;
+  let alpha=faceAlpha(t.normal),travel=t.reserve?radialTravel*(t.reserveRise??1):radialTravel,p=add(mul(t.normal,(travel+(t.lift||0))*scale),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;
   let plateMesh=m.plates[t.fixed?4:k];
   if(fading){gl.colorMask(false,false,false,false);gl.depthMask(true);draw(plateMesh,mat,p,power,1,seed,cavity);if(k)draw(gems[k].metal,mat,p,0,1,seed,cavity);gl.colorMask(true,true,true,true);gl.depthMask(false)}
  draw(plateMesh,mat,p,power,alpha,seed,cavity);if(t.fixed){draw(pistons.head,mat,p,0,alpha,seed,cavity)}if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){let t=map.get(i);if(t)tile(t)}for(let t of tt.filter(t=>t.sliding))tile(t)}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}}
@@ -742,17 +792,19 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
  let tune=ease(clamp((progress-focusPart)/tunePart));
  let feed=clamp((progress-focusPart-tunePart)/sealPart);
  let unlock=ease(clamp((progress-focusPart-tunePart-sealPart)/Math.max(.001,1-focusPart-tunePart-sealPart)));
- let hold=tune*(1-unlock*.42);
- let height=showCore?.205:.165;
- let result=tt.map(t=>{
-  let lift=height*hold*(t.slot===route.source?1.18:1);
-  let angle=.095*tune*(1-unlock)*Math.sin(t.slot*2.7+.3),c=Math.cos(angle),s=Math.sin(angle),a=t.matrix;
-  return {...t,lift,extra:Z,matrix:[a[0]*c+a[3]*s,a[1]*c+a[4]*s,a[2]*c+a[5]*s,a[3]*c-a[0]*s,a[4]*c-a[1]*s,a[5]*c-a[2]*s,...a.slice(6,9)]}
- });
- let seal=reservePose(route,feed);
- if(feed>=.70)seal.lift+=height*hold*ease(clamp((feed-.70)/.30));
- return [...result,seal]
+ // Entire guide sector and plate move together. The guide remains open
+ // until the incoming plate reaches the same outer radial position.
+ let expanded=(showCore?.29:.31)*tune;
+ let travel=expanded*(1-.39*unlock);
+ let aperture=1+.17*tune*(1-unlock);
+ let result=tt.map(t=>({...t,lift:0,extra:Z}));
+ // The spare only appears after the truss has cleared its travel path.
+ if(tune>=.94){
+  let seal=reservePose(route,feed);result.push(seal);
+ }
+ return {tiles:result,travel,aperture,hole:h,feedActive:tune>=.94,feed};
 }
+
 function finalRays(l,power){gl.uniform1f(U.uMist,0);if(power<.01)return;let curtains=seamCurtains(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let ray of curtains)draw(ray.mesh,I,Z,power,1,ray.seed,0);blend(false)}
 function coreDraw(scale,lit){gl.uniform1f(U.uMist,0);if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let mat=coreBasis.map(x=>x*scale);blend(false);draw(cradle,mat,Z,0,1,.37);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(core,mat,Z,lit);gl.disable(gl.CULL_FACE);blend(false)}
 // Describe every shell in the same world coordinates. The current layer's
@@ -761,10 +813,10 @@ function coreDraw(scale,lit){gl.uniform1f(U.uMist,0);if(!coreBasis){coreBasis=[v
 function physical(l,i,fly=0,compact=false){
  return l?{...l,scale:Math.pow(.62,i),fly,travel:(compact?.70:1.22)*ease(fly),compact}:null
 }
-function shell(l,tt,gg=[],power=0,cavity=0,under=null,route=null,persistent=false){
- if(l)layer(l.slots,tt,gg,l.scale,l.fly,power,-1,1,l.compact,cavity,under,route,persistent)
+function shell(l,tt,gg=[],power=0,cavity=0,under=null,route=null,persistent=false,pass='all'){
+ if(l)layer(l.slots,tt,gg,l.scale,l.fly,power,-1,1,l.compact,cavity,under,route,persistent,l.mechanical||{travel:l.travel},pass)
 }
-function parked(l,under){if(l)shell(l,closed(l),[],0,0,under,null,true)}
+function parked(l,under,pass='all'){if(l)shell(l,closed(l),[],0,0,under,null,true,pass)}
 if(assembly&&assembly.layers.length===3){
  let ls=assembly.layers,p=assembly.progress,pulse=2*(.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034)),power=ease((p-.90)/.10)*pulse;
  let done=assembly.settled||p>=.999;
@@ -773,7 +825,7 @@ if(assembly&&assembly.layers.length===3){
  if(done){shell(l0,closed(l0),[],pulse,0,l1);finalRays(ls[0],pulse);return true}
  let tt=closed(l2),settle=1-ease(clamp(p/.075));
  if(ls[2].reserve&&settle>.0001){
-  tt=calibration(ls[2].slots,ls[2].tiles,ls[2].hole,1,true,ls[2].reserve,.28,.28,.30).map(t=>({...t,lift:(t.lift||0)*settle}));
+  let c=calibration(ls[2].slots,ls[2].tiles,ls[2].hole,1,true,ls[2].reserve,.28,.28,.30);tt=c.tiles;l2.travel+=c.travel*settle;l2.mechanical={travel:l2.travel,aperture:1};
  }
  coreDraw(l2.scale*1.10,1.10+.10*Math.sin(time*.0028));
  shell(l2,tt,[],0,0,null,null,fly2>.05);
@@ -784,6 +836,8 @@ if(assembly&&assembly.layers.length===3){
  let fly=transition&&phase<2?ease(clamp((transition.progress-transition.calibrationPart)/(1-transition.calibrationPart))):0;
  let current=physical({slots,tiles},phase,fly),next=physical(inner,phase+1),deep=physical(inner?.under,phase+2);
  let previous=opened.map((l,i)=>physical(l,i,1));
+ let calibrationState=null;
+ if(transition&&reserve){let cal=clamp(transition.progress/transition.calibrationPart);calibrationState=calibration(slots,tiles,holeIndex,cal,phase===2,reserve,transition.focusPart,transition.tunePart,transition.sealPart);current.travel=calibrationState.travel*(1-ease(fly))+current.travel;current.mechanical={...calibrationState,travel:current.travel};}
  if(phase===2)coreDraw(current.scale*1.10,1.10);
  if(deep)shell(deep,deep.tiles,[],0,1,null);
  if(next){
@@ -791,12 +845,7 @@ if(assembly&&assembly.layers.length===3){
   let f=transition?Math.max(.56*ease(clamp((cal-transition.focusPart)/Math.max(.01,transition.tunePart))),ease(clamp((fly-.04)/.73))):0;
   shell(next,next.tiles,f>.92?next.targets:[],0,.86*(1-f),deep)
  }
- if(transition&&reserve){
-  let cal=clamp(transition.progress/transition.calibrationPart);
-  let tt=calibration(slots,tiles,holeIndex,cal,phase===2,reserve,transition.focusPart,transition.tunePart,transition.sealPart);
-  if(fly>0)tt=tt.map(t=>({...t,lift:(t.lift||0)*(1-ease(fly))}));
-  shell(current,tt,[],0,0,next,reserve,fly>0)
- }else shell(current,tiles,targets,0,0,next);
+ if(calibrationState){shell(current,calibrationState.tiles,[],0,0,next,reserve,fly>0)}else shell(current,tiles,targets,0,0,next);
  // Draw expanded enclosing shells from inside to outside. All previous
  // frames, locked plates and their rams remain in the scene, even while
  // the player solves a deeper layer. They close in the final assembly.
