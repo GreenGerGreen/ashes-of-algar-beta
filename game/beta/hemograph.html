@@ -67,7 +67,7 @@ html,body{background:#102e36}#shell{background:#123a42}#scope{filter:none}
 <aside id="errorPanel" aria-label="Ошибки анализа"><div id="errorDots" aria-hidden="true"><i></i><i></i><i></i></div><strong id="errorCount">0 / 3</strong><div class="meter bad"><i id="dirt"></i></div></aside>
 <aside id="controls"><div id="emptyControls">Чистота пробы</div><div id="order" hidden></div><button id="focusLens" hidden type="button">Фокусировка линзы</button><p id="flash" aria-live="polite"></p></aside>
 <div id="foot">Зелёный наноклапан — в коллектор · Фиолетовый — в расщепитель</div>
-<nav id="hemographTabs" aria-label="Варианты Гемографа"><a href="hemograph.html?v=589" aria-current="page">I. Расщепление</a><a href="hemograph-flow.html?v=589">II. Сквозной поток</a></nav><button id="close" aria-label="Закрыть">×</button><div id="modal"><div id="panel"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="analysisReport" hidden></div><button id="proceed"></button><button id="leave" hidden>Завершить анализ</button></div></div></main>
+<nav id="hemographTabs" aria-label="Варианты Гемографа"><a href="hemograph.html?v=595" aria-current="page">I. Расщепление</a><a href="hemograph-flow.html?v=595">II. Сквозной поток</a></nav><button id="close" aria-label="Закрыть">×</button><div id="modal"><div id="panel"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="analysisReport" hidden></div><button id="proceed"></button><button id="leave" hidden>Завершить анализ</button></div></div></main>
 
 <script>
 (()=>{'use strict';
@@ -85,7 +85,7 @@ function audio(){try{if(!sound)sound=new (window.AudioContext||window.webkitAudi
 function tone(f=300,d=.09,v=.035){if(!sound||sound.state!=='running')return;const o=sound.createOscillator(),g=sound.createGain(),t=sound.currentTime;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.68,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(sound.destination);o.start();o.stop(t+d)}
 function modal(title,text,button,action,done=false){$('analysisReport').hidden=!done;if(done){$('analysisReport').replaceChildren();for(let i=0;i<phases.length;i++){const row=document.createElement('div');row.textContent=phases[i].name+' · '+(outcomes[i]?.errors||0)+' / 3 ошибок';$('analysisReport').appendChild(row)}}$('modalTitle').textContent=title;$('modalText').textContent=text;$('proceed').textContent=button;$('proceed').onclick=action;$('leave').hidden=!done;$('modal').hidden=false}
 let nextSpawn=.65,gateMotion=[0,0,0,0],lastArrival=0,streak=0,flowing=false,catchEffects=[],pendingResult=null,collectorPulse=0,splitterPulse=0,splitEffects=[],visualFill=0,visualDirt=0,liquidSlosh=0,fillCount=0,reserved={},reservedErrors=0,orderIndex=0,focusUntil=0,focusReady=0,stopIntake=false;const MAX_ERRORS=3;function resetGate(){openGates.fill(false)}
-function prep(){const p=phases[stage];mode='intro';specimenHudKey='';$('proceed').disabled=false;resetGate();particles=[];counts=Object.fromEntries(Object.keys(p.need).map(k=>[k,0]));contamination=0;elapsed=0;acc=0;nextSpawn=.65;lastArrival=0;streak=0;flowing=false;catchEffects=[];pendingResult=null;collectorPulse=0;splitterPulse=0;splitEffects=[];visualFill=0;visualDirt=0;liquidSlosh=0;fillCount=0;reserved=Object.fromEntries(Object.keys(p.need).map(k=>[k,0]));reservedErrors=0;orderIndex=0;focusUntil=0;focusReady=0;stopIntake=false;gateMotion=[0,0,0,0];hudAt=0;lastLane=-1;flashTimes=[0,0,0,0];$('flash').textContent='';hud();modal(p.name,p.hint+'\n\n'+Object.entries(p.need).map(([k,n])=>types[k].name+' × '+n).join(' · '),'Начать исследование',()=>{if(!artworkAvailable())return;audio();$('modal').hidden=true;mode='play';last=0;acc=0;});if(!artworkAvailable())refreshArtworkGate();}
+function prep(){const p=phases[stage];mode='intro';specimenHudKey='';$('proceed').disabled=false;resetGate();particles=[];collectorNodes=[];collectorBonds=[];counts=Object.fromEntries(Object.keys(p.need).map(k=>[k,0]));contamination=0;elapsed=0;acc=0;nextSpawn=.65;lastArrival=0;streak=0;flowing=false;catchEffects=[];pendingResult=null;collectorPulse=0;splitterPulse=0;splitEffects=[];visualFill=0;visualDirt=0;liquidSlosh=0;fillCount=0;reserved=Object.fromEntries(Object.keys(p.need).map(k=>[k,0]));reservedErrors=0;orderIndex=0;focusUntil=0;focusReady=0;stopIntake=false;gateMotion=[0,0,0,0];hudAt=0;lastLane=-1;flashTimes=[0,0,0,0];$('flash').textContent='';hud();modal(p.name,p.hint+'\n\n'+Object.entries(p.need).map(([k,n])=>types[k].name+' × '+n).join(' · '),'Начать исследование',()=>{if(!artworkAvailable())return;audio();$('modal').hidden=true;mode='play';last=0;acc=0;});if(!artworkAvailable())refreshArtworkGate();}
 function nextKind(){const order=phases[stage].order;return order?order[orderIndex%order.length]:null}
 function remaining(k){return Math.max(0,(phases[stage].need[k]||0)-(counts[k]||0)-(reserved[k]||0))}
 function classify(k){const p=phases[stage];if(!Object.prototype.hasOwnProperty.call(p.need,k))return 'foreign';if(remaining(k)===0)return 'surplus';if(p.order&&k!==nextKind())return 'waiting';return 'target'}
@@ -113,7 +113,7 @@ function advance(dt){
  for(const a of particles){
   if(a.done){const prev=a.exitAge;a.exitAge+=dt;
    if(a.captured&&prev<CAPTURE_TIME&&a.exitAge>=CAPTURE_TIME){collectorPulse=1;liquidSlosh=1;fillCount++;
-    if(a.good){reserved[a.k]--;counts[a.k]++;streak++;tone(690,.12,.028);note(types[a.k].name+' · принято'+(streak>=3?' · серия '+streak:''))}
+    if(a.good){registerCollector(a);reserved[a.k]--;counts[a.k]++;streak++;tone(690,.12,.028);note(types[a.k].name+' · принято'+(streak>=3?' · серия '+streak:''))}
     else{reservedErrors--;contamination++;streak=0;tone(130,.20,.045);note(contamination>MAX_ERRORS?'Анализ некорректен':types[a.k].name+' · примесь '+contamination+' / '+MAX_ERRORS)}
    }
    if(!a.captured){const duration=splitTravelTime(a);if(prev<duration&&a.exitAge>=duration){splitterPulse=1;splitEffects.push(makeSplitEffect(a));tone(245,.12,.016)}}
@@ -126,7 +126,7 @@ function advance(dt){
      note(verdict==='surplus'?types[a.k].name+' · достаточно, отвод':types[a.k].name+' · не очередь, отвод');
      tone(320,.09,.014);
     }else{
-     a.captured=true;a.good=verdict==='target';
+     a.captured=true;a.good=verdict==='target';prepareCollectorTravel(a);
      if(a.good){reserved[a.k]++;if(p.order)orderIndex++;tone(a.k==='anomaly'?680:470,.17,.045);tone(a.k==='anomaly'?910:705,.23,.024)}
      else{reservedErrors++;tone(155,.13,.035)}
      catchEffects.push({lane:a.lane,k:a.k,start:elapsed,good:a.good});flashTimes[a.lane]=elapsed+.65;
@@ -134,7 +134,7 @@ function advance(dt){
      hud();
     }
    }else if(!stopIntake&&remaining(a.k)>0)streak=0;
-   if(!a.captured){a.splitTarget=chooseSplitTarget(a.lane);prepareSplitTravel(a)}
+   if(!a.captured)prepareSplitTravel(a)
   }
  }
  particles=particles.filter(a=>!a.done||a.exitAge<(a.captured?CAPTURE_TIME:splitTravelTime(a)+SINK_TIME));catchEffects=catchEffects.filter(a=>elapsed-a.start<.80);splitEffects=splitEffects.filter(a=>elapsed-a.start<SPLIT_EFFECT_TIME);
@@ -175,27 +175,54 @@ const routeData=[
 function makePath(data){const p=data.map(([x,y])=>point(x,y)),table=[{...p[0],distance:0}];let length=0;for(let j=0;j+3<p.length;j+=3){for(let i=1;i<=38;i++){const q=cubicAt(p[j],p[j+1],p[j+2],p[j+3],i/38),prev=table[table.length-1];length+=Math.hypot(q.x-prev.x,q.y-prev.y);table.push({...q,distance:length})}}return{table,length}}
 const routes=routeData.map(d=>({inlet:makePath(d.inlet),outlet:makePath(d.outlet),collect:makePath(d.collect)}));
 function pathAt(path,u){const a=path.table,d=clamp01(u)*path.length;let lo=0,hi=a.length-1;while(hi-lo>1){let m=(lo+hi)>>1;if(a[m].distance<d)lo=m;else hi=m}const p=a[lo],q=a[hi],f=(d-p.distance)/Math.max(.00001,q.distance-p.distance);return point(p.x+(q.x-p.x)*f,p.y+(q.y-p.y)*f)}
+// A branch continues the channel's actual tangent, with a small angular
+// dispersion that opens gradually. The route is sampled by distance, not time.
+function flowFan(route,cut,valid,preferredLength,spread=.32){
+ const entry=pathAt(route,cut),before=pathAt(route,Math.max(0,cut-.008)),after=pathAt(route,Math.min(1,cut+.008)),base=Math.atan2(after.y-before.y,after.x-before.x);
+ const prefix=route.table.filter(q=>q.distance<route.length*cut).map(q=>({x:q.x,y:q.y,distance:q.distance}));let length=prefix.length?prefix[prefix.length-1].distance:0;
+ function add(q){const prev=prefix[prefix.length-1];if(prev)length+=Math.hypot(q.x-prev.x,q.y-prev.y);prefix.push({x:q.x,y:q.y,distance:length})}
+ add(entry);const entryLength=length;
+ let candidate=null;
+ for(let attempt=0;attempt<48;attempt++){
+  const delta=(Math.random()*2-1)*spread,dist=preferredLength*(.58+Math.random()*.42),dir=base+delta;
+  const target=point(entry.x+Math.cos(dir)*dist,entry.y+Math.sin(dir)*dist);
+  const c1=point(entry.x+Math.cos(base)*dist*.34,entry.y+Math.sin(base)*dist*.34),c2=point(target.x-Math.cos(dir)*dist*.30,target.y-Math.sin(dir)*dist*.30);
+  if(!valid(target)||!valid(c1)||!valid(c2))continue;candidate={target,c1,c2};break
+ }
+ if(!candidate){for(let j=12;j>=1;j--){const dist=preferredLength*j/12,target=point(entry.x+Math.cos(base)*dist,entry.y+Math.sin(base)*dist),c1=point(entry.x+Math.cos(base)*dist*.33,entry.y+Math.sin(base)*dist*.33),c2=point(entry.x+Math.cos(base)*dist*.67,entry.y+Math.sin(base)*dist*.67);if(valid(target)&&valid(c1)&&valid(c2)){candidate={target,c1,c2};break}}}
+ if(candidate){for(let j=1;j<=28;j++)add(cubicAt(entry,candidate.c1,candidate.c2,candidate.target,j/28))}
+ return{table:prefix,length,entryFraction:entryLength/Math.max(1,length),target:candidate?candidate.target:entry,tangent:base}
+}
+function collectorLocal(p,t,breath=receiverBreath(t)){const x=p.x-cell.x,y=p.y-cell.y,c=Math.cos(cell.angle),s=Math.sin(cell.angle);return{x:(c*x+s*y)/(1-breath),y:(-s*x+c*y)/(1-breath*.85)}}
+function receiverBreath(t){return .027*Math.sin(t*1.65+.9)+.022*collectorPulse}
+function cellMetric(p){const q=collectorLocal(p,0,0);return Math.hypot(q.x/cell.rx,q.y/cell.ry)}
+const collectorEntries=routes.map(r=>{const q=r.collect.table.find(p=>cellMetric(p)<.77);return q?q.distance/r.collect.length:.82});
+function prepareCollectorTravel(p){const route=routes[p.lane].collect;p.collectRoute=flowFan(route,collectorEntries[p.lane],q=>cellMetric(q)<.80,100,.40);return p.collectRoute}
+function collectorPosition(p,u){return pathAt(p.collectRoute||prepareCollectorTravel(p),u)}
+// Stable arrival-ordered nodes and bonds. No re-sorting by substance or
+// recomputing a nearest-neighbour tree every frame.
+let collectorNodes=[],collectorBonds=[];
+function registerCollector(p){
+ const t=last/1000,local=collectorLocal(collectorPosition(p,1),t),i=collectorNodes.length;
+ // Only a gentle separation from immediate neighbours, within the cell.
+ let target={...local};for(let k=0;k<6;k++){let dx=0,dy=0;for(const n of collectorNodes){const x=target.x-n.tx,y=target.y-n.ty,d=Math.hypot(x,y);if(d<35){const q=d>.001?Math.atan2(y,x):i*2.39996;dx+=Math.cos(q)*(35-d)*.32;dy+=Math.sin(q)*(35-d)*.32}}target.x+=dx;target.y+=dy;const f=Math.hypot(target.x/(cell.rx-25),target.y/(cell.ry-25));if(f>.92){target.x*=.92/f;target.y*=.92/f}}
+ const node={k:p.k,start:elapsed,x:local.x,y:local.y,tx:target.x,ty:target.y,angle:postValveAngle(p)-cell.angle,r:12.4*(p.scale||1)*(1-.18),seed:p.a};collectorNodes.push(node);
+ if(i){const nearest=collectorNodes.slice(0,i).map((n,j)=>({j,d:Math.hypot(n.tx-node.tx,n.ty-node.ty)})).sort((a,b)=>a.d-b.d);collectorBonds.push({i:nearest[0].j,j:i,start:elapsed});if(nearest.length>1&&nearest[1].d<77&&nearest[1].d<nearest[0].d*1.4)collectorBonds.push({i:nearest[1].j,j:i,start:elapsed})}
+}
+function collectorVisualNodes(t){return collectorNodes.map((n,i)=>{const u=smooth(0,1.05,Math.max(0,elapsed-n.start)),drift=u;return{k:n.k,x:n.x+(n.tx-n.x)*u+Math.sin(t*.43+i)*2.1*drift,y:n.y+(n.ty-n.y)*u+Math.cos(t*.39+i)*1.5*drift,angle:n.angle+.09*drift*Math.sin(t*.4+i),radius:n.r+(15-n.r)*u,alpha:.96-.10*u}})}
+
 function inlet(l,u){return pathAt(routes[lanes.indexOf(l)].inlet,u)}
 function outlet(l,u){return pathAt(routes[lanes.indexOf(l)].outlet,u)}
 function catchPath(l,u){return pathAt(routes[lanes.indexOf(l)].collect,u)}
 const SPLIT_EFFECT_TIME=1.75,MEMBRANE_RADIUS=193,SINK_TIME=.38;
-function chooseSplitTarget(lane){
- const l=lanes[lane],angle=.20+Math.random()*(Math.PI*.5-.40),radius=R*(.29+.49*Math.sqrt(Math.random()));
- return{x:cx+l.s*Math.cos(angle)*radius,y:cy+(l.upper?-1:1)*Math.sin(angle)*radius}
-}
-// Sample the real route from the valve to the entry, then continue through
-// cytoplasm to the selected point. Both segments share the same arc-length clock.
-const splitEntries=routes.map(r=>{const q=r.outlet.table.find(p=>Math.hypot(p.x-cx,p.y-cy)<=R-12);return q?q.distance/r.outlet.length:.78});
+const splitEntries=routes.map(r=>{const q=r.outlet.table.find(p=>Math.hypot(p.x-cx,p.y-cy)<=R-9);return q?q.distance/r.outlet.length:.78});
+function splitQuarterValid(lane,q){const l=lanes[lane];return(q.x-cx)*l.s>4&&(q.y-cy)*(l.upper?-1:1)>4&&Math.hypot(q.x-cx,q.y-cy)<R-3}
 function prepareSplitTravel(p){
- const route=routes[p.lane].outlet,cut=splitEntries[p.lane],entry=pathAt(route,cut),next=pathAt(route,Math.min(1,cut+.035)),target=p.splitTarget||chooseSplitTarget(p.lane);p.splitTarget=target;
- const prefix=route.table.filter(q=>q.distance<route.length*cut).map(q=>({x:q.x,y:q.y,distance:q.distance}));let length=prefix.length?prefix[prefix.length-1].distance:0;
- function add(q){const prev=prefix[prefix.length-1];if(prev)length+=Math.hypot(q.x-prev.x,q.y-prev.y);prefix.push({x:q.x,y:q.y,distance:length})}
- add(entry);const entryLength=length,dx=next.x-entry.x,dy=next.y-entry.y,d=Math.hypot(dx,dy)||1,reach=Math.min(18,Math.hypot(target.x-entry.x,target.y-entry.y)*.28);
- const control=point(entry.x+dx/d*reach,entry.y+dy/d*reach);
- for(let j=1;j<=32;j++){const f=j/32,k=1-f;add(point(k*k*entry.x+2*k*f*control.x+f*f*target.x,k*k*entry.y+2*k*f*control.y+f*f*target.y))}
- const speed=250+18*Math.sin(p.a||0);p.splitRoute={table:prefix,length,entryFraction:entryLength/length};p.splitDuration=length/speed;
- return p.splitRoute
+ const route=routes[p.lane].outlet,cut=splitEntries[p.lane];
+ p.splitRoute=flowFan(route,cut,q=>splitQuarterValid(p.lane,q),114,.39);
+ p.splitTarget=p.splitRoute.target;const speed=250+18*Math.sin(p.a||0);p.splitDuration=p.splitRoute.length/speed;return p.splitRoute
 }
+function chooseSplitTarget(lane){const p={lane,a:0};prepareSplitTravel(p);return p.splitTarget}
 function splitTravelTime(p){if(!p.splitRoute)prepareSplitTravel(p);return p.splitDuration}
 function splitPosition(p,u){return pathAt(p.splitRoute||prepareSplitTravel(p),u)}
 function splitSink(p,u){const entry=(p.splitRoute||prepareSplitTravel(p)).entryFraction;return smooth(0,1,clamp01((u-entry)/Math.max(.001,1-entry)))}
@@ -211,7 +238,7 @@ function membraneResponse(fx){
 function makeSplitEffect(p){
  const at=p.splitTarget||chooseSplitTarget(p.lane),quarter=quarterCenter(p.lane),targetAngle=Math.atan2(at.y-cy,at.x-cx);
  const angle=angleInQuarter(targetAngle+(Math.random()-.5)*.49,quarter,.39),drift=(Math.random()-.5)*.14,width=.13+Math.random()*.065,plume=26+Math.random()*79;
- return{k:p.k,start:elapsed,seed:p.a,x:at.x,y:at.y,scale:p.scale||1,lane:p.lane,quarter,rimAngle:angle,rimDrift:drift,rimWidth:width,release:Array.from({length:7+Math.floor(Math.random()*8)},()=>({angle:(Math.random()-.5)*width*1.5,height:plume*(.24+Math.random()*.86),size:.55+Math.random()*1.45,delay:Math.random()*.16,drift:(Math.random()-.5)*.18}))}
+ return{k:p.k,start:elapsed,seed:p.a,x:at.x,y:at.y,scale:p.scale||1,lane:p.lane,quarter,rippleHeading:p.splitRoute?p.splitRoute.tangent:quarter,rimAngle:angle,rimDrift:drift,rimWidth:width,release:Array.from({length:7+Math.floor(Math.random()*8)},()=>({angle:(Math.random()-.5)*width*1.5,height:plume*(.24+Math.random()*.86),size:.55+Math.random()*1.45,delay:Math.random()*.16,drift:(Math.random()-.5)*.18}))}
 }
 function releasePosition(fx,p,age){const angle=angleInQuarter(fx.rimAngle+fx.rimDrift*.33+p.angle+p.drift*age,fx.quarter),r=MEMBRANE_RADIUS-8+p.height*(1-Math.pow(1-age,1.55));return{x:cx+Math.cos(angle)*r,y:cy+Math.sin(angle)*r,angle,r}}
 
@@ -276,7 +303,7 @@ function createBioRenderer(){
   'o=organ(p,vec2(1437.,672.),vec2(245.,178.),.2,.032*sin(u_t*.31+1.4));bg+=o.xy;'+
   'o=organ(p,vec2(221.,139.),vec2(170.,103.),.2,.034*sin(u_t*.26+2.));bg+=o.xy;'+
   'o=organ(p,vec2(1420.,110.),vec2(165.,110.),-.25,.031*sin(u_t*.29+3.));bg+=o.xy;'+
-  'd+=bg*(1.-smoothstep(.03,.70,protect));float inner=1.-smoothstep(127.,160.,length(p-vec2(800.,257.)));d+=inner*vec2(sin(p.y*.025+u_t*.9)*1.7,cos(p.x*.022-u_t*.8)*1.5);for(int j=0;j<4;j++){vec4 hit=u_hits[j];vec2 q=p-hit.xy;float r=length(q);float age=hit.z;float front=7.+age*66.;float zz=(r-front)/13.;float wave=exp(-zz*zz)*sin((r-front)*.32);float force=hit.w*(1.-smoothstep(.18,.48,age));d+=inner*q/max(1.,r)*wave*force*3.8;vec4 rim=u_rims[j];vec2 mq=p-vec2(800.,257.);float mr=length(mq);vec2 mn=mq/max(1.,mr);float angleWeight=smoothstep(cos(rim.w*1.75),cos(rim.w*.55),dot(mn,rim.xy));float band=(mr-193.)/25.;d+=mn*(11.*rim.z*angleWeight*exp(-band*band));}vec2 uv=clamp((p+d)/size,vec2(.0005),vec2(.9995));gl_FragColor=texture2D(u_art,uv);}';
+  'd+=bg*(1.-smoothstep(.03,.70,protect));float inner=1.-smoothstep(127.,160.,length(p-vec2(800.,257.)));d+=inner*vec2(sin(p.y*.025+u_t*.9)*1.7,cos(p.x*.022-u_t*.8)*1.5);for(int j=0;j<4;j++){vec4 hit=u_hits[j];vec2 q=p-hit.xy;float r=length(q);float age=hit.z;float dist=length(vec2(q.x,q.y*1.22));float front=5.+age*84.;float zz=(dist-front)/11.;float wave=exp(-zz*zz)*sin((dist-front)*.39);float force=hit.w*(1.-smoothstep(.24,.62,age))*smoothstep(0.,.04,age);d+=inner*q/max(1.,r)*wave*force*4.2;vec4 rim=u_rims[j];vec2 mq=p-vec2(800.,257.);float mr=length(mq);vec2 mn=mq/max(1.,mr);float angleWeight=smoothstep(cos(rim.w*1.75),cos(rim.w*.55),dot(mn,rim.xy));float band=(mr-193.)/25.;d+=mn*(11.*rim.z*angleWeight*exp(-band*band));}vec2 uv=clamp((p+d)/size,vec2(.0005),vec2(.9995));gl_FragColor=texture2D(u_art,uv);}';
   function compile(kind,source){const sh=gl.createShader(kind);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}
   const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vs));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const attr=gl.getAttribLocation(program,'a_pos');gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
@@ -432,16 +459,29 @@ function drawMembraneReflexes(warped){
 function dissolveNoise(x,y,seed){const v=Math.sin(x*127.1+y*311.7+seed*79.3)*43758.5453;return v-Math.floor(v)}
 // Viscous surface response. Three short, independently delayed wavelets
 // begin at contact, spread gently, and vanish long before the next reaction.
+function rippleState(fx,j,age){
+ const delay=j*(.092+.015*Math.sin(fx.seed+j)),life=.70+j*.11,t=(age-delay)/life;
+ if(t<=0||t>=1)return null;
+ const radius=4.5+(36+j*7)*(1-Math.pow(1-t,1.32)),amplitude=Math.sin(Math.PI*Math.min(1,t*3.1))*Math.pow(1-t,1.65)*(.78/(1+j*.50));
+ return{t,radius,amplitude,phase:fx.seed+j*1.7}
+}
+function drawLiquidCrest(fx,w,j){
+ const N=24;for(let shade=0;shade<2;shade++){
+  ctx.globalCompositeOperation=shade?'screen':'source-over';ctx.strokeStyle=shade?'#eacde8':'#3f244e';ctx.lineCap='round';ctx.lineWidth=shade?1.15+1.1*(1-w.t):2.0+1.5*(1-w.t);
+  for(let k=0;k<4;k++){
+   const q0=k*TAU/4,shine=.42+.58*Math.pow(.5+.5*Math.cos(q0+.7-w.phase*.37),1.6);
+   ctx.globalAlpha=w.amplitude*(shade?.27:.22)*shine;ctx.beginPath();
+   for(let n=0;n<=N/4;n++){const q=(k*N/4+n)*TAU/N,rr=w.radius*(1+.035*Math.sin(q*3+w.phase)+.025*Math.cos(q*5-w.phase+w.t))+(shade?-1.0:1.0),xx=Math.cos(q)*rr,yy=Math.sin(q)*rr*(.80+.035*Math.sin(w.phase)),rot=.14*Math.sin(w.phase),x=fx.x+xx*Math.cos(rot)-yy*Math.sin(rot),y=fx.y+xx*Math.sin(rot)+yy*Math.cos(rot);n?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()
+  }
+ }
+}
 function drawSplitEffects(){for(const fx of splitEffects){
  const age=elapsed-fx.start,u=clamp01(age/SPLIT_EFFECT_TIME),x=fx.x,y=fx.y;ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.clip();
- ctx.globalCompositeOperation='screen';
- for(let j=0;j<3;j++){
-  const t=(age-j*.105)/(.66+j*.09);if(t<=0||t>=1)continue;
-  const r=7+32*(1-Math.pow(1-t,1.35)),alpha=Math.sin(Math.PI*t)*Math.pow(1-t,1.25)*(.48-j*.10),rotation=.10*Math.sin(fx.seed);
-  ctx.strokeStyle='#e7b6df';ctx.globalAlpha=alpha*.24;ctx.lineWidth=4.2;ctx.beginPath();ctx.ellipse(x,y,r,r*.79,rotation,0,TAU);ctx.stroke();
-  ctx.strokeStyle='#f8d8ec';ctx.globalAlpha=alpha;ctx.lineWidth=1.05;ctx.stroke();
- }
- if(age>.18){for(let j=0;j<22;j++){const q=j*2.39996+fx.seed,r=(4+j%8*4.4)*Math.sqrt(u),px=x+Math.cos(q)*r+2*Math.sin(u*2+j),py=y+Math.sin(q)*r-4*u;ctx.globalAlpha=Math.sin(Math.PI*u)*(.10+.25*dissolveNoise(j,1,fx.seed));circle(px,py,(.48+j%4*.28)*(1-u*.58),'#f8e6ff')}}
+ // Broad soft depression under the entering object followed by successive,
+ // uneven highlight/shadow crests. It reads as displaced liquid, not rings.
+ const dip=Math.sin(Math.PI*clamp01(age/.38));if(age<.38){ctx.globalCompositeOperation='source-over';ctx.globalAlpha=.28*dip;softGlow(x,y,20+6*dip,'#452747a0','#45274700')}
+ for(let j=0;j<3;j++){const w=rippleState(fx,j,age);if(w)drawLiquidCrest(fx,w,j)}
+ ctx.globalCompositeOperation='screen';if(age>.23){for(let j=0;j<16;j++){const q=j*2.39996+fx.seed,r=(4+j%8*4.4)*Math.sqrt(u),px=x+Math.cos(q)*r+2*Math.sin(u*2+j),py=y+Math.sin(q)*r-4*u;ctx.globalAlpha=Math.sin(Math.PI*u)*(.08+.18*dissolveNoise(j,1,fx.seed));circle(px,py,(.48+j%4*.28)*(1-u*.58),'#f8e6ff')}}
  ctx.restore()
 }}
 
@@ -456,30 +496,27 @@ function molecularEdges(nodes){
 }
 function drawMolecularLinks(nodes,t){
  if(nodes.length<2)return;ctx.save();ctx.globalCompositeOperation='screen';ctx.lineCap='round';ctx.lineJoin='round';
- for(const [i,j] of molecularEdges(nodes)){
+ for(const bond of collectorBonds){const {i,j}=bond,age=Math.max(0,elapsed-bond.start),link=smooth(.15,1.10,age);if(link<.003||!nodes[i]||!nodes[j])continue;
   const a=nodes[i],b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<2)continue;
-  const nx=-dy/len,ny=dx/len,seed=(i+1)*1.37+(j+1)*2.14,bow=Math.min(13,len*.18)*Math.sin(seed+t*.64);
+  const nx=-dy/len,ny=dx/len,seed=(i+1)*1.37+(j+1)*2.14,bow=Math.min(15,len*.20)*Math.sin(seed+t*.36);
   const x1=a.x+dx*.32+nx*bow,y1=a.y+dy*.32+ny*bow,x2=a.x+dx*.68-nx*bow*.48,y2=a.y+dy*.68-ny*bow*.48;
   const grad=ctx.createLinearGradient(a.x,a.y,b.x,b.y);grad.addColorStop(0,types[a.k].c+'80');grad.addColorStop(.28,'#b3f6e2');grad.addColorStop(.7,'#c6e8f4');grad.addColorStop(1,types[b.k].c+'80');
-  const pulse=.5+.5*Math.sin(t*2.15+seed);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.bezierCurveTo(x1,y1,x2,y2,b.x,b.y);
-  ctx.strokeStyle=grad;ctx.globalAlpha=.095+.04*pulse;ctx.lineWidth=7;ctx.stroke();ctx.globalAlpha=.17+.08*pulse;ctx.lineWidth=3.1;ctx.stroke();ctx.globalAlpha=.42+.17*pulse;ctx.lineWidth=1.05;ctx.stroke();
+  const pulse=.5+.5*Math.sin(t*1.1+seed);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.bezierCurveTo(x1,y1,x2,y2,b.x,b.y);
+  ctx.strokeStyle=grad;ctx.globalAlpha=link*(.095+.035*pulse);ctx.lineWidth=5.8;ctx.stroke();ctx.globalAlpha=link*(.32+.10*pulse);ctx.lineWidth=1.45;ctx.stroke();
   // Tiny travelling energy packets follow each curved bond, not a straight line.
-  for(let k=0;k<1;k++){const u=((t*(.22+.04*((i+j)%3))+seed+k*.5)%1+1)%1,iv=1-u,x=iv*iv*iv*a.x+3*iv*iv*u*x1+3*iv*u*u*x2+u*u*u*b.x,y=iv*iv*iv*a.y+3*iv*iv*u*y1+3*iv*u*u*y2+u*u*u*b.y;ctx.globalAlpha=.34+.24*Math.sin(Math.PI*u);softGlow(x,y,5,'#d7fff0cf','#94f3d500');ctx.globalAlpha=.72;circle(x,y,1.35,'#e1fff6')}
+  for(let k=0;k<1;k++){const u=((t*(.13+.025*((i+j)%3))+seed+k*.5)%1+1)%1,iv=1-u,x=iv*iv*iv*a.x+3*iv*iv*u*x1+3*iv*u*u*x2+u*u*u*b.x,y=iv*iv*iv*a.y+3*iv*iv*u*y1+3*iv*u*u*y2+u*u*u*b.y;ctx.globalAlpha=link*(.25+.22*Math.sin(Math.PI*u));softGlow(x,y,4.2,'#d7fff0cf','#94f3d500');ctx.globalAlpha=link*.55;circle(x,y,1.15,'#e1fff6')}
  }
- for(let i=0;i<nodes.length;i++){const p=nodes[i],pulse=.5+.5*Math.sin(t*1.6+i*.91);ctx.globalAlpha=.11+.12*pulse;softGlow(p.x,p.y,19,'#b9ffe1a0','#b9ffe100')}ctx.restore()
+ ctx.restore()
 }
 function gradGlow(x,y,r){return grad(x,y,r,'#d7fff0cf','#94f3d500')}
 function drawReceiver(t,warped){
- const breath=.027*Math.sin(t*1.65+.9)+.022*collectorPulse;if(!warped){ctx.save();ctx.translate(cell.x,cell.y);ctx.scale(1+breath,1+breath*.85);ctx.drawImage(cellArt,-305,-175);ctx.restore()}
+ const breath=receiverBreath(t);if(!warped){ctx.save();ctx.translate(cell.x,cell.y);ctx.scale(1+breath,1+breath*.85);ctx.drawImage(cellArt,-305,-175);ctx.restore()}
  ctx.save();ctx.translate(cell.x,cell.y);ctx.rotate(cell.angle);ctx.scale(1-breath,1-breath*.85);ctx.beginPath();ctx.ellipse(0,0,cell.rx,cell.ry,0,0,6.283);ctx.clip();
  // A living vesicle, no liquid level. The luminous matrix assembles as
  // valid structures arrive and its membrane breathes.
  ctx.globalCompositeOperation='screen';ctx.globalAlpha=.06+visualFill*.24+collectorPulse*.16;const g=ctx.createRadialGradient(10,0,5,0,0,225);g.addColorStop(0,'#8ce9c8');g.addColorStop(.55,'#3b9ab2a0');g.addColorStop(1,'#8ce9c800');ctx.fillStyle=g;ctx.fillRect(-250,-120,500,240);
- const items=[];for(const [k,n] of Object.entries(counts))for(let j=0;j<n;j++)items.push(k);
- // Each accepted reagent remains visible as a distinct painted sprite.
- const pts=items.map((k,j)=>{const a=j*2.39996+t*.09,r=20+Math.sqrt(j+1)*29;return{x:Math.cos(a)*r*1.46+Math.sin(t*.65+j)*3,y:Math.sin(a)*r*.58+Math.cos(t*.55+j)*2,k}});
- drawMolecularLinks(pts,t);
- ctx.globalCompositeOperation='source-over';for(let j=0;j<pts.length;j++){const p=pts[j];ctx.save();ctx.globalAlpha=.76+.12*Math.sin(t*.9+j);particle(p.k,p.x,p.y,16+1.6*Math.sin(t*1.8+j),t*.24+j*.85,false,1);ctx.restore()}
+ const pts=collectorVisualNodes(t);drawMolecularLinks(pts,t);
+ ctx.globalCompositeOperation='source-over';for(const p of pts){ctx.save();ctx.globalAlpha=p.alpha;particle(p.k,p.x,p.y,p.radius,p.angle,false,1);ctx.restore()}
  if(visualDirt>.001){ctx.globalCompositeOperation='screen';ctx.globalAlpha=visualDirt*.40;circle(30,8,105,grad(30,8,105,'#dd8b9b','#dd8b9b00'))}
  ctx.globalCompositeOperation='screen';for(let j=0;j<18;j++){const a=j*2.4+t*.16,r=25+(j*19)%120;ctx.globalAlpha=.09+visualFill*.17;circle(Math.cos(a)*r*1.52,Math.sin(a)*r*.62,1.3+j%3*.45,'#d7ffec')}
  ctx.restore();
@@ -498,12 +535,12 @@ function draw(t){
  ctx.setTransform(renderScale,0,0,renderScale,0,0);ctx.clearRect(0,0,W,H);
  if(!daylightReady||!apparatusArt)return;const dt=previousVisualTime===null?0:Math.min(.12,Math.max(0,t-previousVisualTime));previousVisualTime=t;const warped=!!(bioRenderer&&bioRenderer.draw(t));if(!warped){if(bioCanvas)bioCanvas.style.visibility='hidden';ctx.drawImage(apparatusArt,0,0,W,H)}drawAmbient(t,warped);drawSplitter(t,warped);drawReceiver(t,warped);
  for(let i=0;i<4;i++){const r=routes[i],a=gateMotion[i];flowTube(r.inlet,t,1,'#b3e4f6',0,1,58,i,fluidStreams[i].inlet,dt,pumpBeat(t,i)*a);flowTube(r.collect,t,a,'#9af2d0',0,.82,23,i+.4,fluidStreams[i].collect,dt,pumpBeat(t,i)*a)}
- for(const p of particles){if(!p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/CAPTURE_TIME),pt=pathAt(routes[p.lane].collect,u),rad=12.4*(p.scale||1)*(1-.18*clamp01((u-.8)/.2));ctx.save();ctx.globalAlpha=u>.94?clamp01((1-u)/.06):1;particle(p.k,pt.x,pt.y,rad,postValveAngle(p),false,1);ctx.restore()}
+ for(const p of particles){if(!p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/CAPTURE_TIME),pt=collectorPosition(p,u),rad=(16.28+(12.4-16.28)*smooth(0,.18,u))*(p.scale||1)*(1-.18*clamp01((u-.8)/.2));ctx.save();ctx.globalAlpha=p.good?1:1-smooth(.82,1,u);particle(p.k,pt.x,pt.y,rad,postValveAngle(p),false,1);ctx.restore()}
  if(returnArt&&!warped)ctx.drawImage(returnArt,0,0,W,H);
  for(let i=0;i<4;i++){const r=routes[i];flowTube(r.outlet,t,1-gateMotion[i],'#e8a9ee',0,.68,26,i+.8,fluidStreams[i].outlet,dt,0)}
  for(const p of particles){if(!p.done||p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/splitTravelTime(p)),pt=splitPosition(p,u),depth=clamp01((p.exitAge-splitTravelTime(p))/SINK_TIME),sink=smooth(0,1,depth),r=(16.28-3.28*smooth(0,.14,u))*(p.scale||1)*(1-.18*sink);ctx.save();ctx.globalAlpha=1-sink;particle(p.k,pt.x,pt.y+8*sink,r,postValveAngle(p),false,p.k==='anomaly'&&u<.55&&stage===2&&elapsed>=focusUntil?.12:1);ctx.restore()}
  for(let i=0;i<4;i++)drawValve(lanes[i],i,t,warped);
- for(const p of particles){if(p.done)continue;const l=lanes[p.lane],pt=specimenPosition(routes[p.lane].inlet,p.t,p,t),r=22*(p.scale||1)*(1-.26*clamp01((p.t-.83)/.17));const reveal=p.k==='anomaly'&&stage===2&&elapsed>=focusUntil?.14:1;ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.18;circle(pt.x,pt.y,r*1.6,grad(pt.x,pt.y,r*1.6,types[p.k].c+'aa',types[p.k].c+'00'));ctx.restore();particle(p.k,pt.x,pt.y,r,inletAngle(p,t),false,reveal);opticalMark(p,pt,r,t)}
+ for(const p of particles){if(p.done)continue;const l=lanes[p.lane],pt=specimenPosition(routes[p.lane].inlet,p.t,p,t),r=22*(p.scale||1)*(1-.26*clamp01((p.t-.83)/.17));const reveal=p.k==='anomaly'&&stage===2&&elapsed>=focusUntil?.14:1;particle(p.k,pt.x,pt.y,r,inletAngle(p,t),false,reveal)}
  drawSplitEffects();drawMembraneReflexes(warped);drawCatchEffects();
  if(stage===2&&elapsed<focusUntil){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.55;circle(cx,cy,R,null,'#a2f6ec',2);ctx.setLineDash([6,14]);circle(cx,cy,R-10,null,'#b4fff1',1.2);ctx.restore()}
  // Labels are deliberately live and subdued, outside the active passages.
