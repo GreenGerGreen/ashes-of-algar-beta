@@ -107,81 +107,70 @@ vec3 sharpArt(vec3 x){
  vec3 near=(artAt(x+vec3(pixel,0.,0.))+artAt(x-vec3(pixel,0.,0.))+artAt(x+vec3(0.,pixel,0.))+artAt(x-vec3(0.,pixel,0.)))*.25;
  return clamp(c+clamp((c-near)*1.12,vec3(-.080),vec3(.080)),0.,1.);
 }
-float coreEdgeDistance(vec3 pos,vec3 faceNormal){
- float d=2.;
- {vec4 plane=vec4(-0.1639367,0.8662948,0.4718666,0.3950501);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.7986339,0.5910965,0.1130880,0.3830711);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.2514185,0.8723974,0.4191795,0.3870700);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.1166067,0.8837324,-0.4532327,0.4093144);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.0396665,0.8195122,-0.5716873,0.3979971);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.6734464,0.6427936,-0.3650839,0.3922579);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.2079939,0.2897727,0.9342218,0.3757447);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.8543710,0.4452876,0.2678977,0.3807382);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.3241231,0.2378318,0.9156311,0.3739013);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.7890510,0.2437313,0.5639092,0.3363017);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.8582944,0.1172629,-0.4995800,0.3960828);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.7852372,0.2251229,0.5768208,0.3358067);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.6028946,0.0708838,0.7946657,0.3550294);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.1845477,0.2827016,-0.9412874,0.4374512);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.7047421,-0.1372606,-0.6960590,0.3631723);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.7453367,-0.1141196,-0.6568485,0.3648793);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.7644819,0.0971264,-0.6372863,0.4440353);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.2408919,-0.3000933,-0.9229925,0.4131762);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.8272191,-0.5614918,-0.0208675,0.3573151);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.1528382,-0.5064174,-0.8486353,0.3877799);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.3926159,-0.4887966,-0.7790576,0.3882695);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.8151599,-0.5789605,-0.0178645,0.3546748);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.3919020,-0.6703807,0.6300814,0.3817123);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.8938731,-0.4312317,0.1225975,0.4459567);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(0.5052592,-0.7734252,-0.3827879,0.3931083);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.1772119,-0.8060530,0.5646897,0.3791591);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.3153895,-0.9037431,0.2894442,0.3959762);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- {vec4 plane=vec4(-0.2472865,-0.9680666,0.0411879,0.4211611);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
- return d;
-}
-// Faceted, painted-looking crystal with a clear luminous heart. Light
-// follows actual planar facets and internal refracted angular surfaces.
 vec3 referenceGlass(vec3 N,vec3 E,vec3 R,out float opacity){
- vec3 F=normalize(localN),V=normalize(localEye);
- if(dot(F,V)<0.)F=-F;
+ vec3 V=normalize(localEye),F=normalize(localN);
+ if(dot(V,F)<0.)F=-F;
  vec3 inside=refract(-V,F,.625);
  float distanceToRear=1.5;vec3 rearN=vec3(0.,0.,-1.);
  coreExit(local+inside*.0004,inside,distanceToRear,rearN);
- float depth=clamp(distanceToRear,.006,1.02);
- vec3 mid=local+inside*depth*.52,rear=local+inside*depth;
- float hue=smoothstep(-.30,.31,local.x+.18*local.y);
- vec3 dark=mix(vec3(.006,.085,.065),vec3(.025,.013,.21),hue);
- vec3 vivid=mix(vec3(.015,.66,.29),vec3(.032,.27,1.05),hue);
- vec3 bright=mix(vec3(.21,1.55,.88),vec3(.13,1.03,1.88),hue);
- float faceId=mineralHash(floor(F*31.+.5));
- float faceLight=.30+.70*clamp(.5+.5*dot(F,normalize(vec3(-.50,.78,.62))),0.,1.);
- float faceTone=.35+.95*faceId;
- float gradient=smoothstep(-.42,.48,local.y+.22*local.x);
- float heart=exp(-dot(mid*vec3(3.0,2.4,2.9),mid*vec3(3.0,2.4,2.9)))*smoothstep(.025,.32,depth);
- vec3 art=artAt(mid);
- float artTone=uCoreArtReady>.5?dot(art,vec3(.2126,.7152,.0722)):.4;
- // Intersect a few large internal cleavage planes rather than layering
- // noisy textures: each plane forms a sharp, stable angular reflection.
- float A=cleavage(local,inside,depth,normalize(vec3(.65,-.48,.57)),-.045,.39);
- float B=cleavage(local,inside,depth,normalize(vec3(-.37,.78,.51)),.095,.32);
- float C=cleavage(local,inside,depth,normalize(vec3(.24,.35,-.91)),-.12,.26);
- float innerPlanes=clamp(A*.95+B*.72+C*.54,0.,1.4);
- float edgeD=coreEdgeDistance(local,F);
- float edge=(1.-smoothstep(.0025,.013,edgeD));
- float edgeHalo=(1.-smoothstep(.006,.032,edgeD));
- float nDot=clamp(dot(N,E),0.,1.);
- float fresnel=.04+.96*pow(1.-nDot,5.);
- float pulse=.91+.09*sin(uTime*1.65+mid.y*5.0+mid.x*3.0);
- float sparkle=smoothstep(.86,.98,mineralNoise(mid*27.+vec3(5.2,3.1,8.4)))*heart;
- vec3 c=mix(dark,vivid,.18+.52*gradient)*faceTone*(.52+.48*faceLight);
- c+=bright*heart*(.68+.26*artTone)*pulse;
- c+=vivid*(.10+.16*gradient)*smoothstep(.015,.36,depth);
- c+=mix(bright,vec3(.88,.96,1.),.66)*innerPlanes*(.44+.40*heart);
- c+=mix(bright,vec3(.91,.97,1.),.76)*edge*(.40+.75*faceLight);
- c+=bright*edgeHalo*.14;
- c+=glassEnvironment(R,.032)*fresnel*.25+vec3(.85,.96,1.)*sparkle*.6;
- opacity=clamp(.79+.16*faceTone+.045*fresnel-.09*heart,.73,.99);
- return max(c,vec3(0.));
+ float depth=clamp(distanceToRear,.012,1.02);
+ vec3 rear=local+inside*depth,mid=local+inside*depth*.57;
+ vec3 faceShift=(F-local*dot(F,local)/max(.001,dot(local,local)))*.016;
+ vec3 art=sharpArt(local+faceShift);
+ float stria=mineralNoise(mid*13.2+vec3(3.2,8.1,1.7))-.5;
+ float wave=mineralNoise(mid*6.8+vec3(1.1,3.8,7.2))-.5;
+ vec3 shift=vec3(stria*.035,wave*.041,-stria*.023)*smoothstep(.06,.50,depth);
+ vec3 interior=artAt(rear+shift+rearN*.013),deeper=artAt(mid+shift*.6);
+ // Color-selective transmission, not a transparent image overlay.
+ vec3 absorb=vec3(0.);
+ float dense=0.;
+ for(int j=0;j<4;j++){
+  float f=(float(j)+.5)*.25;
+  vec3 q=local+inside*depth*f;
+  float coarse=mineralNoise(q*7.2+vec3(2.1,7.3,3.6));
+  float inclusion=smoothstep(.48,.80,coarse);
+  vec3 sampleArt=artAt(q+shift*f);
+  float lum=dot(sampleArt,vec3(.2126,.7152,.0722));
+  float pigment=smoothstep(.08,.48,lum);
+  vec3 hue=mix(vec3(.024,.74,.34),vec3(.025,.34,.96),smoothstep(-.30,.30,q.x));
+  absorb+=(vec3(1.)-hue)*(.43+.72*pigment)*depth*.25+vec3(.08+1.7*inclusion)*depth*.25;
+  dense+=inclusion*.25;
+ }
+ vec3 trans=exp(-absorb);
+ float nv=clamp(dot(N,E),0.,1.),grazing=pow(1.-nv,4.);
+ float fresnel=.042+.958*pow(1.-nv,5.);
+ float warm=max(0.,dot(N,lampDir())),cool=max(0.,dot(N,windowDir()));
+ float sheen=pow(max(0.,dot(N,normalize(E+windowDir()))),88.);
+ float lanternGlint=pow(max(0.,dot(N,normalize(E+lampDir()))),112.);
+ vec3 leave=refract(inside,-rearN,1.6);
+ float tir=1.-step(.001,length(leave));
+ vec3 bend=tir>.5?reflect(inside,-rearN):leave;
+ vec3 light=glassEnvironment(normalize(uView*uModel*bend),.035);
+ vec3 bounce=glassEnvironment(normalize(uView*uModel*reflect(inside,-rearN)),.055);
+ float lum=dot(art,vec3(.2126,.7152,.0722));
+ float window=smoothstep(.13,.59,lum);
+ float clearZone=(1.-dense)*smoothstep(.16,.68,dot(interior,vec3(.2126,.7152,.0722)));
+ vec3 base=artLinear(art),internal=artLinear(interior);
+ // Allow underlying structures to show through the thinner regions while
+ // retaining the rich reference palette in the dense interior.
+ float facetTone=.94+.09*mineralHash(floor(F*29.+.5));
+ vec3 colour=base*facetTone*(vec3(.77)+vec3(.19,.12,.05)*warm+vec3(.045,.13,.21)*cool);
+ colour*=mix(1.,.77,clearZone);
+ colour+=internal*trans*vec3(.05,.21,.26)*(.45+.55*window);
+ colour+=light*trans*vec3(.038,.14,.19)*(.24+.76*clearZone);
+ colour+=bounce*trans*vec3(.026,.10,.13)*(.15+.45*tir);
+ float pulse=.82+.18*sin(uTime*1.65+local.y*6.+local.x*4.+depth*4.);
+ float planeA=cleavage(local,inside,depth,normalize(vec3(.65,-.48,.57)),-.045,.34);
+ float planeB=cleavage(local,inside,depth,normalize(vec3(-.37,.78,.51)),.095,.27);
+ float fleck=smoothstep(.81,.96,mineralNoise(mid*26.3+vec3(5.2,3.1,8.4)));
+ vec3 tint=mix(vec3(.035,.80,.52),vec3(.055,.48,1.),smoothstep(-.30,.30,local.x));
+ colour+=artLinear(deeper+vec3(0.))*vec3(.025,.078,.10)*(planeA+planeB)*trans*pulse;
+ colour+=tint*(.06*planeA+.045*planeB+.016*fleck)*window*pulse;
+ colour+=glassEnvironment(R,.026)*fresnel*.34+vec3(.32,.68,.94)*sheen*.36;
+ colour+=vec3(.95,.60,.29)*lanternGlint*.23;
+ // Stable, thickness-dependent alpha: never driven by the light pulse.
+ opacity=clamp(.64+.24*dense+.12*smoothstep(.16,.76,depth)+.18*grazing-.24*clearZone,.48,.985);
+ return max(colour,vec3(0.));
 }
 
 void main(){
@@ -274,7 +263,7 @@ void main(){
  }
  else if(m<5.5){c=vec3(.075,.061,.043)*(vec3(.10)+vec3(.65,.40,.19)*key+vec3(.23,.43,.70)*fill)+studio(R,.63)*vec3(.045,.038,.027);}
  else if(m<6.5){float wave=.50+.50*sin(uTime*3.1+local.y*9.+local.x*7.);vec3 light=mix(vec3(.015,.72,1.8),vec3(.07,1.9,.47),wave);c=light*(.28+3.4*uPower);}
- else if(m>12.5&&m<13.5){c=referenceGlass(N,E,R,alpha);}
+ else if(m>12.5&&m<13.5&&uCoreArtReady>.5){c=referenceGlass(N,E,R,alpha);}
  else {
   float k=mod(floor(m+.5)-7.,3.),isCore=step(12.5,m);
   vec3 localView=normalize(localEye),surface=normalize(localN);
@@ -534,17 +523,7 @@ function supportFrame(slots,fixed){
    }
    tube(track,.009,3);
    tube(lip,.007,1);
-   // Two short, recessed connecting ribs follow this guide sector.
-   // Their upper ends stop at the edge, outside the plate's inner bevel.
-   for(let j of [1,6]){
-    let p=unit(mix(a,d,j/7)),end=mul(unit(mix(p,n,.010)),1.126);
-    let inner=mul(unit(mix(p,n,.010)),.928);
-    tube([track[j],inner,end],.0055,3);
-   }
-   // No rigid web between independently moving sectors: resonance
-   // holds the plates on their spherical path.
   }
-  if(fixed.has(index))tube([mul(n,.923),mul(n,.952)],.024,3);
   parts.push(piece.finish());
  }
  let result={whole:whole.finish(),parts};supportCache.set(slots,result);return result
@@ -567,10 +546,10 @@ function pistonMeshes(){
  cylinder(body,.79,.825,.050,.042,26);
  cylinder(rod,.50,1.165,.026,.026,25);
  cylinder(rod,1.145,1.176,.038,.038,26);
- cylinder(head,1.151,1.174,.060,.060,24);
- cylinder(head,1.174,1.194,.056,.046,26);
- cylinder(head,1.194,1.235,.035,.035,25,true);
- cylinder(head,1.228,1.247,.040,.035,26,true);
+ cylinder(head,1.115,1.144,.058,.058,24);
+ cylinder(head,1.144,1.160,.054,.044,26);
+ cylinder(head,1.160,1.192,.031,.031,25,true);
+ cylinder(head,1.187,1.201,.036,.031,26,true);
  return {body:body.finish(),rod:rod.finish(),head:head.finish()}
 }
 const pistons=pistonMeshes(),linkCache=new WeakMap();
@@ -583,7 +562,7 @@ function linearSupport(radius,material){
  return b.finish()
 }
 const ramShaft=linearSupport(.010,25),ramMid=linearSupport(.014,24),ramBase=linearSupport(.019,24),ramCollar=linearSupport(.023,26),ramMount=linearSupport(.012,3);
-const resonanceTip=linearSupport(.021,6);
+const resonanceTip=linearSupport(.021,6),calibrationGuide=linearSupport(.006,6);
 const seamLinks=new WeakMap();
 function perimeterLinks(ss){
  if(seamLinks.has(ss))return seamLinks.get(ss);
@@ -766,65 +745,35 @@ let lost=false,verifiedFrame=false;canvas.addEventListener('webglcontextlost',e=
 host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.style.zIndex='1';
 function dispose(){canvas.remove();try{releaseFocus();if(focusProgram){gl.deleteBuffer(focusProgram.buf);gl.deleteProgram(focusProgram.program)}gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}}
 return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition,reserve,opened=[],coreOrientation}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);let activeScale=Math.pow(.62,phase),zoomScale=assembly?activeScale+(1-activeScale)*ease(clamp((assembly.progress-.46)/.51)):activeScale;
-gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);coreBasis=coreOrientation||coreBasis||I;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
+gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(phase<2&&!assembly)coreBasis=null;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
 function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,persistent=false,mechanical=null,pass='all',parent=null){
+ alpha*=1-ease(clamp((fly-.04)/.92));
  if(alpha<.005)return;
- gl.uniform1f(U.uMist,compact?0:ease(clamp((fly-.23)/.77))*.095);
- let frontFade=pass==='rear'?1:persistent?ease(clamp((fly-.08)/.62)):0;
- gl.uniform1f(U.uFrontFade,frontFade);
+ gl.uniform1f(U.uMist,0);gl.uniform1f(U.uFrontFade,0);
  let fixedTiles=tt.filter(t=>t.fixed),fixedSet=new Set(fixedTiles.map(t=>t.slot)),m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],flashes=[],fading=persistent||alpha<.999;
  last=null;let guides=supportFrame(ss,fixedSet),radialTravel=mechanical?.travel??(compact?.70:1.22)*ease(fly),aperture=mechanical?.aperture??1,apertureSlot=mechanical?.hole??-1;
  function included(n){return true} // Per-fragment clipping preserves rear portions of edge sectors.
- function offset(n){return mul(n,radialTravel*scale)}
+ function offset(n,travel=radialTravel){let a=dot(n,X),b=dot(n,Y),r=Math.hypot(a,b),dir=r>.1?add(mul(X,a/r),mul(Y,b/r)):X;return add(mul(n,travel*scale),mul(dir,fly*(compact?.74:2.5)*scale))}
  function faceAlpha(n){return alpha}
- // All solid frame components write depth, including in the rear-focus
- // framebuffer. Front clipping is the only intentional visibility change.
- function solid(on){blend(on);gl.depthMask(true)}
- if(radialTravel<.0001&&aperture===1&&pass==='all'){
-  solid(fading);draw(guides.whole,M(I),Z,0,alpha,.43,cavity);blend(false);
+ // Only narrow socket lips: no permanent inter-plate bridges or pistons.
+ // Every lip and fixed-plate cap follows its own plate transform.
+ if(radialTravel<.0001&&aperture===1&&fly<.0001){
+  blend(false);draw(guides.whole,M(I),Z,0,alpha,.43,cavity);
  }else{
-  solid(fading);
-  for(let i of ss.map((_,i)=>i).sort((a,b)=>dot(ss[b].normal,F)-dot(ss[a].normal,F))){
-   let n=ss[i].normal,p=offset(n);if(!included(n))continue;
-   let mat=i===apertureSlot&&aperture>1?apertureMatrix(n,aperture,scale):M(I);
-   draw(guides.parts[i],mat,p,0,faceAlpha(n),.43,cavity);
-  }
-  blend(false)
- }
- // Constant mounting points, a recessed sleeve, and one sliding shaft.
- // The body and shaft remain opaque; changing extension never deletes
- // a bridge. Collapsed cylinders sit behind the fixed plate, not on it.
- let reveal=ease(clamp(radialTravel/.26));
- for(let t of fixedTiles.slice(0,3)){
-  let n=ss[t.slot].normal;
-  let cap=(.925+radialTravel)*scale;
-  let extension=(.078+.20*reveal)*scale;
-  let base=cap-extension,bodyEnd=base+.062*scale;
-  let shaftStart=bodyEnd-.017*scale;
-  function segment(mesh,z0,z1,seed,power=0,a=1){
-   if(z1-z0>.0005){let A=mul(n,z0),B=mul(n,z1);draw(mesh,linkMatrix(A,B,scale),A,power,a,seed,cavity)}
-  }
-  solid(fading);
-  segment(ramBase,base,bodyEnd,.31,0,alpha);
-  segment(ramCollar,bodyEnd-.012*scale,bodyEnd,.42,0,alpha);
-  segment(ramShaft,shaftStart,cap,.61,0,alpha);
-  // A small fixed-end collar is integral with the guide, not a second
-  // coplanar sleeve. The light is an inset thin strip at the other end.
-  if(reveal>.001){
-   let ring=(.60+.40*Math.sin(time*.0026+t.slot*1.7))*reveal;
-   blend(true);segment(resonanceTip,base,base+.006*scale,.17,.22+.28*ring,alpha*ring*.65);
+  blend(fading||alpha<.999);gl.depthMask(alpha>.995);
+  for(let i of ss.map((_,i)=>i).sort((a,b)=>dot(ss[a].normal,F)-dot(ss[b].normal,F))){
+   let n=ss[i].normal,p=offset(n);let mat=i===apertureSlot&&aperture>1?apertureMatrix(n,aperture,scale):M(I);
+   draw(guides.parts[i],mat,p,0,alpha,.43,cavity);
   }
   blend(false);
  }
- // The reserve follows the existing spherical route after the guide
- // opens, with no overlapping rigid auxiliary rails.
  function tile(t){
   if(!included(t.normal))return;
-  let alpha=faceAlpha(t.normal),travel=t.reserve?radialTravel*(t.reserveRise??1):radialTravel,p=add(mul(t.normal,(travel+(t.lift||0))*scale),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;
+  let alpha=faceAlpha(t.normal),travel=t.reserve?radialTravel*(t.reserveRise??1):radialTravel,p=add(add(offset(t.normal,travel),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;
   let plateMesh=m.plates[t.fixed?4:k];
-  if(fading){gl.depthMask(true)}
- draw(plateMesh,mat,p,power,alpha,seed,cavity);if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){let t=map.get(i);if(t)tile(t)}for(let t of tt.filter(t=>t.sliding))tile(t)}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);}blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}}
+  if(fading||alpha<.999){gl.depthMask(alpha>.995)}
+ draw(plateMesh,mat,p,power,alpha,seed,cavity);if(t.fixed)draw(pistons.head,mat,p,0,alpha,seed,cavity);if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){let t=map.get(i);if(t)tile(t)}for(let t of tt.filter(t=>t.sliding))tile(t)}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);}blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}}
 // Closing plate arrives from outside; all tiles lift and rotate about their
 // own normal, then settle without changing the solved board or orientation.
 function closed(l){let s=l.slots[l.hole];return [...l.tiles,{matrix:s.matrix,normal:s.normal,slot:l.hole,id:99,kind:0,fixed:false}]}
@@ -846,13 +795,33 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
  return {tiles:result,travel,aperture,hole:h,feedActive:tune>=1&&feed<1,feed};
 }
 
+function calibrationCross(l,route,cal,focusPart,tunePart,sealPart){
+ if(!route||!l)return;
+ let build=ease(clamp((cal-focusPart)/Math.max(.001,tunePart*.7)));
+ let fade=1-ease(clamp((cal-focusPart-tunePart-sealPart*.70)/Math.max(.001,sealPart*.30)));
+ let strength=build*fade;if(strength<.005)return;
+ let n=l.slots[route.crystal].normal,h=l.slots[route.hole].normal,s=l.slots[route.source].normal;
+ let tangent=p=>unit(sub(p,mul(n,dot(n,p)))),axis=tangent(h),side=unit(cross(n,axis));
+ let arms=[{d:axis,len:Math.acos(clamp(dot(n,h)*.5+.5)*2-1)*.86},{d:tangent(s),len:Math.acos(clamp(dot(n,s)*.5+.5)*2-1)*.86},{d:side,len:.32},{d:mul(side,-1),len:.32}];
+ let rad=(1.148+l.travel)*l.scale;
+ gl.uniform1f(U.uMist,0);blend(true);
+ for(let a of arms){
+  let start=.18,end=start+Math.max(0,a.len-start)*build;
+  for(let j=0;j<10;j++){
+   let x=start+(end-start)*j/10,y=start+(end-start)*(j+1)/10;
+   let p=t=>mul(add(mul(n,Math.cos(t)),mul(a.d,Math.sin(t))),rad),A=p(x),B=p(y);
+   if(Math.hypot(...sub(A,B))>.0005)draw(calibrationGuide,linkMatrix(A,B,l.scale),A,.24,.50*strength,.21,0);
+  }
+ }
+ blend(false);
+}
 function finalRays(l,power){gl.uniform1f(U.uMist,0);if(power<.01)return;let curtains=seamCurtains(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let ray of curtains)draw(ray.mesh,I,Z,power,1,ray.seed,0);blend(false)}
-function coreDraw(scale,lit){gl.uniform1f(U.uMist,0);if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let mat=coreBasis.map(x=>x*scale);blend(false);draw(cradle,mat,Z,0,1,.37);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(core,mat,Z,lit);gl.disable(gl.CULL_FACE);blend(false)}
+function coreDraw(scale,lit){if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let a=.32*Math.sin((time-coreStart)*.00044),c=Math.cos(a),s=Math.sin(a),B=coreBasis,mat=[B[0]*c-B[6]*s,B[1]*c-B[7]*s,B[2]*c-B[8]*s,B[3],B[4],B[5],B[0]*s+B[6]*c,B[1]*s+B[7]*c,B[2]*s+B[8]*c].map(x=>x*scale);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(core,mat,Z,lit);gl.disable(gl.CULL_FACE);blend(false)}
 // Describe every shell in the same world coordinates. The current layer's
 // camera zoom is independent of its physical size. This avoids scale jumps
 // in the previous shells and preserves their actuator attachment points.
 function physical(l,i,fly=0,compact=false){
- return l?{...l,scale:Math.pow(.62,i),fly,travel:(compact?.70:1.22)*ease(fly),compact}:null
+ return l?{...l,scale:Math.pow(.62,i),fly,travel:.13*fly,compact}:null
 }
 function shell(l,tt,gg=[],power=0,cavity=0,under=null,route=null,persistent=false,pass='all',parent=null){
  if(l)layer(l.slots,tt,gg,l.scale,l.fly,power,-1,1,l.compact,cavity,under,route,persistent,l.mechanical||{travel:l.travel},pass,parent);
@@ -894,8 +863,8 @@ if(assembly&&assembly.layers.length===3){
  if(ls[2].reserve&&settle>.0001){
   let c=calibration(ls[2].slots,ls[2].tiles,ls[2].hole,1,true,ls[2].reserve,.28,.28,.30);tt=c.tiles;l2.travel+=c.travel*settle;l2.mechanical={travel:l2.travel,aperture:1};
  }
- coreDraw(l2.scale*1.10,1.10+.10*Math.sin(time*.0028));
  shell(l2,tt,[],0,0,null,null,fly2>.05,'all',l1);
+ coreDraw(l2.scale*1.10,1.10+.10*Math.sin(time*.0028));
  shell(l1,closed(l1),[],0,0,l2,null,true,'all',l0);
  shell(l0,closed(l0),[],power,0,l1,null,true);
  if(p>.97)finalRays(ls[0],power*ease((p-.97)/.03))
@@ -905,9 +874,7 @@ if(assembly&&assembly.layers.length===3){
  let previous=opened.map((l,i)=>physical(l,i,1));
  let calibrationState=null;
  if(transition&&reserve){let cal=clamp(transition.progress/transition.calibrationPart);calibrationState=calibration(slots,tiles,holeIndex,cal,phase===2,reserve,transition.focusPart,transition.tunePart,transition.sealPart);current.travel=calibrationState.travel*(1-ease(fly))+current.travel;current.mechanical={...calibrationState,travel:current.travel};}
- let rearBlurred=drawRearFocus(previous,current);
- if(!rearBlurred)for(let i=previous.length-1;i>=0;i--)parked(previous[i],previous[i+1]||current,'rear',previous[i-1]||null);
- if(phase===2)coreDraw(current.scale*1.10,1.10);
+ // Earlier shells are fully dispersed; no rear-focus pass remains.
  if(deep)shell(deep,deep.tiles,[],0,1,null,null,false,'all',next);
  if(next){
   let cal=transition?clamp(transition.progress/transition.calibrationPart):0;
@@ -916,7 +883,8 @@ if(assembly&&assembly.layers.length===3){
  }
  let parent=previous.at(-1)||null;
  if(calibrationState){let charge=ease(clamp(transition.progress/transition.calibrationPart/Math.max(.01,transition.focusPart)));let shimmer=.22*charge*(1-.45*fly)*(.85+.15*Math.sin(time*.004));shell(current,calibrationState.tiles,[],shimmer,0,next,reserve,fly>0,'all',parent)}else shell(current,tiles,targets,0,0,next,null,false,'all',parent);
- // Previously opened shells are rendered only in the rear-focus pass.
+ if(phase===2)coreDraw(current.scale*1.10,1.10);
+ if(calibrationState&&fly<.001)calibrationCross(current,reserve,clamp(transition.progress/transition.calibrationPart),transition.focusPart,transition.tunePart,transition.sealPart);
 }
 // Verify the first real frame, not just successful draw calls. A transparent
 // framebuffer means that the host should switch to the previous renderer.
