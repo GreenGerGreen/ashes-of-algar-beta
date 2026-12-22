@@ -624,7 +624,11 @@ function rootAnchor(n,under,scale){
   return mul(anchor.normal,.895*.62*scale)
  }
  // Innermost shell connects to the permanent core cradle.
- return mul(n,.49*scale)
+ let basis=coreBasis||I;
+ let anchors=Array.from({length:16},(_,i)=>{let a=T*i/16;return v(.432*Math.cos(a),.432*Math.sin(a),-.235)});
+ let world=p=>v(basis[0]*p[0]+basis[3]*p[1]+basis[6]*p[2],basis[1]*p[0]+basis[4]*p[1]+basis[7]*p[2],basis[2]*p[0]+basis[5]*p[1]+basis[8]*p[2]);
+ let roots=anchors.map(p=>mul(world(p),1.10*scale));
+ return roots.reduce((best,p)=>dot(n,p)>dot(n,best)?p:best,roots[0])
 }
 function rejectionFlash(c,k){
  let b=builder();
@@ -699,7 +703,7 @@ let lost=false,verifiedFrame=false;canvas.addEventListener('webglcontextlost',e=
 // Attach only after all initialization succeeds. The overlay canvas stays above the model.
 host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.style.zIndex='1';
 function dispose(){canvas.remove();try{gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}}
-return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition,reserve}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);gl.uniform1f(U.uScale,S);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(phase<2&&!assembly){coreBasis=null;coreSlots=null;}else if(coreSlots!==slots&&!assembly){coreBasis=null;coreSlots=slots;}let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
+return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition,reserve}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);gl.uniform1f(U.uScale,S);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(phase<2&&!assembly){coreBasis=null;coreSlots=null;}else if(coreSlots!==slots&&!assembly){coreBasis=null;coreSlots=slots;}if(phase===2&&!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time;}let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
 function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null){if(alpha<.005)return;let m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],flashes=[],fading=alpha<.999;last=null;let guides=supportFrame(ss);
  let radialTravel=(compact?.70:1.22)*ease(fly);
@@ -726,7 +730,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   let na=ss[edge.a].normal,nb=ss[edge.b].normal;
   let A=add(mul(unit(mix(edge.n,na,.21)),.875*scale),offset(na));
   let B=add(mul(unit(mix(edge.n,nb,.21)),.875*scale),offset(nb));
-  let mid=mix(A,B,.5),span=Math.hypot(...sub(B,A))/scale;
+  let mid=mix(A,B,.5);
   let knee=add(mid,mul(edge.n,-Math.max(.055,.20-.10*fly)*scale));
   segment(hingeBar,A,knee);segment(hingeBar,knee,B);joint(knee);
   if(fly>.025){joint(A);joint(B)}
@@ -762,7 +766,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
    for(let sign of [-1,1]){
     let side=mul(t.matrix.slice(0,3),sign*.064*scale),a=add(foot,side),b=add(top,side);
     if(Math.hypot(...sub(b,a))>.001)draw(liftRod,linkMatrix(a,b,scale),a,0,alpha,seed,cavity);
-    draw(magneticLatch,linkMatrix(add(b,mul(n,-.012*scale)),add(b,mul(n,.014*scale)),scale),add(b,mul(n,-.012*scale)),0,alpha,seed,cavity);
+    draw(magneticLatch,linkMatrix(add(b,mul(n,-.012*scale)),add(b,mul(n,.008*scale)),scale),add(b,mul(n,-.012*scale)),0,alpha,seed,cavity);
    }
   }else{
    // Stowed plate rides a curved cassette with two roller axles.
@@ -797,18 +801,23 @@ function coreDraw(scale,lit){if(!coreBasis){coreBasis=[view[0],view[3],view[6],v
 if(assembly&&assembly.layers.length===3){
  let ls=assembly.layers,p=assembly.progress,pulse=2*(.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034)),power=ease((p-.90)/.10)*pulse;
  if(assembly.settled||p>=.999){layer(ls[0].slots,closed(ls[0]),[],1,0,pulse,ls[0].hole,1,false,0,ls[1]);finalRays(ls[0],pulse);return true}
- if(p<.51){let f=ease(p/.16)*(1-ease((p-.34)/.17));layer(ls[2].slots,closed(ls[2]),[],1,f,0,-1,1,true);coreDraw(1.10,1.10+.10*Math.sin(time*.0028))}
+ if(p<.51){let f=ease(p/.16)*(1-ease((p-.34)/.17));
+ let tt=closed(ls[2]),settle=1-ease(clamp(p/.075));
+ if(ls[2].reserve&&settle>.0001){
+  tt=calibration(ls[2].slots,ls[2].tiles,ls[2].hole,1,true,ls[2].reserve,.28,.28,.30).map(t=>({...t,lift:(t.lift||0)*settle}));
+ }
+ layer(ls[2].slots,tt,[],1,f,0,-1,1,true);coreDraw(1.10,1.10+.10*Math.sin(time*.0028))}
  else{let shrink=1-.6156*ease((p-.49)/.19),mid=ease((p-.64)/.16),out=ease((p-.80)/.17);layer(ls[2].slots,closed(ls[2]),[],shrink,0,0,ls[2].hole);coreDraw(shrink*1.10,1.10);
  if(p>.64)layer(ls[1].slots,closed(ls[1]),[],.62,1-mid,0,ls[1].hole,ease(mid/.26),false,0,ls[2]);if(p>.80)layer(ls[0].slots,closed(ls[0]),[],1,1-out,power,ls[0].hole,ease(out/.26),false,0,ls[1]);if(p>.97)finalRays(ls[0],power*ease((p-.97)/.03))}
 }else if(transition){
  let q=transition.progress,cal=clamp(q/transition.calibrationPart),fly=phase<2?ease(clamp((q-transition.calibrationPart)/(1-transition.calibrationPart))):0;
  let tt=calibration(slots,tiles,holeIndex,cal,phase===2,reserve,transition.focusPart,transition.tunePart,transition.sealPart);
- if(inner){let f=ease(clamp((fly-.31)/.64));layer(inner.slots,inner.tiles,f>.92?inner.targets:[],.62,0,0,-1,1,false,1-f)}
+ if(inner){let f=ease(clamp((fly-.31)/.64));layer(inner.slots,inner.tiles,f>.92?inner.targets:[],.62,0,0,-1,1,false,1-f,inner.under)}
  layer(slots,tt,[],1,fly,0,-1,1-ease(clamp((fly-.80)/.20)),false,0,inner,reserve);
  // The same physical core exists during third-shell calibration. Depth
  // testing hides it behind intact plates and reveals it through the gaps.
  if(phase===2)coreDraw(1.10,1.10);
-}else{layer(slots,reserve?[...tiles,reservePose(reserve,0)]:tiles,targets,1,0,0,-1,1,false,0,inner,reserve);if(inner&&phase<2)layer(inner.slots,inner.tiles,[],.62,0,0,-1,1,false,1);if(phase===2)coreDraw(1.10,1.10)}
+}else{layer(slots,reserve?[...tiles,reservePose(reserve,0)]:tiles,targets,1,0,0,-1,1,false,0,inner,reserve);if(inner&&phase<2)layer(inner.slots,inner.tiles,[],.62,0,0,-1,1,false,1,inner.under);if(phase===2)coreDraw(1.10,1.10)}
 // Verify the first real frame, not just successful draw calls. A transparent
 // framebuffer means that the host should switch to the previous renderer.
 if(!verifiedFrame&&opening<.001&&!assembly&&S>20&&tiles.length){
