@@ -202,7 +202,7 @@ function complete(){return (phase!==2||finalActive)&&targets().every(x=>x.done)}
 function hole(){return board.indexOf(0)}
 function kind(id){return id>=1&&id<=3?id:0}
 function pointFor(i,r=1.08){return mul(slots[i].normal,r)}
-function project(p){let [x,y,z]=apply(view,p),f=3.9/(3.9-z);return [CX+x*S*f,CY-y*S*f,z]}
+function project(p){let [x,y,z]=apply(view,p),f=3.9/(3.9-z*Math.pow(.62,phase));return [CX+x*S*f,CY-y*S*f,z]}
 function visible(i){return apply(view,slots[i].normal)[2]>.31}
 function polygon(i,rad=1.09,inset=.05){let s=slots[i];return s.corners.map(c=>apply(s.matrix,mul(unit(add(mul(c,1-inset*1.7),V(0,0,inset*1.7))),rad)))}
 function pathPoints(points){ctx.beginPath();points.forEach((v,i)=>{let p=project(v);if(i)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1])});ctx.closePath()}
@@ -324,15 +324,26 @@ function finalResonanceGlow(t){
 }
 // The spare segment is stored in a cassette under a neighbouring
 // ordinary plate. Recompute the route when the vacant socket moves.
+// A single reserve cassette is selected after the last conductor locks.
 function reserveRoute(){
- let h=hole(),choices=adjacent[h].filter(i=>board[i]!==0&&!levels[phase].fixed.includes(i));
- let source=choices.find(i=>!kind(board[i]))??choices[0]??adjacent[h][0];
- let route=slideGeometry(source,h,slots[source].matrix,slots[h].matrix);
- return {source,hole:h,sourceMatrix:route.source,axis:route.axis,angle:route.angle,twist:route.twist,endMatrix:route.endMatrix,leaf:route.leaf};
+ let h=hole(),crystal=lastSeated>=0&&targets().some(t=>t.slot===lastSeated&&t.done)?lastSeated:targets().at(-1).slot;
+ // The last real slide leaves the empty socket next to the crystal.
+ // Pick the occupied plate on its far side, along the continuation of
+ // the empty-socket-to-crystal tangent, then travel underneath the crystal.
+ let n=slots[crystal].normal,hn=slots[h].normal,away=unit(sub(mul(n,dot(hn,n)),hn));
+ let choices=adjacent[crystal].filter(i=>i!==h&&board[i]!==0);
+ choices.sort((a,b)=>{let score=i=>dot(unit(sub(slots[i].normal,mul(n,dot(slots[i].normal,n)))),away);return score(b)-score(a)});
+ let source=choices[0]??adjacent[h].find(i=>board[i]!==0);
+ let nodes=source===crystal?[source,h]:[source,crystal,h],legs=[];
+ for(let j=0;j<nodes.length-1;j++){
+  let from=nodes[j],to=nodes[j+1],r=slideGeometry(from,to,slots[from].matrix,slots[to].matrix);
+  legs.push({from,to,sourceMatrix:r.source,axis:r.axis,angle:r.angle,twist:r.twist,endMatrix:r.endMatrix});
+ }
+ return {source,crystal,hole:h,sourceMatrix:slots[source].matrix,endMatrix:slots[h].matrix,legs};
 }
 function draw(t){
  ctx.clearRect(0,0,W,H);let tileList=tiles(t),ok=false;
- const args={W,H,S,CX,CY,view,renderScale,slots,tiles:tileList,targets:targets(),opening,time:t,phase,holeIndex:hole(),inner:innerLayer(),reserve:reserveRoute(),transition:transitionStart?{progress:clamp((t-transitionStart)/(CALIBRATION_MS+(phase<2?DISPERSAL_MS:0)),0,1),calibrationPart:CALIBRATION_MS/(CALIBRATION_MS+(phase<2?DISPERSAL_MS:0)),focusPart:FOCUS_MS/CALIBRATION_MS,tunePart:TUNE_MS/CALIBRATION_MS,sealPart:SEAL_MS/CALIBRATION_MS}:null,assembly:assemblyAt?{layers:savedLayers,progress:clamp((t-assemblyAt)/7100,0,1),settled:assembled}:null,complete:complete()&&!move};
+ const args={W,H,S,CX,CY,view,renderScale,slots,tiles:tileList,targets:targets(),opening,time:t,phase,holeIndex:hole(),inner:innerLayer(),opened:savedLayers.slice(0,phase),coreOrientation:levels[2].geometry.slots[0].matrix,reserve:transitionStart?savedLayers[phase]?.reserve:null,transition:transitionStart?{progress:clamp((t-transitionStart)/(CALIBRATION_MS+(phase<2?DISPERSAL_MS:0)),0,1),calibrationPart:CALIBRATION_MS/(CALIBRATION_MS+(phase<2?DISPERSAL_MS:0)),focusPart:FOCUS_MS/CALIBRATION_MS,tunePart:TUNE_MS/CALIBRATION_MS,sealPart:SEAL_MS/CALIBRATION_MS}:null,assembly:assemblyAt?{layers:savedLayers,progress:clamp((t-assemblyAt)/7100,0,1),settled:assembled}:null,complete:complete()&&!move};
  // Try the previous WebGL renderer in the same frame if the new one fails.
  for(let attempt=0;detail&&attempt<2;attempt++){
   try{ok=detail.render(args)}catch(e){console.warn('Resonator render error',e)}
@@ -429,8 +440,8 @@ const FOCUS_MS=720,TUNE_MS=720,SEAL_MS=780,UNLOCK_MS=260,CALIBRATION_MS=FOCUS_MS
 // between their normals keeps both within the visible hemisphere.
 function calibrationView(a,b){let n=unit(add(slots[a].normal,slots[b].normal));if(Math.hypot(...n)<.1)n=slots[a].normal;let right=unit(sub(slots[a].normal,mul(n,dot(slots[a].normal,n))));if(Math.hypot(...right)<.1)right=slots[a].matrix.slice(0,3);let up=unit(cross(n,right));return transpose([...right,...up,...n])}
 function advance(){renderDirty=true;if(win||move||!complete()||cam?.lock||zoomAt||gesture)return;
- savedLayers[phase]=snapshotLayer();sequenceCues.clear();beep('win');win=true;transitionStart=performance.now();opening=0;
- lastSeated=lastSeated>=0&&targets().some(x=>x.slot===lastSeated&&x.done)?lastSeated:targets().at(-1).slot;seatAt=transitionStart;
+ lastSeated=lastSeated>=0&&targets().some(x=>x.slot===lastSeated&&x.done)?lastSeated:targets().at(-1).slot;
+ savedLayers[phase]=snapshotLayer();sequenceCues.clear();beep('win');win=true;transitionStart=performance.now();opening=0;seatAt=transitionStart;
  cam={from:view.slice(),to:targetView(lastSeated,true),start:transitionStart,duration:560,lock:true};calibrationShot={from:cam.to.slice(),to:calibrationView(lastSeated,hole()),start:transitionStart+FOCUS_MS*.76,duration:540};shotSide=0;
  if(phase===2){thought('Все проводники на месте…');celebrateAt=0}else celebrateAt=transitionStart+CALIBRATION_MS+DISPERSAL_MS;
  updateUI(performance.now(),true)
