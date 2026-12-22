@@ -395,34 +395,68 @@ window.algarMagic=(()=>{
   }
   const key={};return {update(row,time,seconds,force=false){manager.fields.set(key,{host,row,time,seconds});manager.refresh(force);},stop(){manager.fields.delete(key);if(!manager.fields.size)manager.close();else manager.refresh(true);}};
  }
+ // A flash rises abruptly; its light cools over twice the attack time.
+ // A softer, longer-lived afterglow and independent embers finish the sequence.
+ const accessDuration=1.48;
  function accessPattern(seed){
   const rand=i=>{const x=Math.sin((seed+1)*91.73+i*173.41)*43758.5453;return x-Math.floor(x);};
   const angle=rand(1)*Math.PI*2;
-  return Array.from({length:3},(_,i)=>({angle:angle+i*Math.PI*2/3+(rand(4+i)-.5)*.8,r:.30+.64*Math.sqrt(rand(10+i)),at:.25+i*.145+rand(20+i)*.04,size:.50+.26*rand(30+i)}));
+  return Array.from({length:3},(_,i)=>({angle:angle+i*Math.PI*2/3+(rand(4+i)-.5)*.8,r:.30+.64*Math.sqrt(rand(10+i)),at:.25+i*.175+rand(20+i)*.04,size:.50+.26*rand(30+i)}));
+ }
+ function accessEnvelope(age,attack){
+  return age<0||age>=attack*3?0:age<attack?ease(age/attack):1-ease((age-attack)/(attack*2));
  }
  function paintAccess(ctx,w,h,row,time,seed){
   const v=defaults(row),s=h/562.5,x=w*Math.max(2,Math.min(98,v.magicX))/100,y=h*Math.max(2,Math.min(98,v.magicY))/100,R=18*s*v.magicSize/100,area=R*1.6*v.accessRadius/100;
   const col=[1,3,5].map(i=>parseInt(v.accessColor.slice(i,i+2),16)),rgba=(a,white=0)=>'rgba('+col.map(c=>Math.round(c+(255-c)*white)).join(',')+','+a+')',strength=v.magicAlpha/100*Math.min(2,v.magicIntensity/100);
+  const rand=i=>{const n=Math.sin((seed+1)*97.17+i*173.41)*43758.5453;return n-Math.floor(n);};
   ctx.clearRect(0,0,w,h);ctx.save();ctx.globalCompositeOperation='lighter';
-  function glint(px,py,r,q,weight){
-   if(q<0||q>1||r<.1)return;
-   const peak=ease(q/.16)*(1-ease((q-.16)/.84))*weight*strength;
-   if(peak<=.002)return;
-   const rr=r*(.76+.24*ease(q/.4)),g=ctx.createRadialGradient(px,py,0,px,py,rr*2.35);
-   g.addColorStop(0,rgba(.99,.88));g.addColorStop(.13,rgba(.92,.56));g.addColorStop(.33,rgba(.70,.19));g.addColorStop(.62,rgba(.20));g.addColorStop(1,rgba(0));
-   ctx.globalAlpha=Math.min(1,peak);ctx.fillStyle=g;ctx.fillRect(px-rr*2.35,py-rr*2.35,rr*4.7,rr*4.7);
-   // Inner refraction glint: soft, narrow facets rather than a starburst.
-   ctx.save();ctx.translate(px,py);ctx.rotate(-.43);ctx.scale(.42,1);const lens=ctx.createRadialGradient(0,0,0,0,0,rr*.83);lens.addColorStop(0,rgba(.95,.94));lens.addColorStop(.4,rgba(.76,.52));lens.addColorStop(1,rgba(0));ctx.globalAlpha=Math.min(1,peak*.82);ctx.fillStyle=lens;ctx.fillRect(-rr,-rr,rr*2,rr*2);ctx.restore();
+  function bloom(px,py,r,alpha,hot){
+   if(alpha<.001||r<.1)return;
+   const g=ctx.createRadialGradient(px,py,0,px,py,r);
+   g.addColorStop(0,rgba(.98,.74*hot));g.addColorStop(.09,rgba(.96,.54*hot));g.addColorStop(.28,rgba(.70,.17*hot));g.addColorStop(.56,rgba(.23));g.addColorStop(.80,rgba(.055));g.addColorStop(1,rgba(0));
+   ctx.globalAlpha=Math.min(1,alpha);ctx.fillStyle=g;ctx.fillRect(px-r,py-r,r*2,r*2);
   }
-  glint(x,y,R,time/.32,1);
-  for(const p of accessPattern(seed))glint(x+Math.cos(p.angle)*area*p.r,y+Math.sin(p.angle)*area*p.r,R*p.size,(time-p.at)/.24,v.accessSecondary/100);
+  function glint(px,py,r,age,weight,index){
+   if(age<0||age>.76||r<.1)return;
+   const attack=index===0?.085:.060,cool=attack*2,peak=accessEnvelope(age,attack),heat=1-ease((age-attack)/cool),after=.26*ease(age/attack)*(1-ease((age-attack)/.43));
+   const power=(peak+after)*weight*strength;
+   const rr=r*(.76+.30*ease(age/(attack+cool)));
+   bloom(px,py,rr*2.35,power*.85,.45+.55*heat);
+   if(peak>.002){
+    // The bright inner facet briefly catches the light, then returns to colour.
+    for(let i=0;i<2;i++){
+     ctx.save();ctx.translate(px,py);ctx.rotate(-.43+i*1.06+(rand(index*11+3)-.5)*.25);ctx.scale(i?.25:.44,1);
+     const lens=ctx.createRadialGradient(0,0,0,0,0,rr*(i?1.18:.86));
+     lens.addColorStop(0,rgba(.98,.95));lens.addColorStop(.18,rgba(.92,.73));lens.addColorStop(.48,rgba(.62,.26));lens.addColorStop(1,rgba(0));
+     ctx.globalAlpha=Math.min(1,peak*weight*strength*(i?.46:.82));ctx.fillStyle=lens;ctx.fillRect(-rr*1.3,-rr*1.3,rr*2.6,rr*2.6);ctx.restore();
+    }
+   }
+   // Fine crystal dust: several short-lived, individual, decelerating paths.
+   // Their colour cools from near-white to the chosen crystal colour.
+   const count=index===0?18:8;
+   for(let i=0;i<count;i++){
+    const n=index*100+i*9,delay=attack*.44+rand(n+1)*.070,life=.29+rand(n+2)*.34,q=(age-delay)/life;
+    if(q<=0||q>=1)continue;
+    const angle=rand(n+3)*Math.PI*2,travel=r*(.48+1.23*rand(n+4)),bend=(rand(n+5)-.5)*.7;
+    const point=u=>{const k=1-Math.pow(1-Math.max(0,u),2.35),a=angle+bend*k;return {x:px+Math.cos(a)*travel*k,y:py+Math.sin(a)*travel*k+r*.16*u*u};};
+    const p=point(q),tail=point(Math.max(0,q-.09)),size=Math.max(.35,s*(.42+.92*rand(n+6)))*Math.sqrt(v.magicSize/100)*(1-.42*q),f=ease(q/.10)*(1-ease((q-.16)/.84))*weight*strength*(.45+.55*rand(n+7));
+    if(f<.003)continue;
+    if(i%3===0){const line=ctx.createLinearGradient(tail.x,tail.y,p.x,p.y);line.addColorStop(0,rgba(0));line.addColorStop(1,rgba(.80,.32*(1-q)));ctx.globalAlpha=Math.min(1,f*.75);ctx.strokeStyle=line;ctx.lineWidth=Math.max(.35,size*.85);ctx.beginPath();ctx.moveTo(tail.x,tail.y);ctx.lineTo(p.x,p.y);ctx.stroke();}
+    const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,size*2.6);
+    g.addColorStop(0,rgba(1,.70*(1-q)));g.addColorStop(.20,rgba(.92,.42*(1-q)));g.addColorStop(.48,rgba(.35));g.addColorStop(1,rgba(0));
+    ctx.globalAlpha=Math.min(1,f);ctx.fillStyle=g;ctx.fillRect(p.x-size*2.6,p.y-size*2.6,size*5.2,size*5.2);
+   }
+  }
+  glint(x,y,R,time,1,0);
+  for(const [i,p] of accessPattern(seed).entries())glint(x+Math.cos(p.angle)*area*p.r,y+Math.sin(p.angle)*area*p.r,R*p.size,time-p.at,v.accessSecondary/100,i+1);
   ctx.restore();
  }
  function transferCanvas(host,row,loop,motion,resolveRow=()=>row,stage=null){
   const canvas=el('canvas');canvas.width=1000;canvas.height=563;canvas.style.cssText='display:block;width:100%;height:100%;pointer-events:none';host.append(canvas);
   const ctx=canvas.getContext('2d');if(!ctx)return {refresh(){},stop(){}};
   const refraction=row.magicId==='resonance-conflict'&&motion?acquireRefraction(stage,host):null;
-  const access=row.magicId==='access-denied',duration=access?1.18:2.5,seed=Math.random()*100000;
+  const access=row.magicId==='access-denied',duration=access?accessDuration:2.5,seed=Math.random()*100000;
   let raf=0,stopped=false,previous=null,elapsed=0,seconds=motion?0:.22,now=motion?0:access?.055:1.34;
   function draw(force=false){const r=canvas.getBoundingClientRect(),ratio=r.width/r.height;if(ratio>0){const width=Math.max(320,Math.min(1920,Math.round(563*ratio)));if(canvas.width!==width)canvas.width=width;}const resolved=resolveRow();if(['resonance-focus','resonance-conflict'].includes(resolved.magicId))paintEnergy(ctx,canvas.width,canvas.height,resolved,now,seconds);else if(access)paintAccess(ctx,canvas.width,canvas.height,resolved,now,seed+Math.floor(elapsed/duration));else paintTransfer(ctx,canvas.width,canvas.height,resolved,now);refraction?.update(resolved,now,seconds,force);}
   function tick(timestamp){if(stopped||!canvas.isConnected)return;if(previous===null)previous=timestamp;const dt=Math.min(.1,Math.max(0,(timestamp-previous)/1000));seconds+=dt;elapsed+=dt*(defaults(row).magicSpeed/100);previous=timestamp;now=loop?elapsed%duration:Math.min(duration,elapsed);draw();if(loop||elapsed<duration)raf=requestAnimationFrame(tick);}
@@ -468,7 +502,7 @@ window.algarMagic=(()=>{
   for(const [node,label,color] of [[mark,'1 · Источник','#9effdd'],[glow,'2 · Получатель','#8be7ff']]){
    node.textContent=single?'Центр':label;node.dataset.aeLayout='magic-handle';node.style.cssText='position:absolute;transform:translate(-50%,-50%);border:1px dashed '+color+';border-radius:6px;background:#111c22d9;color:'+color+';font:600 12px system-ui;padding:8px;white-space:nowrap;touch-action:none;cursor:grab;pointer-events:auto;z-index:2';node.hidden=!editing||(single&&node===glow);layer.append(node);
   }
-  state.refresh=()=>placeTransfer(state);s.effects.set(row,state);placeTransfer(state);if(!editing&&row.magicId==='access-denied')state.timer=setTimeout(()=>remove(s,state),1180*100/defaults(row).magicSpeed);else if(!row.resonanceLink&&!editing&&!row.until&&defaults(row).magicSeconds)state.timer=setTimeout(()=>remove(s,state),defaults(row).magicSeconds*1000);
+  state.refresh=()=>placeTransfer(state);s.effects.set(row,state);placeTransfer(state);if(!editing&&row.magicId==='access-denied')state.timer=setTimeout(()=>remove(s,state),accessDuration*1000*100/defaults(row).magicSpeed);else if(!row.resonanceLink&&!editing&&!row.until&&defaults(row).magicSeconds)state.timer=setTimeout(()=>remove(s,state),defaults(row).magicSeconds*1000);
  }
  function faultModeControls(panel,item,change){
   const l=el('label'),select=el('select');l.textContent='Воспроизведение ';
