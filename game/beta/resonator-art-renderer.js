@@ -105,7 +105,7 @@ vec3 sharpArt(vec3 x){
  vec3 c=artAt(x);
  const float pixel=1./192.;
  vec3 near=(artAt(x+vec3(pixel,0.,0.))+artAt(x-vec3(pixel,0.,0.))+artAt(x+vec3(0.,pixel,0.))+artAt(x-vec3(0.,pixel,0.)))*.25;
- return clamp(c+clamp((c-near)*.75,vec3(-.065),vec3(.065)),0.,1.);
+ return clamp(c+clamp((c-near)*1.12,vec3(-.080),vec3(.080)),0.,1.);
 }
 vec3 referenceGlass(vec3 N,vec3 E,vec3 R,out float opacity){
  vec3 V=normalize(localEye),F=normalize(localN);
@@ -117,10 +117,13 @@ vec3 referenceGlass(vec3 N,vec3 E,vec3 R,out float opacity){
  vec3 rear=local+inside*depth,mid=local+inside*depth*.57;
  vec3 faceShift=(F-local*dot(F,local)/max(.001,dot(local,local)))*.016;
  vec3 art=sharpArt(local+faceShift);
+ float artLuma=dot(art,vec3(.2126,.7152,.0722));
+ art=clamp(mix(vec3(artLuma),art,1.22),0.,1.);
  float stria=mineralNoise(mid*13.2+vec3(3.2,8.1,1.7))-.5;
  float wave=mineralNoise(mid*6.8+vec3(1.1,3.8,7.2))-.5;
  vec3 shift=vec3(stria*.035,wave*.041,-stria*.023)*smoothstep(.06,.50,depth);
- vec3 interior=artAt(rear+shift+rearN*.013),deeper=artAt(mid+shift*.6);
+ vec3 interior=sharpArt(rear+shift+rearN*.013),deeper=artAt(mid+shift*.6);
+ interior=clamp(mix(vec3(dot(interior,vec3(.2126,.7152,.0722))),interior,1.16),0.,1.);
  // Color-selective transmission, not a transparent image overlay.
  vec3 absorb=vec3(0.);
  float dense=0.;
@@ -155,8 +158,8 @@ vec3 referenceGlass(vec3 N,vec3 E,vec3 R,out float opacity){
  // retaining the rich reference palette in the dense interior.
  float facetTone=.94+.09*mineralHash(floor(F*29.+.5));
  vec3 colour=base*facetTone*(vec3(.77)+vec3(.19,.12,.05)*warm+vec3(.045,.13,.21)*cool);
- colour*=mix(1.,.77,clearZone);
- colour+=internal*trans*vec3(.05,.21,.26)*(.45+.55*window);
+ colour*=mix(1.09,.85,clearZone);
+ colour+=internal*trans*vec3(.046,.27,.33)*(.38+.62*window);
  colour+=light*trans*vec3(.038,.14,.19)*(.24+.76*clearZone);
  colour+=bounce*trans*vec3(.026,.10,.13)*(.15+.45*tir);
  float pulse=.82+.18*sin(uTime*1.65+local.y*6.+local.x*4.+depth*4.);
@@ -164,12 +167,17 @@ vec3 referenceGlass(vec3 N,vec3 E,vec3 R,out float opacity){
  float planeB=cleavage(local,inside,depth,normalize(vec3(-.37,.78,.51)),.095,.27);
  float fleck=smoothstep(.81,.96,mineralNoise(mid*26.3+vec3(5.2,3.1,8.4)));
  vec3 tint=mix(vec3(.035,.80,.52),vec3(.055,.48,1.),smoothstep(-.30,.30,local.x));
- colour+=artLinear(deeper+vec3(0.))*vec3(.025,.078,.10)*(planeA+planeB)*trans*pulse;
+ colour+=artLinear(deeper)*vec3(.025,.095,.13)*(planeA+planeB)*trans*pulse;
+ // A displaced image at the cleavage boundaries creates sharp, irregular
+ // refractive detail inside the volume instead of another painted surface.
+ vec3 micro=artAt(mid+shift+inside*.026);
+ vec3 microEdge=abs(micro-deeper);
+ colour+=artLinear(clamp(microEdge*1.8,0.,.85))*tint*(.15+.35*planeA+.25*planeB)*trans;
  colour+=tint*(.06*planeA+.045*planeB+.016*fleck)*window*pulse;
- colour+=glassEnvironment(R,.026)*fresnel*.34+vec3(.32,.68,.94)*sheen*.36;
+ colour+=glassEnvironment(R,.021)*fresnel*.38+vec3(.32,.68,.94)*sheen*.36;
  colour+=vec3(.95,.60,.29)*lanternGlint*.23;
  // Stable, thickness-dependent alpha: never driven by the light pulse.
- opacity=clamp(.64+.24*dense+.12*smoothstep(.16,.76,depth)+.18*grazing-.24*clearZone,.48,.985);
+ opacity=clamp(.67+.24*dense+.12*smoothstep(.16,.76,depth)+.18*grazing-.25*clearZone,.48,.985);
  return max(colour,vec3(0.));
 }
 
@@ -379,7 +387,7 @@ function bake(){const N=512,L=N*N,tone=new Float32Array(L);const grain=atob('Ymi
 // Load the embedded reference-derived texture independently of the metal atlas.
 const coreArtTex=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,coreArtTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,24,30,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.uniform1i(U.uCoreArt,1);gl.uniform1f(U.uCoreArtReady,0);gl.activeTexture(gl.TEXTURE0);
 let artReady=false;const artImage=document.createElement('img');artImage.onload=()=>{try{gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,coreArtTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,artImage);artReady=true;}finally{gl.activeTexture(gl.TEXTURE0)}};artImage.src='data:image/webp;base64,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';
-let coreBasis=null,coreStart=0;
+let coreBasis=null,coreStart=0,coreSlots=null;
 function builder(){let a=[];function tri(p,q,r,m,ns){let n=unit(cross(sub(q,p),sub(r,p)));[p,q,r].forEach((x,i)=>a.push(...x,...(ns?ns[i]:n),Array.isArray(m)?m[i]:m))}function quad(p,q,r,s,m,ns){tri(p,q,r,Array.isArray(m)?[m[0],m[1],m[2]]:m,ns&&[ns[0],ns[1],ns[2]]);tri(p,r,s,Array.isArray(m)?[m[0],m[2],m[3]]:m,ns&&[ns[0],ns[2],ns[3]])}function tube(points,r,m){for(let i=0;i<points.length-1;i++){let p=points[i],q=points[i+1],d=unit(sub(q,p)),u=unit(cross(d,Math.abs(d[1])>.9?v(1,0,0):v(0,1,0))),w=unit(cross(d,u));for(let j=0;j<6;j++){let k=j*T/6,l=(j+1)*T/6,A=add(mul(u,Math.cos(k)),mul(w,Math.sin(k))),B=add(mul(u,Math.cos(l)),mul(w,Math.sin(l)));quad(add(p,mul(A,r)),add(p,mul(B,r)),add(q,mul(B,r)),add(q,mul(A,r)),m,[A,B,B,A])}}}function finish(){let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return {buf,n:a.length/7}}return {tri,quad,tube,finish}}
 const pole=v(0,0,1),P=(a,r,h)=>v(Math.sin(r)*Math.cos(a)*h,Math.sin(r)*Math.sin(a)*h,Math.cos(r)*h);
 // Smooth fillets, including rounded leaf tips. A single contour is shared by the lip, slide and socket.
@@ -461,22 +469,36 @@ let cache=new Map();function meshes(ss){let key=ss[0].shape||ss.length;if(!cache
 const supportCache=new WeakMap();
 function supportFrame(slots){
  if(supportCache.has(slots))return supportCache.get(slots);
- const key=p=>p.map(x=>Math.round(x*100000)).join(',');
+ const whole=builder(),parts=[];
  const world=(m,p)=>unit(v(m[0]*p[0]+m[3]*p[1]+m[6]*p[2],m[1]*p[0]+m[4]*p[1]+m[7]*p[2],m[2]*p[0]+m[5]*p[1]+m[8]*p[2]));
- const edges=new Map(),vertices=new Map(),b=builder();
- for(let slot of slots){let c=slot.corners.map(p=>world(slot.matrix,p));for(let i=0;i<c.length;i++){
-  let a=c[i],d=c[(i+1)%c.length],ka=key(a),kd=key(d),id=[ka,kd].sort().join('|');vertices.set(ka,a);if(!edges.has(id))edges.set(id,[a,d]);
- }}
- for(let [a,d] of edges.values()){
-  let line=Array.from({length:9},(_,i)=>mul(unit(mix(a,d,i/8)),.916));
-  b.tube(line,.018,3);
-  b.tube(line.map(p=>mul(p,1.016)),.006,1);
+ for(let slot of slots){
+  const piece=builder(),c=slot.corners.map(p=>world(slot.matrix,p)),n=slot.normal;
+  const tube=(p,r,m)=>{whole.tube(p,r,m);piece.tube(p,r,m)};
+  const quad=(p,q,r,t,m)=>{whole.quad(p,q,r,t,m);piece.quad(p,q,r,t,m)};
+  for(let i=0;i<c.length;i++){
+   let a=c[i],d=c[(i+1)%c.length];
+   // Inset neighbouring guide pairs share an edge in the closed sphere.
+   // Their inner running surfaces remain physically attached on expansion.
+   let outer=[],inner=[];
+   for(let j=0;j<=7;j++){
+    let p=unit(mix(a,d,j/7));
+    outer.push(mul(unit(mix(p,n,.040)),.928));
+    inner.push(mul(unit(mix(p,n,.118)),.894));
+   }
+   tube(outer,.0135,3);tube(inner,.013,3);
+   tube(outer.map(p=>mul(p,1.012)),.0045,1);
+   for(let j=0;j<7;j++)quad(outer[j],outer[j+1],inner[j+1],inner[j],3);
+   for(let j of [1,6]){
+    tube([inner[j],outer[j]],.015,3);
+    tube([outer[j],mul(outer[j],1.034)],.020,1);
+   }
+   let hinge=unit(mix(a,n,.078));
+   tube([mul(hinge,.861),mul(hinge,.947)],.020,3);
+   tube([mul(hinge,.920),mul(hinge,.949)],.024,1);
+  }
+  parts.push(piece.finish());
  }
- for(let n of vertices.values()){
-  b.tube([mul(n,.865),mul(n,.950)],.026,3);
-  b.tube([mul(n,.925),mul(n,.952)],.031,1);
- }
- let result=b.finish();supportCache.set(slots,result);return result
+ let result={whole:whole.finish(),parts};supportCache.set(slots,result);return result
 }
 function rejectionFlash(c,k){
  let b=builder();
@@ -487,15 +509,20 @@ function rejectionFlash(c,k){
  }return b.finish()
 }
 function cradleMesh(){
- const b=builder(),ring=[];
- for(let i=0;i<=48;i++){let a=T*i/48;ring.push(v(.447*Math.cos(a),.447*Math.sin(a),-.265))}
- b.tube(ring,.020,3);b.tube(ring.map(p=>v(p[0]*1.018,p[1]*1.018,p[2]+.012)),.006,1);
- // Three slim curved retaining fingers and rear structural spokes leave
- // the broad front facets uncovered.
- for(let i=0;i<3;i++){let a=-Math.PI/2+i*T/3,c=Math.cos(a),s=Math.sin(a);
-  b.tube([v(.81*c,.81*s,-.32),v(.66*c,.66*s,-.31),v(.447*c,.447*s,-.265)],.021,3);
-  b.tube([v(.447*c,.447*s,-.265),v(.478*c,.478*s,-.15),v(.46*c,.46*s,-.035),v(.417*c,.417*s,.025)],.019,3);
-  b.tube([v(.46*c,.46*s,-.035),v(.417*c,.417*s,.025)],.021,1)
+ const b=builder(),ring=[],back=[],arms=[[0.0627905,-0.9980267,0.045,0.4341081],[0.9958976,0.0904876,0.0722677,0.4055144],[-0.0126018,0.9999206,0.0326094,0.4265018],[-0.9920882,-0.1255426,0.0233626,0.429338]];
+ for(let i=0;i<=48;i++){let a=T*i/48;ring.push(v(.432*Math.cos(a),.432*Math.sin(a),-.235));back.push(v(.305*Math.cos(a),.305*Math.sin(a),-.382))}
+ b.tube(ring,.020,3);b.tube(ring.map(p=>v(p[0]*1.018,p[1]*1.018,p[2]+.012)),.007,1);
+ b.tube(back,.022,3);b.tube(back.map(p=>v(p[0],p[1],p[2]-.009)),.008,1);
+ // Rear bearing collar and four restrained mechanical arms, sized to
+ // touch the actual cut stone rather than float outside its silhouette.
+ for(let [c,s,z,r] of arms){
+  let P=(rr,zz)=>v(rr*c,rr*s,zz),outer=Math.max(.444,r+.050);
+  let arm=[P(.305,-.382),P(.432,-.235),P(outer,-.12),P(outer,z-.044),P(r-.005,z)];
+  b.tube(arm,.021,3);b.tube(arm.slice(2),.010,1);
+  b.tube([P(r+.018,z-.015),P(r-.010,z+.009)],.023,1);
+  b.tube([P(.432,-.235),P(.61,-.36),P(.745,-.36)],.022,3);
+  b.tube([P(.56,-.334),P(.65,-.362)],.028,3);
+  b.tube([P(.713,-.36),P(.755,-.36)],.031,1);
  }
  return b.finish()
 }
@@ -546,9 +573,25 @@ let lost=false,verifiedFrame=false;canvas.addEventListener('webglcontextlost',e=
 // Attach only after all initialization succeeds. The overlay canvas stays above the model.
 host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.style.zIndex='1';
 function dispose(){canvas.remove();try{gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}}
-return {canvas,dispose,rays:true,edgeFlashes:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);gl.uniform1f(U.uScale,S);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(!transition&&!assembly)coreBasis=null;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
+return {canvas,dispose,rays:true,edgeFlashes:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);gl.uniform1f(U.uScale,S);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(phase<2&&!assembly){coreBasis=null;coreSlots=null;}else if(coreSlots!==slots&&!assembly){coreBasis=null;coreSlots=slots;}let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
-function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0){if(alpha<.005)return;let m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],flashes=[],fading=alpha<.999;last=null;let frameAlpha=alpha*(1-fly);if(frameAlpha>.008){if(frameAlpha<.999)blend(true);draw(supportFrame(ss),M(I),Z,0,frameAlpha,.43,cavity);blend(false)}function offset(n){let a=dot(n,X),b=dot(n,Y),r=Math.hypot(a,b),dir=r>.1?add(mul(X,a/r),mul(Y,b/r)):X;return add(mul(dir,fly*(compact?.74:2.5)*scale),mul(n,fly*.13*scale))}function tile(t){let p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;let plateMesh=m.plates[t.fixed?4:k];if(fading){gl.colorMask(false,false,false,false);gl.depthMask(true);draw(plateMesh,mat,p,power,1,seed,cavity);if(k)draw(gems[k].metal,mat,p,0,1,seed,cavity);gl.colorMask(true,true,true,true);gl.depthMask(false)}draw(plateMesh,mat,p,power,alpha,seed,cavity);if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){if(!map.has(i)&&fly<.01)draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity);let t=map.get(i);if(t)tile(t)}}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);for(let i=0;i<ss.length;i++){let s=ss[i];if(!map.has(i)&&!(compact&&fly>.01))draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity)}}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);if(seal>=0&&!map.has(seal)){let s=ss[seal];draw(m.plates[0],M(s.matrix),offset(s.normal),power,alpha)}}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}}
+function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0){if(alpha<.005)return;let m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],flashes=[],fading=alpha<.999;last=null;let guides=supportFrame(ss);
+ function offset(n){
+  let a=dot(n,X),b=dot(n,Y),r=Math.hypot(a,b),dir=r>.1?add(mul(X,a/r),mul(Y,b/r)):X;
+  let expand=ease(clamp(fly/.24)),travel=ease(clamp((fly-.16)/.84));
+  return add(mul(dir,travel*(compact?.74:2.5)*scale),mul(n,(.18*expand+.07*travel)*scale));
+ }
+ // Visible expansion first, then guide sectors separate with the plates;
+ // no independent early fade of the frame. Depth-test all real geometry.
+ if(fly<.0001){if(fading)blend(true);draw(guides.whole,M(I),Z,0,alpha,.43,cavity);blend(false)}
+ else{
+  if(fading)blend(true);
+  for(let i of ss.map((_,i)=>i).sort((a,b)=>dot(ss[a].normal,F)-dot(ss[b].normal,F))){
+   let n=ss[i].normal,p=offset(n);
+   draw(guides.parts[i],M(I),p,0,alpha,.43,cavity);
+  }
+  blend(false)
+ }function tile(t){let p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;let plateMesh=m.plates[t.fixed?4:k];if(fading){gl.colorMask(false,false,false,false);gl.depthMask(true);draw(plateMesh,mat,p,power,1,seed,cavity);if(k)draw(gems[k].metal,mat,p,0,1,seed,cavity);gl.colorMask(true,true,true,true);gl.depthMask(false)}draw(plateMesh,mat,p,power,alpha,seed,cavity);if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){if(!map.has(i)&&fly<.01)draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity);let t=map.get(i);if(t)tile(t)}}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);for(let i=0;i<ss.length;i++){let s=ss[i];if(!map.has(i)&&!(compact&&fly>.01))draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity)}}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);if(seal>=0&&!map.has(seal)){let s=ss[seal];draw(m.plates[0],M(s.matrix),offset(s.normal),power,alpha)}}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}}
 // Closing plate arrives from outside; all tiles lift and rotate about their
 // own normal, then settle without changing the solved board or orientation.
 function closed(l){let s=l.slots[l.hole];return [...l.tiles,{matrix:s.matrix,normal:s.normal,slot:l.hole,id:99,kind:0,fixed:false}]}
@@ -566,7 +609,7 @@ function calibration(ss,tt,h,progress,showCore=false,focusPart=.39,sealPart=.23)
  return [...result,seal]
 }
 function finalRays(l,power){if(power<.01)return;let curtains=seamCurtains(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let ray of curtains)draw(ray.mesh,I,Z,power,1,ray.seed,0);blend(false)}
-function coreDraw(scale,lit){if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let a=.32*Math.sin((time-coreStart)*.00044),c=Math.cos(a),s=Math.sin(a),B=coreBasis,mat=[B[0]*c-B[6]*s,B[1]*c-B[7]*s,B[2]*c-B[8]*s,B[3],B[4],B[5],B[0]*s+B[6]*c,B[1]*s+B[7]*c,B[2]*s+B[8]*c].map(x=>x*scale);blend(false);draw(cradle,mat,Z,0,1,.37);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(core,mat,Z,lit);gl.disable(gl.CULL_FACE);blend(false)}
+function coreDraw(scale,lit){if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let a=.11*Math.sin((time-coreStart)*.00044),c=Math.cos(a),s=Math.sin(a),B=coreBasis,mat=[B[0]*c-B[6]*s,B[1]*c-B[7]*s,B[2]*c-B[8]*s,B[3],B[4],B[5],B[0]*s+B[6]*c,B[1]*s+B[7]*c,B[2]*s+B[8]*c].map(x=>x*scale);blend(false);draw(cradle,mat,Z,0,1,.37);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(core,mat,Z,lit);gl.disable(gl.CULL_FACE);blend(false)}
 if(assembly&&assembly.layers.length===3){
  let ls=assembly.layers,p=assembly.progress,pulse=2*(.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034)),power=ease((p-.90)/.10)*pulse;
  if(assembly.settled||p>=.999){layer(ls[0].slots,closed(ls[0]),[],1,0,pulse,ls[0].hole);finalRays(ls[0],pulse);return true}
@@ -580,8 +623,8 @@ if(assembly&&assembly.layers.length===3){
  layer(slots,tt,[],1,fly,0,-1,1-ease(clamp((fly-.04)/.92)));
  // The same physical core exists during third-shell calibration. Depth
  // testing hides it behind intact plates and reveals it through the gaps.
- if(phase===2&&cal>=transition.focusPart+transition.sealPart)coreDraw(1.10,1.10);
-}else{layer(slots,tiles,targets,1);if(inner&&phase<2)layer(inner.slots,inner.tiles,[],.62,0,0,-1,1,false,1)}
+ if(phase===2)coreDraw(1.10,1.10);
+}else{layer(slots,tiles,targets,1);if(inner&&phase<2)layer(inner.slots,inner.tiles,[],.62,0,0,-1,1,false,1);if(phase===2)coreDraw(1.10,1.10)}
 // Verify the first real frame, not just successful draw calls. A transparent
 // framebuffer means that the host should switch to the previous renderer.
 if(!verifiedFrame&&opening<.001&&!assembly&&S>20&&tiles.length){
