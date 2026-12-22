@@ -180,16 +180,13 @@ void main(){
  float key=max(0.,dot(N,lampDir())),fill=max(0.,dot(N,windowDir()));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
  if(m>30.5){
-  float u=localN.x,h=clamp(localN.y,0.,1.),weight=localN.z;
+  float u=localN.x,h=clamp(localN.y,0.,1.);
   float phase=uSeed*31.416;
-  float flow=.5+.5*sin(u*37.7-h*9.+uTime*4.8+phase);
-  float filaments=.5+.5*sin(u*73.1-h*15.+uTime*2.7-phase);
-  float veil=(.23+.77*pow(flow,2.4))*(.48+.52*pow(filaments,3.));
-  float dissolve=pow(1.-h,1.7)*smoothstep(0.,.11,h+.075);
-  vec3 hue=mix(vec3(.035,.49,1.8),vec3(.035,1.55,.59),.5+.5*sin(u*12.566+phase+h*2.8));
-  c=hue*(1.8+1.6*pow(flow,5.));
-  c+=vec3(.45,.95,.90)*pow(filaments,10.)*.65;
-  alpha=veil*dissolve*weight*clamp(uPower,0.,1.);
+  float flow=.76+.24*sin(u*37.7-uTime*3.6+phase);
+  float soft=pow(max(0.,sin(h*3.14159265)),1.6);
+  vec3 hue=mix(vec3(.035,.48,1.7),vec3(.025,1.45,.58),.5+.5*sin(u*12.566+phase-uTime*1.6));
+  c=hue*(1.4+1.1*flow)+vec3(.25,.58,.52)*pow(soft,5.);
+  alpha=soft*flow*localN.z*clamp(uPower,0.,1.);
  }else if(m>=24.){
   float collar=step(25.5,m)*(1.-step(26.5,m)),shaft=max(step(24.5,m)*(1.-step(25.5,m)),step(27.5,m)*(1.-step(28.5,m)));
   vec3 metal=mix(vec3(.245,.20,.145),vec3(.39,.43,.45),shaft);
@@ -513,27 +510,26 @@ function jewel(k){
 const gems=[null,jewel(1),jewel(2),jewel(3)];
 let cache=new Map();function meshes(ss){let key=ss[0].shape||ss.length;if(!cache.has(key)){let c=contour(ss[0].corners);cache.set(key,{plates:[plate(c,0,false),plate(c,1,false),plate(c,2,false),plate(c,3,false),plate(c,0,true)],socket:socket(c),seam:seam(c),goals:[null,goal(c,1),goal(c,2),goal(c,3)],flashes:[null,rejectionFlash(c,1),rejectionFlash(c,2),rejectionFlash(c,3)]})}return cache.get(key)}
 
-// Two tapered sheets emanate from each plate's own beveled edge.
- // Their tails extend against the outward normal, so they cannot drift
- // sideways independently of the plate.
- const flightVeils=new WeakMap();
- function flightVeil(ss){
-  if(flightVeils.has(ss))return flightVeils.get(ss);
+// A soft light ribbon lies only along the actual cast side bevel.
+ const perimeterAuras=new WeakMap();
+ function perimeterAura(ss){
+  if(perimeterAuras.has(ss))return perimeterAuras.get(ss);
   let b=builder(),c=contour(ss[0].corners),N=c.length;
   for(let layer=0;layer<2;layer++){
-   let len=layer===0?.34:.53,weight=layer===0?.52:.23;
+   let weight=layer===0?.73:.24;
    function sample(i,h){
-    let u=i/N,q=c[i%N],rim=unit(mix(q,pole,.043));
-    let wobble=Math.sin(u*T*5+layer)*.025*Math.sin(Math.PI*h);
-    let r=1.095*(1-.18*h)+wobble;
-    return {p:add(mul(rim,r),v(0,0,-len*h)),uv:v(u,h,weight)};
+    let u=i/N,q=c[i%N],inset=.002+.068*h;
+    let r=.972+.151*h;
+    // Slight outward offset keeps the luminous ribbon off the metal.
+    let p=radial(q,inset,r+(layer===0?.006:.014));
+    return {p,uv:v(u,h,weight)};
    }
-   for(let i=0;i<N;i++)for(let j=0;j<7;j++){
-    let p=sample(i,j/7),q=sample(i+1,j/7),r=sample(i+1,(j+1)/7),s=sample(i,(j+1)/7);
+   for(let i=0;i<N;i++)for(let j=0;j<8;j++){
+    let p=sample(i,j/8),q=sample(i+1,j/8),r=sample(i+1,(j+1)/8),s=sample(i,(j+1)/8);
     b.quad(p.p,q.p,r.p,s.p,31,[p.uv,q.uv,r.uv,s.uv]);
    }
   }
-  let m=b.finish();flightVeils.set(ss,m);return m;
+  let m=b.finish();perimeterAuras.set(ss,m);return m;
  }
  const supportCache=new WeakMap();
 function supportFrame(slots,fixed){
@@ -775,9 +771,9 @@ return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost
 gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(phase<2&&!assembly)coreBasis=null;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
 function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,persistent=false,mechanical=null,pass='all',parent=null){
- let flightPower=ease(clamp(fly/.13))*(1-ease(clamp((fly-.42)/.55)));
  alpha*=1-ease(clamp((fly-.005)/.69));
- if(alpha<.005&&flightPower<.005)return;
+ if(alpha<.005)return;
+ let perimeterPower=(mechanical?.edgePower||0)*alpha;
  gl.uniform1f(U.uMist,0);gl.uniform1f(U.uFrontFade,0);
  let fixedTiles=tt.filter(t=>t.fixed),fixedSet=new Set(fixedTiles.map(t=>t.slot)),m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],flashes=[],fading=persistent||alpha<.999;
  last=null;let radialTravel=mechanical?.travel??(compact?.70:1.22)*ease(fly),aperture=mechanical?.aperture??1,apertureSlot=mechanical?.hole??-1;
@@ -792,15 +788,15 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   let plateMesh=m.plates[t.fixed?4:k];
   if(fading||alpha<.999){gl.depthMask(alpha>.995)}
  draw(plateMesh,mat,p,power,alpha,seed,cavity);if(t.fixed)draw(pistons.head,mat,p,0,alpha,seed,cavity);if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){let t=map.get(i);if(t)tile(t)}for(let t of tt.filter(t=>t.sliding))tile(t)}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}}blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}
- // Draw soft energy after the solid geometry, depth-tested against the
- // next sphere. It is intentionally not multiplied by fading metal alpha.
- if(flightPower>.005){
-  let veil=flightVeil(ss);
+ // Glow is attached to each plate, and fades exactly with that plate.
+ // No long transparent sheets, dark tails or detached effects.
+ if(perimeterPower>.005){
+  let aura=perimeterAura(ss);
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   for(let t of tt){
    let p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale));
    let seed=((t.slot+1)*.61803398875+ss.length*.071)%1;
-   draw(veil,M(t.matrix),p,flightPower,1,seed,cavity);
+   draw(aura,M(t.matrix),p,perimeterPower,1,seed,cavity);
   }
   blend(false);
  }
@@ -867,7 +863,7 @@ function drawRearFocus(previous,current){
 if(assembly&&assembly.layers.length===3){
  let ls=assembly.layers,p=assembly.progress,pulse=2*(.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034)),power=ease((p-.90)/.10)*pulse;
  let done=assembly.settled||p>=.999;
- let fly0=done?0:1-ease(clamp((p-.76)/.22)),fly1=done?0:1-ease(clamp((p-.57)/.19)),fly2=done?0:ease(p/.15)*(1-ease((p-.36)/.15));
+ let fly0=done?0:1-ease(clamp((p-.76)/.22)),fly1=done?0:1-ease(clamp((p-.57)/.19)),fly2=done?0:ease(p/.075)*(1-ease((p-.36)/.15));
  let l0=physical(ls[0],0,fly0),l1=physical(ls[1],1,fly1),l2=physical(ls[2],2,fly2,true);
  if(done){shell(l0,closed(l0),[],pulse,0,l1);finalRays(ls[0],pulse);return true}
  let tt=closed(l2),settle=1-ease(clamp(p/.075));
@@ -884,7 +880,7 @@ if(assembly&&assembly.layers.length===3){
  let current=physical({slots,tiles},phase,fly),next=physical(inner,phase+1),deep=physical(inner?.under,phase+2);
  let previous=opened.map((l,i)=>physical(l,i,1));
  let calibrationState=null;
- if(transition&&reserve){let cal=clamp(transition.progress/transition.calibrationPart);calibrationState=calibration(slots,tiles,holeIndex,cal,phase===2,reserve,transition.focusPart,transition.tunePart,transition.sealPart);current.travel=calibrationState.travel*(1-ease(fly))+current.travel;current.mechanical={...calibrationState,travel:current.travel};}
+ if(transition&&reserve){let cal=clamp(transition.progress/transition.calibrationPart);calibrationState=calibration(slots,tiles,holeIndex,cal,phase===2,reserve,transition.focusPart,transition.tunePart,transition.sealPart);current.travel=calibrationState.travel*(1-ease(fly))+current.travel;current.mechanical={...calibrationState,travel:current.travel,edgePower:ease(clamp((cal-transition.focusPart)/.10))};}
  // Earlier shells are fully dispersed; no rear-focus pass remains.
  if(deep)shell(deep,deep.tiles,[],0,1,null,null,false,'all',next);
  if(next){
