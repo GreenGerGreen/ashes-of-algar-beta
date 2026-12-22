@@ -185,7 +185,18 @@ void main(){
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=clamp(dot(N,E),0.,1.),rim=pow(1.-nv,3.);
  float key=max(0.,dot(N,lampDir())),fill=max(0.,dot(N,windowDir()));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
- if(m>20.5){
+ if(m>=24.){
+  float collar=step(25.5,m)*(1.-step(26.5,m)),shaft=step(24.5,m)*(1.-step(25.5,m));
+  vec3 metal=mix(vec3(.245,.20,.145),vec3(.39,.43,.45),shaft);
+  metal=mix(metal,vec3(.66,.46,.24),collar);
+  float rough=mix(.52,.23,shaft),wear=.82+.35*w.r;
+  vec3 nn=dot(N,E)<0.?-N:N;
+  float warm=max(0.,dot(nn,lampDir())),cool=max(0.,dot(nn,windowDir()));
+  c=metal*(vec3(.085)+vec3(.68,.415,.19)*warm+vec3(.24,.48,.82)*cool)*wear;
+  c+=metal*studio(reflect(-E,nn),rough)*(.55+.35*rim);
+  // Local z for radial piston components, radius for the central linkage.
+  alpha=m>26.5?smoothstep(.35,.57,length(local)):smoothstep(.40,.79,local.z);
+ }else if(m>20.5){
   float u=clamp(localN.x,0.,1.),h=clamp(localN.y,0.,1.);
   float arch=pow(max(0.,sin(3.14159265*u)),.72);
   float sweep=.68+.32*sin(u*7.4+uTime*17.+uSeed*6.);
@@ -440,7 +451,7 @@ function plate(c,kind,fixed){let b=builder(),m=fixed?3:0;
  if(kind)inlayFace(b,c,14);else castFace(b,c,fixed?15:14);face(b,c,.003,.952,4);
  // The entire face is one uninterrupted cast piece. Only its centre is recessed.
  for(let i=0;i<c.length;i+=Math.max(1,Math.floor(c.length/3))){let q=c[i],a=Math.atan2(q[1],q[0]),r=Math.acos(q[2]);pin(b,a,r*.73,1.126)}
- if(fixed){let z=1.145;const p=(a,r,h)=>v(Math.cos(a)*r,Math.sin(a)*r,h);for(let i=0;i<20;i++){let a=i*T/20,d=(i+1)*T/20;b.quad(p(a,.085,z-.015),p(d,.085,z-.015),p(d,.065,z+.006),p(a,.065,z+.006),1);b.tri(p(a,.065,z+.006),p(d,.065,z+.006),v(0,0,z+.006),3)}b.tube([v(-.026,-.004,z+.014),v(.026,-.004,z+.014)],.006,1);b.tube([v(0,-.004,z+.014),v(0,.035,z+.014)],.005,1)}
+ if(fixed){let z=1.145;const p=(a,r,h)=>v(Math.cos(a)*r,Math.sin(a)*r,h);for(let i=0;i<20;i++){let a=i*T/20,d=(i+1)*T/20;b.quad(p(a,.085,z-.015),p(d,.085,z-.015),p(d,.065,z+.006),p(a,.065,z+.006),1);b.tri(p(a,.065,z+.006),p(d,.065,z+.006),v(0,0,z+.006),3)}}
  return b.finish()}
 function socket(c){let b=builder();profile(b,c,[[.005,1.040,1],[.022,1.044,1],[.044,1.023,2],[.067,.988,4],[.098,.912,4],[.145,.765,4]]);rail(b,c,.050,1.020,.0035,5);rail(b,c,.19,.873,.003,3);return b.finish()}
 function seam(c){let b=builder();rail(b,c,.004,1.025,.0065,6);rail(b,c,.008,1.040,.0036,6);return b.finish()}
@@ -486,6 +497,10 @@ function supportFrame(slots){
     inner.push(mul(unit(mix(p,n,.118)),.894));
    }
    tube(outer,.0135,3);tube(inner,.013,3);
+   // A narrow exposed bearing lip follows the seam from the start.
+   let lip=Array.from({length:8},(_,j)=>mul(unit(mix(unit(mix(a,d,j/7)),n,.006)),1.066));
+   tube(lip,.007,1);
+   for(let j of [1,6])tube([outer[j],lip[j]],.009,3);
    tube(outer.map(p=>mul(p,1.012)),.0045,1);
    for(let j=0;j<7;j++)quad(outer[j],outer[j+1],inner[j+1],inner[j],3);
    for(let j of [1,6]){
@@ -499,6 +514,44 @@ function supportFrame(slots){
   parts.push(piece.finish());
  }
  let result={whole:whole.finish(),parts};supportCache.set(slots,result);return result
+}
+// Coaxial telescopic actuator: body stays at the interior hub, shaft slides
+// along the fixed plate's outward normal, and the head seats on its center.
+function pistonMeshes(){
+ const body=builder(),rod=builder(),head=builder();
+ function cylinder(b,z0,z1,r0,r1,mat,cap=false){
+  const count=16;
+  for(let i=0;i<count;i++){
+   let a=T*i/count,d=T*(i+1)/count,P=(t,r,z)=>v(Math.cos(t)*r,Math.sin(t)*r,z);
+   b.quad(P(a,r0,z0),P(d,r0,z0),P(d,r1,z1),P(a,r1,z1),mat);
+   if(cap){b.tri(P(a,r1,z1),P(d,r1,z1),v(0,0,z1),mat)}
+  }
+ }
+ cylinder(body,.42,.71,.041,.045,24);
+ cylinder(body,.71,.82,.045,.045,24);
+ cylinder(body,.72,.752,.049,.049,26);
+ cylinder(body,.79,.825,.050,.042,26);
+ cylinder(rod,.50,1.165,.026,.026,25);
+ cylinder(rod,1.145,1.176,.038,.038,26);
+ cylinder(head,1.151,1.174,.060,.060,24);
+ cylinder(head,1.174,1.194,.056,.046,26);
+ cylinder(head,1.194,1.235,.035,.035,25,true);
+ cylinder(head,1.228,1.247,.040,.035,26,true);
+ return {body:body.finish(),rod:rod.finish(),head:head.finish()}
+}
+const pistons=pistonMeshes(),linkCache=new WeakMap();
+function pistonLink(ss,indices){
+ if(linkCache.has(ss))return linkCache.get(ss);
+ let b=builder(),ns=indices.map(i=>ss[i].normal);
+ // Interior radial branches form a single connected bearing cage, not
+ // several floating rods. It is hidden beyond the light aperture.
+ for(let n of ns){b.tube([mul(n,.30),mul(n,.46),mul(n,.62)],.034,27);b.tube([mul(n,.56),mul(n,.62)],.048,27)}
+ for(let i=0;i<ns.length;i++){
+  let a=ns[i],d=ns[(i+1)%ns.length];
+  let line=Array.from({length:13},(_,j)=>{let f=j/12,p=unit(mix(a,d,f));return mul(p,.50+.12*Math.pow(Math.abs(2*f-1),2))});
+  b.tube(line,.024,27);
+ }
+ let mesh=b.finish();linkCache.set(ss,mesh);return mesh
 }
 function rejectionFlash(c,k){
  let b=builder();
@@ -578,8 +631,8 @@ function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,
 function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0){if(alpha<.005)return;let m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],flashes=[],fading=alpha<.999;last=null;let guides=supportFrame(ss);
  function offset(n){
   let a=dot(n,X),b=dot(n,Y),r=Math.hypot(a,b),dir=r>.1?add(mul(X,a/r),mul(Y,b/r)):X;
-  let expand=ease(clamp(fly/.24)),travel=ease(clamp((fly-.16)/.84));
-  return add(mul(dir,travel*(compact?.74:2.5)*scale),mul(n,(.18*expand+.07*travel)*scale));
+  let expand=ease(clamp(fly/.28)),travel=ease(clamp((fly-.25)/.75));
+  return add(mul(dir,travel*(compact?.74:2.5)*scale),mul(n,(.25*expand+.08*travel)*scale));
  }
  // Visible expansion first, then guide sectors separate with the plates;
  // no independent early fade of the frame. Depth-test all real geometry.
@@ -591,7 +644,21 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
    draw(guides.parts[i],M(I),p,0,alpha,.43,cavity);
   }
   blend(false)
- }function tile(t){let p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;let plateMesh=m.plates[t.fixed?4:k];if(fading){gl.colorMask(false,false,false,false);gl.depthMask(true);draw(plateMesh,mat,p,power,1,seed,cavity);if(k)draw(gems[k].metal,mat,p,0,1,seed,cavity);gl.colorMask(true,true,true,true);gl.depthMask(false)}draw(plateMesh,mat,p,power,alpha,seed,cavity);if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){if(!map.has(i)&&fly<.01)draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity);let t=map.get(i);if(t)tile(t)}}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);for(let i=0;i<ss.length;i++){let s=ss[i];if(!map.has(i)&&!(compact&&fly>.01))draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity)}}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);if(seal>=0&&!map.has(seal)){let s=ss[seal];draw(m.plates[0],M(s.matrix),offset(s.normal),power,alpha)}}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}}
+ }
+ // Fixed radial actuator roots are joined under the shell. Their tips are
+ // mounted to the fixed sectors and extend before lateral dispersal.
+ let fixedTiles=tt.filter(t=>t.fixed),fixedIndices=fixedTiles.map(t=>t.slot);
+ if(fixedIndices.length&&cavity<.98){
+  let release=ease(clamp((fly-.25)/.42)),stemAlpha=alpha*(1-release)*(1-cavity*.86);
+  if(stemAlpha>.008){
+   blend(true);draw(pistonLink(ss,fixedIndices),M(I),Z,0,stemAlpha,.41,cavity);
+   for(let t of fixedTiles){let n=ss[t.slot].normal,mat=M(ss[t.slot].matrix),lift=Math.max(0,t.lift||0),extension=(.25*ease(clamp(fly/.28))+lift)*scale;
+    draw(pistons.body,mat,Z,0,stemAlpha,.32+t.slot*.071,cavity);
+    draw(pistons.rod,mat,mul(n,extension),0,stemAlpha,.61,cavity);
+   }blend(false)
+  }
+ }
+ function tile(t){let p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;let plateMesh=m.plates[t.fixed?4:k];if(fading){gl.colorMask(false,false,false,false);gl.depthMask(true);draw(plateMesh,mat,p,power,1,seed,cavity);if(k)draw(gems[k].metal,mat,p,0,1,seed,cavity);gl.colorMask(true,true,true,true);gl.depthMask(false)}draw(plateMesh,mat,p,power,alpha,seed,cavity);if(t.fixed){draw(pistons.head,mat,p,0,alpha,seed,cavity)}if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){if(!map.has(i)&&fly<.01)draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity);let t=map.get(i);if(t)tile(t)}}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);for(let i=0;i<ss.length;i++){let s=ss[i];if(!map.has(i)&&!(compact&&fly>.01))draw(m.socket,M(s.matrix),offset(s.normal),power,alpha,0,cavity)}}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);if(seal>=0&&!map.has(seal)){let s=ss[seal];draw(m.plates[0],M(s.matrix),offset(s.normal),power,alpha)}}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}}
 // Closing plate arrives from outside; all tiles lift and rotate about their
 // own normal, then settle without changing the solved board or orientation.
 function closed(l){let s=l.slots[l.hole];return [...l.tiles,{matrix:s.matrix,normal:s.normal,slot:l.hole,id:99,kind:0,fixed:false}]}
@@ -599,17 +666,17 @@ function calibration(ss,tt,h,progress,showCore=false,focusPart=.39,sealPart=.23)
  if(progress<focusPart)return tt;
  let incoming=ss[h],arrival=ease(clamp((progress-focusPart)/sealPart)),tune=clamp((progress-focusPart-sealPart)/(1-focusPart-sealPart));
  let seal={matrix:incoming.matrix,normal:incoming.normal,slot:h,id:99,kind:0,fixed:false,lift:1.55*(1-arrival),extra:Z};
- let result=tt.map(t=>{let q=clamp((tune-(t.slot%5)*.014)/.944),lift=(showCore?.13:.075)*Math.sin(Math.PI*q),angle=.25*Math.sin(Math.PI*q)*Math.sin(T*q),c=Math.cos(angle),s=Math.sin(angle),a=t.matrix;
+ let result=tt.map(t=>{let q=clamp((tune-(t.slot%5)*.014)/.944),lift=(showCore?.18:.12)*Math.sin(Math.PI*q),angle=.25*Math.sin(Math.PI*q)*Math.sin(T*q),c=Math.cos(angle),s=Math.sin(angle),a=t.matrix;
   return {...t,lift,extra:Z,matrix:[a[0]*c+a[3]*s,a[1]*c+a[4]*s,a[2]*c+a[5]*s,a[3]*c-a[0]*s,a[4]*c-a[1]*s,a[5]*c-a[2]*s,...a.slice(6,9)]}
  });
  // The entering piece joins the calibration after seating.
  let q=clamp(tune/.944),turn=.25*Math.sin(Math.PI*q)*Math.sin(T*q),cs=Math.cos(turn),sn=Math.sin(turn),m=seal.matrix;
- seal.lift+=(showCore?.13:.075)*Math.sin(Math.PI*q);
+ seal.lift+=(showCore?.18:.12)*Math.sin(Math.PI*q);
  seal.matrix=[m[0]*cs+m[3]*sn,m[1]*cs+m[4]*sn,m[2]*cs+m[5]*sn,m[3]*cs-m[0]*sn,m[4]*cs-m[1]*sn,m[5]*cs-m[2]*sn,...m.slice(6,9)];
  return [...result,seal]
 }
 function finalRays(l,power){if(power<.01)return;let curtains=seamCurtains(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let ray of curtains)draw(ray.mesh,I,Z,power,1,ray.seed,0);blend(false)}
-function coreDraw(scale,lit){if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let a=.11*Math.sin((time-coreStart)*.00044),c=Math.cos(a),s=Math.sin(a),B=coreBasis,mat=[B[0]*c-B[6]*s,B[1]*c-B[7]*s,B[2]*c-B[8]*s,B[3],B[4],B[5],B[0]*s+B[6]*c,B[1]*s+B[7]*c,B[2]*s+B[8]*c].map(x=>x*scale);blend(false);draw(cradle,mat,Z,0,1,.37);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(core,mat,Z,lit);gl.disable(gl.CULL_FACE);blend(false)}
+function coreDraw(scale,lit){if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let mat=coreBasis.map(x=>x*scale);blend(false);draw(cradle,mat,Z,0,1,.37);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(core,mat,Z,lit);gl.disable(gl.CULL_FACE);blend(false)}
 if(assembly&&assembly.layers.length===3){
  let ls=assembly.layers,p=assembly.progress,pulse=2*(.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034)),power=ease((p-.90)/.10)*pulse;
  if(assembly.settled||p>=.999){layer(ls[0].slots,closed(ls[0]),[],1,0,pulse,ls[0].hole);finalRays(ls[0],pulse);return true}
