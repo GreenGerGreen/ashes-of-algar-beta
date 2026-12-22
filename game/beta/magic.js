@@ -414,38 +414,49 @@ window.algarMagic=(()=>{
   function bloom(px,py,r,alpha,hot){
    if(alpha<.001||r<.1)return;
    const g=ctx.createRadialGradient(px,py,0,px,py,r);
-   g.addColorStop(0,rgba(.98,.74*hot));g.addColorStop(.09,rgba(.96,.54*hot));g.addColorStop(.28,rgba(.70,.17*hot));g.addColorStop(.56,rgba(.23));g.addColorStop(.80,rgba(.055));g.addColorStop(1,rgba(0));
+   g.addColorStop(0,rgba(.94,.83*hot));g.addColorStop(.10,rgba(.84,.46*hot));g.addColorStop(.28,rgba(.37,.14*hot));g.addColorStop(.55,rgba(.085));g.addColorStop(1,rgba(0));
    ctx.globalAlpha=Math.min(1,alpha);ctx.fillStyle=g;ctx.fillRect(px-r,py-r,r*2,r*2);
+  }
+  // An optical highlight, not an emitted ray: a very narrow, tapered facet
+  // with a white centre and coloured edges; it dissolves in place.
+  function facet(px,py,L,W,angle,alpha,hot){
+   if(alpha<.002||L<.1)return;
+   ctx.save();ctx.translate(px,py);ctx.rotate(angle);
+   const g=ctx.createLinearGradient(-L,0,L,0);g.addColorStop(0,rgba(0));g.addColorStop(.27,rgba(.25,.28*hot));g.addColorStop(.5,rgba(.98,.96*hot));g.addColorStop(.73,rgba(.25,.28*hot));g.addColorStop(1,rgba(0));
+   ctx.globalAlpha=Math.min(1,alpha);ctx.fillStyle=g;
+   ctx.beginPath();ctx.moveTo(-L,0);ctx.quadraticCurveTo(-L*.16,-W*.40,0,-W);ctx.quadraticCurveTo(L*.14,-W*.30,L,0);ctx.quadraticCurveTo(L*.12,W*.40,0,W);ctx.quadraticCurveTo(-L*.14,W*.30,-L,0);ctx.closePath();ctx.fill();ctx.restore();
   }
   function glint(px,py,r,age,weight,index){
    if(age<0||age>.76||r<.1)return;
-   const attack=index===0?.085:.060,cool=attack*2,peak=accessEnvelope(age,attack),heat=1-ease((age-attack)/cool),after=.26*ease(age/attack)*(1-ease((age-attack)/.43));
-   const power=(peak+after)*weight*strength;
-   const rr=r*(.76+.30*ease(age/(attack+cool)));
-   bloom(px,py,rr*2.35,power*.85,.45+.55*heat);
+   const attack=index===0?.085:.060,cool=attack*2,peak=accessEnvelope(age,attack),heat=1-ease((age-attack)/cool),after=.18*ease(age/attack)*(1-ease((age-attack)/.40));
+   const power=(peak+after)*weight*strength,angle=-.73+(rand(index*11+3)-.5)*.8;
+   // Size stays nearly fixed: the brightness changes, not a firework expanding.
+   const rr=r*(.92+.08*ease(age/attack));
+   bloom(px,py,rr*1.65,power*.76,.43+.57*heat);
    if(peak>.002){
-    // The bright inner facet briefly catches the light, then returns to colour.
+    const p=peak*weight*strength;
+    bloom(px,py,rr*.43,p*.94,1);
+    facet(px,py,rr*1.28,Math.max(.4,rr*.065),angle,p*.94,1);
+    facet(px,py,rr*.48,Math.max(.3,rr*.042),angle+Math.PI*.5,p*.61,1);
+    // Two small nearby reflections flicker on fixed, differently tilted facets.
     for(let i=0;i<2;i++){
-     ctx.save();ctx.translate(px,py);ctx.rotate(-.43+i*1.06+(rand(index*11+3)-.5)*.25);ctx.scale(i?.25:.44,1);
-     const lens=ctx.createRadialGradient(0,0,0,0,0,rr*(i?1.18:.86));
-     lens.addColorStop(0,rgba(.98,.95));lens.addColorStop(.18,rgba(.92,.73));lens.addColorStop(.48,rgba(.62,.26));lens.addColorStop(1,rgba(0));
-     ctx.globalAlpha=Math.min(1,peak*weight*strength*(i?.46:.82));ctx.fillStyle=lens;ctx.fillRect(-rr*1.3,-rr*1.3,rr*2.6,rr*2.6);ctx.restore();
+     const n=index*17+i*7,offset=(.22+.22*rand(n+20))*rr,an=angle+1.1+i*2.7;
+     const xx=px+Math.cos(an)*offset,yy=py+Math.sin(an)*offset;
+     const gleam=accessEnvelope(age-(i+1)*attack*.22,attack*.64);
+     facet(xx,yy,rr*(.24+.15*rand(n+21)),Math.max(.3,rr*.033),angle+(i?-.33:.27),gleam*p*.72,.92);
     }
    }
-   // Fine crystal dust: several short-lived, individual, decelerating paths.
-   // Their colour cools from near-white to the chosen crystal colour.
-   const count=index===0?18:8;
+   // Stationary specks of reflected light, individually timed. No ejection,
+   // radial trajectories, tails or sparks travelling away from the crystal.
+   const count=index===0?13:6;
    for(let i=0;i<count;i++){
-    const n=index*100+i*9,delay=attack*.44+rand(n+1)*.070,life=.29+rand(n+2)*.34,q=(age-delay)/life;
+    const n=index*100+i*9,delay=attack*.32+rand(n+1)*.19,life=.16+rand(n+2)*.24,q=(age-delay)/life;
     if(q<=0||q>=1)continue;
-    const angle=rand(n+3)*Math.PI*2,travel=r*(.48+1.23*rand(n+4)),bend=(rand(n+5)-.5)*.7;
-    const point=u=>{const k=1-Math.pow(1-Math.max(0,u),2.35),a=angle+bend*k;return {x:px+Math.cos(a)*travel*k,y:py+Math.sin(a)*travel*k+r*.16*u*u};};
-    const p=point(q),tail=point(Math.max(0,q-.09)),size=Math.max(.35,s*(.42+.92*rand(n+6)))*Math.sqrt(v.magicSize/100)*(1-.42*q),f=ease(q/.10)*(1-ease((q-.16)/.84))*weight*strength*(.45+.55*rand(n+7));
-    if(f<.003)continue;
-    if(i%3===0){const line=ctx.createLinearGradient(tail.x,tail.y,p.x,p.y);line.addColorStop(0,rgba(0));line.addColorStop(1,rgba(.80,.32*(1-q)));ctx.globalAlpha=Math.min(1,f*.75);ctx.strokeStyle=line;ctx.lineWidth=Math.max(.35,size*.85);ctx.beginPath();ctx.moveTo(tail.x,tail.y);ctx.lineTo(p.x,p.y);ctx.stroke();}
-    const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,size*2.6);
-    g.addColorStop(0,rgba(1,.70*(1-q)));g.addColorStop(.20,rgba(.92,.42*(1-q)));g.addColorStop(.48,rgba(.35));g.addColorStop(1,rgba(0));
-    ctx.globalAlpha=Math.min(1,f);ctx.fillStyle=g;ctx.fillRect(p.x-size*2.6,p.y-size*2.6,size*5.2,size*5.2);
+    const an=rand(n+3)*Math.PI*2,dist=r*(.14+.66*Math.sqrt(rand(n+4))),drift=r*.025*Math.sin(q*Math.PI*2+rand(n+5)*6.28);
+    const xx=px+Math.cos(an)*(dist+drift),yy=py+Math.sin(an)*(dist+drift);
+    const size=Math.max(.35,s*(.42+.70*rand(n+6)))*Math.sqrt(v.magicSize/100),f=ease(q/.12)*(1-ease((q-.12)/.88))*weight*strength*(.30+.55*rand(n+7));
+    bloom(xx,yy,size*2.6,f,.35+.65*(1-q));
+    if(i%5===0)facet(xx,yy,size*2.8,Math.max(.25,size*.36),angle+.45,f*.84,1-q*.5);
    }
   }
   glint(x,y,R,time,1,0);
