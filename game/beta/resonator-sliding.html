@@ -291,7 +291,7 @@ function drawSlideArrows(i,h,t){
 }
 function overlay(t){if(opening>.03){if(opening<.98)releaseLight(t);return}let h=hole();if(!move&&visible(h)){ctx.save();ctx.setLineDash([3,6]);traceOutline(h,'rgba(160,194,182,.30)',1.0,0,.045,1.08);ctx.restore()}
 for(let i of adjacent[h]){if(move||!visible(i)||complete()||blocked(i)||conflictNeighbor(i,h)>=0)continue;traceOutline(i,'rgba(129,228,203,'+(.27+.10*Math.sin(t*.004))+')',1.3,3,.075,1.10);drawSlideArrows(i,h,t)}
-for(let i of [...levels[phase].fixed,...secured]){if(!visible(i)||secured.has(i))continue;let p=project(pointFor(i,1.115)),r=Math.max(7,S*.038);ctx.strokeStyle='#c8a572';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(p[0],p[1]-r*.15,r*.56,Math.PI,0);ctx.stroke();ctx.fillStyle='#252729';ctx.fillRect(p[0]-r*.75,p[1]-r*.13,r*1.5,r);ctx.strokeRect(p[0]-r*.75,p[1]-r*.13,r*1.5,r)}
+for(let i of [...levels[phase].fixed,...secured]){if(!visible(i)||secured.has(i)||detail?.pistons)continue;let p=project(pointFor(i,1.115)),r=Math.max(7,S*.038);ctx.strokeStyle='#c8a572';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(p[0],p[1]-r*.15,r*.56,Math.PI,0);ctx.stroke();ctx.fillStyle='#252729';ctx.fillRect(p[0]-r*.75,p[1]-r*.13,r*1.5,r);ctx.strokeRect(p[0]-r*.75,p[1]-r*.13,r*1.5,r)}
 for(let target of targets()){if(!visible(target.slot))continue;traceOutline(target.slot,colors[target.kind],target.done?2.0:2.4,target.done?4:9,.035,1.12);}
 if(move&&visible(move.to))traceOutline(move.to,'#8de6ed',1.8,5,.05,1.105);
 // The WebGL renderer produces a colored edge flash on the rejecting tile itself.
