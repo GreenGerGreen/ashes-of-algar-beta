@@ -14,11 +14,30 @@ window.algarMagic=(()=>{
  ];
  const ranges={magicX:[-300,400],magicY:[-200,300],magicSize:[10,400],magicAngle:[-180,180],
   magicFont:[30,180],magicSpacing:[80,250],magicIntensity:[0,200],magicAlpha:[0,100],magicSpeed:[10,400],magicSeconds:[0,120],magicLines:[1,200],
-  magicGlowX:[-300,400],magicGlowY:[-200,300],magicGlowSize:[10,400],resonancePeriod:[.3,20],resonanceDistortion:[0,200],resonanceFirstCount:[0,20],resonanceSecondCount:[0,20],resonanceFeather:[0,100],accessRadius:[10,300],accessSecondary:[10,150],resonanceSourceX:[-300,400],resonanceSourceY:[-300,400],resonanceTargetX:[-300,400],resonanceTargetY:[-300,400]};
+  magicGlowX:[-300,400],magicGlowY:[-200,300],magicGlowSize:[10,400],resonancePeriod:[.3,20],resonanceDistortion:[0,200],resonanceFeather:[0,100],accessRadius:[10,300],accessSecondary:[10,150],resonanceSourceX:[-300,400],resonanceSourceY:[-300,400],resonanceTargetX:[-300,400],resonanceTargetY:[-300,400]};
  const bound=(key,n)=>Math.max(ranges[key][0],Math.min(ranges[key][1],n));
  const effect=r=>library.find(e=>e.id===r.magicId)||library[0];
  const validKey=k=>typeof k==='string'&&/^[a-z0-9-]{1,64}$/i.test(k);
  const validColor=(v,fallback)=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)?v.toLowerCase():fallback;
+ // A transfer has independent source/receiver objects. Legacy two-point
+ // coordinates migrate losslessly; the pulse rhythm is not a count setting.
+ const objectLimit=6,pointClamp=n=>Math.max(2,Math.min(98,n));
+ function transferObjects(row,role){
+  const source=role==='source',key=source?'resonanceSources':'resonanceTargets',fallback={x:row[source?'magicX':'magicGlowX']??(source?27:73),y:row[source?'magicY':'magicGlowY']??59,anchor:source?'first':'second',localX:row[source?'resonanceSourceX':'resonanceTargetX'],localY:row[source?'resonanceSourceY':'resonanceTargetY']};
+  const list=Array.isArray(row[key])&&row[key].length?row[key].slice(0,objectLimit):[fallback];
+  return list.map((p,i)=>{
+   p=p&&typeof p==='object'?p:{};
+   const anchor=['first','second','scene'].includes(p.anchor)?p.anchor:fallback.anchor;
+   const obj={x:pointClamp(Number.isFinite(p.x)?p.x:fallback.x),y:pointClamp(Number.isFinite(p.y)?p.y:fallback.y),anchor};
+   if(anchor!=='scene'&&Number.isFinite(p.localX)&&Number.isFinite(p.localY)){obj.localX=Math.max(-300,Math.min(400,p.localX));obj.localY=Math.max(-300,Math.min(400,p.localY));}
+   return obj;
+  });
+ }
+ function resizeObjects(row,role,count){
+  const list=transferObjects(row,role),n=Math.max(1,Math.min(objectLimit,Math.round(Number(count)||1))),first=list[0];
+  while(list.length<n){const i=list.length;list.push({x:pointClamp(first.x+(role==='source'?-1:1)*((i%2)?6:12)),y:pointClamp(first.y+(i%2?-1:1)*Math.ceil(i/2)*10),anchor:first.anchor});}
+  return list.slice(0,n);
+ }
  function settings(r){
   const out={magicId:effect(r).id,magicGlow:r.magicGlow!==false,magicSound:r.magicSound!==false};
   if(out.magicId==='text'){out.projectionText=typeof r.projectionText==='string'?r.projectionText.slice(0,1000):'Список допуска';out.projectionRunes=r.projectionRunes!==false;out.projectionVertical=r.projectionVertical===true;}
@@ -26,7 +45,7 @@ window.algarMagic=(()=>{
   for(const key of Object.keys(ranges))if(Number.isFinite(r[key]))out[key]=bound(key,r[key]);
   out.magicLines=Math.round(out.magicLines??(r.pose===alan?2:1));
   if(out.magicId==='resonance-conflict'){out.resonanceDouble=r.resonanceDouble===true;out.resonanceColor=validColor(r.resonanceColor,'#ed5579');out.resonanceColor2=validColor(r.resonanceColor2,'#ac78f2');out.resonanceMode=r.resonanceMode==='pulse'?'pulse':'continuous';out.resonancePeriod=bound('resonancePeriod',Number.isFinite(r.resonancePeriod)?r.resonancePeriod:2);out.resonanceDistortion=bound('resonanceDistortion',Number.isFinite(r.resonanceDistortion)?r.resonanceDistortion:100);out.resonanceFeather=bound('resonanceFeather',Number.isFinite(r.resonanceFeather)?r.resonanceFeather:85);}
-  if(out.magicId==='resonance-transfer'){out.resonanceCounted=r.resonanceCounted===true;out.resonanceFirstCount=Math.round(bound('resonanceFirstCount',Number.isFinite(r.resonanceFirstCount)?r.resonanceFirstCount:5));out.resonanceSecondCount=Math.round(bound('resonanceSecondCount',Number.isFinite(r.resonanceSecondCount)?r.resonanceSecondCount:0));}
+  if(out.magicId==='resonance-transfer'){out.resonanceSources=transferObjects(r,'source');out.resonanceTargets=transferObjects(r,'target');}
   if(out.magicId==='access-denied'){out.accessColor=validColor(r.accessColor,'#ff4c54');out.accessFollow=r.accessFollow===true;out.accessRadius=bound('accessRadius',Number.isFinite(r.accessRadius)?r.accessRadius:100);out.accessSecondary=bound('accessSecondary',Number.isFinite(r.accessSecondary)?r.accessSecondary:75);out.magicSound=r.magicSound===true;out.magicLines=1;delete out.until;delete out.magicSeconds;}
   return out;
  }
@@ -129,11 +148,10 @@ window.algarMagic=(()=>{
  // Information is encoded in the pulse rhythm, not carried along a visible line.
  const resonanceBeats=[{at:.12,amp:.68},{at:.41,amp:1},{at:.89,amp:.60},{at:1.15,amp:.93},{at:1.60,amp:.78}];
  const resonanceDelay=.23;
- function transferBeats(row){const v=defaults(row);if(!v.resonanceCounted)return resonanceBeats;const count=Math.max(0,Math.min(40,Math.round(row.resonancePlaybackCount??(v.resonanceFirstCount+v.resonanceSecondCount))));return Array.from({length:count},(_,i)=>({at:.12+i*.48,amp:[.68,1,.60,.93,.78][i%5]}));}
- function transferDuration(row){if(!defaults(row).resonanceCounted)return 2.5;const beats=transferBeats(row);return beats.length?beats.at(-1).at+.23+.86+.04:0;}
  function resonanceEnvelope(t){return t<0||t>.34?0:ease(t/.065)*(1-ease((t-.065)/.275));}
  function paintTransfer(ctx,w,h,row,time){
-  const v=defaults(row),s=h/562.5,cl=x=>Math.max(2,Math.min(98,x)),a={x:w*cl(v.magicX)/100,y:h*cl(v.magicY)/100},b={x:w*cl(v.magicGlowX)/100,y:h*cl(v.magicGlowY)/100};
+  const v=defaults(row),s=h/562.5,point=p=>({x:w*pointClamp(p.x)/100,y:h*pointClamp(p.y)/100}),sources=(row.resolvedSources||v.resonanceSources).map(point),targets=(row.resolvedTargets||v.resonanceTargets).map(point);
+  const nearest=(p,list)=>list.reduce((best,q)=>Math.hypot(q.x-p.x,q.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?q:best,list[0]);
   const strength=v.magicAlpha/100*Math.min(2,v.magicIntensity/100),size=v.magicSize/100,spread=v.magicGlowSize/100;
   ctx.clearRect(0,0,w,h);
   function halo(p,r,power,receiver){
@@ -145,12 +163,12 @@ window.algarMagic=(()=>{
    g.addColorStop(.58,'rgba(31,205,201,.12)');g.addColorStop(1,'rgba(20,202,198,0)');
    ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,2*r,2*r);
   }
-  function wave(p,age,amp,receiver){
+  function wave(p,age,amp,receiver,target){
    if(age<0||age>.86)return;
    const q=age/.86,fade=ease(age/.11)*(1-ease((age-.12)/.74));
    const radius=(9+q*100)*s*size;
    if(radius<=0||fade<=.001||strength<=0)return;
-   const target=receiver?a:b,heading=Math.atan2(target.y-p.y,target.x-p.x);
+   const heading=Math.atan2(target.y-p.y,target.x-p.x);
    const ux=Math.cos(heading),uy=Math.sin(heading),power=Math.min(1,fade*amp*strength);
    // Coherent irregular crests: angular ridges move with the expanding wave,
    // rather than being randomized each frame. Gaps dissolve and reform.
@@ -199,18 +217,16 @@ window.algarMagic=(()=>{
   }
   ctx.save();ctx.globalCompositeOperation='lighter';
   let source=0,receiver=0;
-  transferBeats(row).forEach(({at,amp},i)=>{
+  resonanceBeats.forEach(({at,amp},i)=>{
    // The receiver reproduces exactly the same rhythm, initially weak and then in resonance.
    const delay=resonanceDelay*Math.max(.42,1-i*.11),gain=Math.min(1,.42+i*.14);
    source+=amp*resonanceEnvelope(time-at);
    receiver+=amp*gain*resonanceEnvelope(time-at-delay);
-   wave(a,time-at,amp,false);wave(b,time-at-delay,amp*gain,true);
+   for(const p of sources)wave(p,time-at,amp,false,nearest(p,targets));for(const p of targets)wave(p,time-at-delay,amp*gain,true,nearest(p,sources));
   });
-  halo(a,Math.max(4,52*s*spread),source,false);
-  halo(b,Math.max(4,59*s*spread),receiver,true);
-  // A short simultaneous confirmation pulse closes the information exchange.
-  const ack=v.resonanceCounted?0:resonanceEnvelope(time-2.02)*.66;
-  halo(a,Math.max(4,44*s*spread),ack,false);halo(b,Math.max(4,49*s*spread),ack,true);
+  const ack=resonanceEnvelope(time-2.02)*.66;
+  for(const p of sources){halo(p,Math.max(4,52*s*spread),source,false);halo(p,Math.max(4,44*s*spread),ack,false);}
+  for(const p of targets){halo(p,Math.max(4,59*s*spread),receiver,true);halo(p,Math.max(4,49*s*spread),ack,true);}
   ctx.restore();
  }
  // Inward motes and irregular local resonance faults. No rings in concentration.
@@ -436,9 +452,9 @@ window.algarMagic=(()=>{
  function transferCanvas(host,row,loop,motion,resolveRow=()=>row,stage=null){
   const canvas=el('canvas');canvas.width=1000;canvas.height=563;canvas.style.cssText='display:block;width:100%;height:100%;pointer-events:none';host.append(canvas);
   const ctx=canvas.getContext('2d');if(!ctx)return {refresh(){},restart(){},stop(){}};
-  const refraction=row.magicId==='resonance-conflict'&&motion?acquireRefraction(stage,host):null,access=row.magicId==='access-denied',counted=row.magicId==='resonance-transfer'&&row.resonanceCounted===true;
+  const refraction=row.magicId==='resonance-conflict'&&motion?acquireRefraction(stage,host):null,access=row.magicId==='access-denied';
   let raf=0,stopped=false,previous=null,elapsed=0,seconds=motion?0:.22,now=motion?0:access?.08:1.34;
-  const durationFor=r=>access?accessDuration:counted?transferDuration(r):2.5;
+  const durationFor=r=>access?accessDuration:2.5;
   function draw(force=false){const r=canvas.getBoundingClientRect(),ratio=r.width/r.height;if(ratio>0){const width=Math.max(320,Math.min(1920,Math.round(563*ratio)));if(canvas.width!==width)canvas.width=width;}const resolved=resolveRow();if(['resonance-focus','resonance-conflict'].includes(resolved.magicId))paintEnergy(ctx,canvas.width,canvas.height,resolved,now,seconds);else if(access)paintAccess(ctx,canvas.width,canvas.height,resolved,now);else paintTransfer(ctx,canvas.width,canvas.height,resolved,now);refraction?.update(resolved,now,seconds,force);}
   function tick(timestamp){raf=0;if(stopped||!canvas.isConnected)return;if(previous===null)previous=timestamp;const dt=Math.min(.1,Math.max(0,(timestamp-previous)/1000));seconds+=dt;elapsed+=dt*(defaults(row).magicSpeed/100);previous=timestamp;const duration=durationFor(resolveRow());now=loop&&duration>0?elapsed%duration:Math.min(duration,elapsed);draw();if(duration>0&&(loop||elapsed<duration))raf=requestAnimationFrame(tick);}
   function restart(){if(stopped)return;cancelAnimationFrame(raf);raf=0;previous=null;elapsed=0;seconds=motion?0:.08;now=motion?0:access?.08:.35;draw(true);if(motion&&durationFor(resolveRow())>0)raf=requestAnimationFrame(tick);}
@@ -465,18 +481,45 @@ window.algarMagic=(()=>{
   state.row[prefix+'X']=bound(prefix+'X',actor.frame?.flip?100-u:u);
   state.row[prefix+'Y']=bound(prefix+'Y',(layer.top+layer.height*y/100-art.top)*100/art.height);
  }
+ function objectActor(state,p){
+  return p.anchor==='scene'?null:state.session.actors?.get(p.anchor==='first'?state.row.speaker:state.row.receiverSpeaker);
+ }
+ function objectPosition(state,p){
+  const actor=objectActor(state,p),art=actor?.art?.getBoundingClientRect(),layer=state.layer.getBoundingClientRect();
+  if(!actor||actor.node.hidden||!art?.width||!art?.height||!layer.width||!layer.height||!Number.isFinite(p.localX)||!Number.isFinite(p.localY))return {x:p.x,y:p.y};
+  const u=actor.frame?.flip?100-p.localX:p.localX;
+  return {x:(art.left+art.width*u/100-layer.left)*100/layer.width,y:(art.top+art.height*p.localY/100-layer.top)*100/layer.height};
+ }
+ function moveObject(state,p,x,y){
+  p.x=pointClamp(x);p.y=pointClamp(y);delete p.localX;delete p.localY;
+  const actor=objectActor(state,p),art=actor?.art?.getBoundingClientRect(),layer=state.layer.getBoundingClientRect();
+  if(!actor||actor.node.hidden||!art?.width||!art?.height||!layer.width||!layer.height)return;
+  const u=(layer.left+layer.width*p.x/100-art.left)*100/art.width;
+  p.localX=Math.max(-300,Math.min(400,actor.frame?.flip?100-u:u));p.localY=Math.max(-300,Math.min(400,(layer.top+layer.height*p.y/100-art.top)*100/art.height));
+ }
  function transferResolved(state){
+  if(state.row.magicId==='resonance-transfer')return {...state.row,resolvedSources:state.row.resonanceSources.map(p=>objectPosition(state,p)),resolvedTargets:state.row.resonanceTargets.map(p=>objectPosition(state,p))};
   const a=transferPointValues(state,false),b=transferPointValues(state,true);
-  const v=defaults(state.row),counted=v.magicId==='resonance-transfer'&&v.resonanceCounted;
-  const count=counted?(state.session.layout?v.resonanceFirstCount+v.resonanceSecondCount:state.session.index===state.start?v.resonanceFirstCount:state.session.rows[state.session.index]?.resonanceArrival===state.row.resonanceLink?v.resonanceSecondCount:0):undefined;
-  return {...state.row,magicX:a.x,magicY:a.y,magicGlowX:b.x,magicGlowY:b.y,...(counted?{resonancePlaybackCount:count}:{})};
+  return {...state.row,magicX:a.x,magicY:a.y,magicGlowX:b.x,magicGlowY:b.y};
  }
  function placeTransfer(state){
-  const v=defaults(transferResolved(state)),cl=x=>Math.max(2,Math.min(98,x));
-  for(const [node,x,y] of [[state.mark,v.magicX,v.magicY],[state.glow,v.magicGlowX,v.magicGlowY]]){
-   node.style.left=cl(x)+'%';node.style.top=cl(y)+'%';
+  if(state.row.magicId==='resonance-transfer'){
+   for(const {node,point} of state.objectMarks||[]){const p=objectPosition(state,point);node.style.left=pointClamp(p.x)+'%';node.style.top=pointClamp(p.y)+'%';}
+  }else{
+   const v=defaults(transferResolved(state));
+   for(const [node,x,y] of [[state.mark,v.magicX,v.magicY],[state.glow,v.magicGlowX,v.magicGlowY]]){node.style.left=pointClamp(x)+'%';node.style.top=pointClamp(y)+'%';}
   }
-  if(state.row.magicId==='resonance-transfer'&&state.row.resonanceCounted&&state.playbackIndex!==state.session.index){state.playbackIndex=state.session.index;state.transfer?.restart();}else state.transfer?.refresh();
+  state.transfer?.refresh();
+ }
+ function rebuildObjectMarks(state,drag){
+  for(const {node} of state.objectMarks||[])node.remove();state.objectMarks=[];
+  for(const [role,list] of [['source',state.row.resonanceSources],['target',state.row.resonanceTargets]])list.forEach((point,i)=>{
+   const node=el('div'),color=role==='source'?'#9effdd':'#8be7ff';node.textContent=(role==='source'?'Источник ':'Приёмник ')+(i+1);
+   node.dataset.aeLayout='magic-handle';node.style.cssText='position:absolute;transform:translate(-50%,-50%);border:1px dashed '+color+';border-radius:6px;background:#111c22d9;color:'+color+';font:600 12px system-ui;padding:6px;min-width:44px;min-height:28px;box-sizing:border-box;white-space:nowrap;touch-action:none;cursor:grab;pointer-events:auto;z-index:2';
+   state.layer.append(node);state.objectMarks.push({node,point});
+   if(drag)drag(node,(d,e)=>{const r=state.layer.getBoundingClientRect();moveObject(state,point,d.px+(e.clientX-d.x)*100/Math.max(1,r.width),d.py+(e.clientY-d.y)*100/Math.max(1,r.height));placeTransfer(state);},()=>{const p=objectPosition(state,point);return {px:p.x,py:p.y};});
+  });
+  placeTransfer(state);
  }
  function startTransfer(s,row,root,motion,stage){
   s.playedEffects.add(row);const editing=!!s.layout?.magic,layer=el('div'),mark=el('div'),glow=el('div');
@@ -487,8 +530,9 @@ window.algarMagic=(()=>{
   (editing||row.magicId==='access-denied'?root:stage).append(layer);
   const actor={art:editing?root:stage,node:stage,image:stage,frame:{flip:false,left:50,w:100}};
   const focus=row.magicId==='resonance-focus',single=!twoPoints(row),state={actor,row,layer,mark,glow,motion,root:editing?root:null,session:s,start:s.index,end:s.index+(row.resonanceLink?2:defaults(row).magicLines)};
-  state.transfer=transferCanvas(layer,row,editing||row.magicId!=='access-denied'&&!(row.magicId==='resonance-transfer'&&row.resonanceCounted),motion,()=>transferResolved(state),stage);
-  for(const [node,label,color] of [[mark,'1 · Источник','#9effdd'],[glow,'2 · Получатель','#8be7ff']]){
+  if(row.magicId==='resonance-transfer'){row.resonanceSources=transferObjects(row,'source');row.resonanceTargets=transferObjects(row,'target');}
+  state.transfer=transferCanvas(layer,row,editing||row.magicId!=='access-denied',motion,()=>transferResolved(state),stage);
+  if(row.magicId==='resonance-transfer'){if(editing)rebuildObjectMarks(state);}else for(const [node,label,color] of [[mark,'1 · Источник','#9effdd'],[glow,'2 · Получатель','#8be7ff']]){
    node.textContent=single?'Центр':label;node.dataset.aeLayout='magic-handle';node.style.cssText='position:absolute;transform:translate(-50%,-50%);border:1px dashed '+color+';border-radius:6px;background:#111c22d9;color:'+color+';font:600 12px system-ui;padding:8px;white-space:nowrap;touch-action:none;cursor:grab;pointer-events:auto;z-index:2';node.hidden=!editing||(single&&node===glow);layer.append(node);
   }
   state.refresh=()=>placeTransfer(state);s.effects.set(row,state);placeTransfer(state);if(!editing&&row.magicId==='access-denied')state.timer=setTimeout(()=>remove(s,state),accessDuration*1000*100/defaults(row).magicSpeed);else if(!row.resonanceLink&&!editing&&!row.until&&defaults(row).magicSeconds)state.timer=setTimeout(()=>remove(s,state),defaults(row).magicSeconds*1000);
@@ -504,12 +548,26 @@ window.algarMagic=(()=>{
  function transferControls(state,bar,drag,btn){
   const {row,mark,glow,actor}=state;
   const updatePoint=(target,x,y)=>{const a=target?'magicGlowX':'magicX',b=target?'magicGlowY':'magicY';row[a]=Math.max(2,Math.min(98,x));row[b]=Math.max(2,Math.min(98,y));anchorTransfer(state,target,row[a],row[b]);placeTransfer(state);};
-  for(const [node,x,y] of [[mark,'magicX','magicY'],[glow,'magicGlowX','magicGlowY']]){
+  if(row.magicId==='resonance-transfer')rebuildObjectMarks(state,drag);else for(const [node,x,y] of [[mark,'magicX','magicY'],[glow,'magicGlowX','magicGlowY']]){
    if(node.hidden)continue;node.style.pointerEvents='auto';node.style.minWidth='44px';node.style.minHeight='28px';drag(node,(d,e)=>{const r=state.layer.getBoundingClientRect();updatePoint(node===glow,d.px+(e.clientX-d.x)*100/Math.max(1,r.width),d.py+(e.clientY-d.y)*100/Math.max(1,r.height));},()=>{const p=transferPointValues(state,node===glow);return {px:p.x,py:p.y};});
   }
-  const panel=el('details'),title=el('summary');title.textContent=effect(row).name+(twoPoints(row)?' · две точки':' · одна точка');panel.open=true;panel.append(title);bar.append(panel);
+  const panel=el('details'),title=el('summary');title.textContent=effect(row).name+(row.magicId==='resonance-transfer'?' · объекты':twoPoints(row)?' · две точки':' · одна точка');panel.open=true;panel.append(title);bar.append(panel);
   Object.assign(bar.style,{overflowY:'visible'});
-  const hint=el('small');hint.textContent=row.magicId==='resonance-focus'?'Расположи центр концентрации на кристалле или объекте.':twoPoints(row)?'Перетащи две точки на кристаллы или объекты. Если есть связанные персонажи, точки следуют за их позами.':row.magicId==='access-denied'?'Перетащи световое наложение на нужный объект. Можно закрепить его на позе либо оставить неподвижным на сцене.':'Перетащи центр нестабильного резонанса на кристалл или объект.';panel.append(hint);
+  const hint=el('small');hint.textContent=row.magicId==='resonance-transfer'?'Перетащи каждый источник и получатель на объект. Привязка определяет, за какой позой он следует.':row.magicId==='resonance-focus'?'Расположи центр концентрации на кристалле или объекте.':twoPoints(row)?'Перетащи две точки на кристаллы или объекты. Если есть связанные персонажи, точки следуют за их позами.':row.magicId==='access-denied'?'Перетащи световое наложение на нужный объект. Можно закрепить его на позе либо оставить неподвижным на сцене.':'Перетащи центр нестабильного резонанса на кристалл или объект.';panel.append(hint);
+  if(row.magicId==='resonance-transfer'){
+   const objects=el('div');objects.style.cssText='display:flex;flex-direction:column;gap:4px;flex-basis:100%';panel.append(objects);
+   function renderObjects(){
+    objects.replaceChildren();
+    for(const [role,key,title] of [['source','resonanceSources','Источники'],['target','resonanceTargets','Получатели']]){
+     const header=el('label'),count=el('input');count.type='number';count.min=1;count.max=objectLimit;count.step=1;count.value=row[key].length;count.style.width='54px';header.append(title+' ',count);objects.append(header);
+     count.onchange=()=>{row[key]=resizeObjects(row,role,count.value);rebuildObjectMarks(state,drag);renderObjects();};
+     row[key].forEach((p,i)=>{const l=el('label'),select=el('select');l.textContent=(role==='source'?'Источник ':'Получатель ')+(i+1)+' ';
+      for(const [value,name] of [['first','Первая реплика'],['second','Вторая реплика'],['scene','На сцене']]){const opt=el('option');opt.value=value;opt.textContent=name;select.append(opt);}
+      select.value=p.anchor;select.onchange=()=>{const pos=objectPosition(state,p);p.anchor=select.value;moveObject(state,p,pos.x,pos.y);placeTransfer(state);};l.append(select);objects.append(l);
+     });
+    }
+   }renderObjects();state.renderObjects=renderObjects;
+  }
   if(row.magicId==='access-denied'){const l=el('label'),input=el('input');input.type='color';input.value=defaults(row).accessColor;l.append('Цвет вспышки',input);input.oninput=()=>{row.accessColor=input.value;placeTransfer(state);};panel.append(l);const follow=el('label'),toggle=el('input');toggle.type='checkbox';toggle.checked=!!row.accessFollow;follow.append(toggle,' Выезжает вместе с позой закреплённой реплики');toggle.onchange=()=>{const p=transferPointValues(state,false);row.magicX=p.x;row.magicY=p.y;row.accessFollow=toggle.checked;delete row.resonanceSourceX;delete row.resonanceSourceY;if(toggle.checked)anchorTransfer(state,false,p.x,p.y);placeTransfer(state);};panel.append(follow);}
   if(row.magicId==='resonance-conflict')for(const [key,label] of [['resonanceColor',twoPoints(row)?'Цвет первого источника':'Цвет резонанса'],...(twoPoints(row)?[['resonanceColor2','Цвет второго источника']]:[])]){const l=el('label'),input=el('input');input.type='color';input.value=defaults(row)[key];l.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px';l.append(label,input);input.oninput=()=>{row[key]=input.value;placeTransfer(state);};panel.append(l);}
   if(row.magicId==='resonance-conflict')faultModeControls(panel,row,patch=>{Object.assign(row,patch);placeTransfer(state);});
@@ -519,7 +577,7 @@ window.algarMagic=(()=>{
    input.oninput=()=>{row[key]=Number(input.value);out.textContent=input.value+'%';placeTransfer(state);};l.style.cssText='display:flex;gap:6px;align-items:center';input.style.cssText='min-width:0;flex:1';l.append(label,input,out);panel.append(l);
   }
   
-  btn('Сбросить эффект',()=>{for(const k of ['magicX','magicY','magicGlowX','magicGlowY','resonanceSourceX','resonanceSourceY','resonanceTargetX','resonanceTargetY',...Object.keys(inputs)])delete row[k];for(const [k,input] of Object.entries(inputs)){input.value=defaults(row)[k];input.oninput();}placeTransfer(state);});
+  btn('Сбросить эффект',()=>{if(row.magicId==='resonance-transfer'){delete row.resonanceSources;delete row.resonanceTargets;row.resonanceSources=transferObjects({},'source');row.resonanceTargets=transferObjects({},'target');rebuildObjectMarks(state,drag);state.renderObjects?.();}for(const k of ['magicX','magicY','magicGlowX','magicGlowY','resonanceSourceX','resonanceSourceY','resonanceTargetX','resonanceTargetY',...Object.keys(inputs)])delete row[k];for(const [k,input] of Object.entries(inputs)){input.value=defaults(row)[k];input.oninput();}placeTransfer(state);});
  }
  function animate(node,fx,loop,motion,speed=100,row={}){
   const st=node.style;
@@ -584,7 +642,7 @@ window.algarMagic=(()=>{
    for(const fx of library){
     const added=current().some(item=>item.magicId===fx.id);
     const b=tile(fx,true,()=>{
-     close();update([...current(),settings({magicId:fx.id,...(fx.id==='resonance-transfer'?{resonanceCounted:true}: {})})]);
+     close();update([...current(),settings({magicId:fx.id})]);
     });
     if(added){b.disabled=true;b.append('✓ Уже добавлен');b.style.borderColor='#53c4a2';}
     grid.append(b);
@@ -639,14 +697,14 @@ window.algarMagic=(()=>{
    }
    if(item.magicId==='access-denied'){const l=el('label'),input=el('input');input.type='color';input.value=defaults(item).accessColor;l.append('Цвет вспышки',input);input.oninput=()=>modify(j,{accessColor:input.value},false);panel.append(l);const f=el('label'),toggle=el('input');toggle.type='checkbox';toggle.checked=!!item.accessFollow;f.append(toggle,' Выезжает вместе с позой закреплённой реплики');toggle.onchange=()=>modify(j,{accessFollow:toggle.checked,resonanceSourceX:undefined,resonanceSourceY:undefined},false);panel.append(f);const hint=el('p');hint.textContent='Световое наложение как на красном кристалле двери директората. Однократно, 0,9 сек.';panel.append(hint);}
    if(item.magicId==='resonance-transfer'){
-    const mode=el('label'),repeat=el('input');repeat.type='checkbox';repeat.checked=!item.resonanceCounted;mode.append(repeat,' Непрерывное повторение (старый режим)');panel.append(mode);
-    const pair=resonancePair(record.lines,index),controls=[];
-    for(const [key,title,reply] of [['resonanceFirstCount','Первая реплика',pair?.source],['resonanceSecondCount','Вторая реплика',pair?.receiver]]){const l=el('label'),input=el('input');input.type='number';input.min=0;input.max=20;input.step=1;input.value=defaults(item)[key];input.disabled=repeat.checked;controls.push(input);l.textContent=title+(reply?' · '+(names.find(c=>c.id===reply.speaker)?.name||reply.speaker)+' — '+reply.text.slice(0,65):'')+' · импульсов ';l.append(input);panel.append(l);input.onchange=()=>{const n=Number(input.value);input.value=Math.round(bound(key,Number.isFinite(n)?n:0));modify(j,{[key]:Number(input.value)},false);};}
-    repeat.onchange=()=>{controls.forEach(x=>x.disabled=repeat.checked);modify(j,{resonanceCounted:!repeat.checked},false);};
-    const p=el('small');p.textContent='0 — без импульсов на этой реплике. При переключении начинается серия, заданная для следующей реплики.';panel.append(p);
+    for(const [role,key,title] of [['source','resonanceSources','Количество источников'],['target','resonanceTargets','Количество получателей']]){
+     const l=el('label'),input=el('input');input.type='number';input.min=1;input.max=objectLimit;input.step=1;input.value=transferObjects(item,role).length;l.textContent=title+' ';l.append(input);panel.append(l);
+     input.onchange=()=>{const list=resizeObjects(current()[j],role,input.value);input.value=list.length;modify(j,{[key]:list},false);};
+    }
+    const p=el('small');p.textContent='Каждый объект можно расположить отдельно и привязать к первой или второй реплике либо оставить на сцене. Ритм передачи прежний.';panel.append(p);
    }
    if(item.magicId==='access-denied'){}else if(pairable(item)&&resonancePair(record.lines,index)||item.magicId==='resonance-transfer'){
-    const pair=resonancePair(record.lines,index),hint=el('p');hint.textContent=pair?'Связь: '+(names.find(c=>c.id===pair.source.speaker)?.name||pair.source.speaker)+' → '+(names.find(c=>c.id===pair.receiver.speaker)?.name||pair.receiver.speaker)+(item.magicId==='resonance-transfer'&&item.resonanceCounted?' · заданное число импульсов на каждой реплике.':' · повторяется до переключения второй реплики.'):'Расположите карточку эффекта между двумя непустыми репликами разных персонажей.';panel.append(hint);
+    const pair=resonancePair(record.lines,index),hint=el('p');hint.textContent=pair?'Связь: '+(names.find(c=>c.id===pair.source.speaker)?.name||pair.source.speaker)+' → '+(names.find(c=>c.id===pair.receiver.speaker)?.name||pair.receiver.speaker)+' · повторяется до переключения второй реплики.':'Расположите карточку эффекта между двумя непустыми репликами разных персонажей.';panel.append(hint);
    }else{
    const choose=button(end<0?'Выбрать последнюю реплику':'Завершить после реплики №'+(end+1)+' · Изменить',()=>{close();endpoint(j);});
    panel.append(choose);
@@ -668,7 +726,7 @@ window.algarMagic=(()=>{
    const fx=effect(item),cell=el('div'),b=tile(fx,false,()=>options(j));
    cell.style.cssText='position:relative;min-width:0';
    const end=item.until?record.lines.findIndex((line,k)=>k>=index-(r.magicAnchor?1:0)&&line.effectKey===item.until):-1;
-   if(item.magicId==='resonance-conflict')b.append(item.resonanceDouble?' · Двойной':' · Одинарный');else if(pairable(item))b.append(resonancePair(record.lines,index)?item.magicId==='resonance-transfer'&&item.resonanceCounted?' · '+item.resonanceFirstCount+' + '+item.resonanceSecondCount+' имп.':' · Две реплики':' · Нужны две реплики');else if(end>=0)b.append('До №'+(end+1)+' вкл.');
+   if(item.magicId==='resonance-conflict')b.append(item.resonanceDouble?' · Двойной':' · Одинарный');else if(pairable(item))b.append(resonancePair(record.lines,index)?item.magicId==='resonance-transfer'?' · '+item.resonanceSources.length+' → '+item.resonanceTargets.length+' объектов':' · Две реплики':' · Нужны две реплики');else if(end>=0)b.append('До №'+(end+1)+' вкл.');
    const remove=button('×',()=>{
     if(confirm('удалить эффект?'))update(current().filter((_,k)=>k!==j));
    });
