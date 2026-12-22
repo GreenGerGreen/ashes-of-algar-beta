@@ -322,9 +322,17 @@ function finalResonanceGlow(t){
  }
  ctx.restore();
 }
+// The spare segment is stored in a cassette under a neighbouring
+// ordinary plate. Recompute the route when the vacant socket moves.
+function reserveRoute(){
+ let h=hole(),choices=adjacent[h].filter(i=>board[i]!==0&&!levels[phase].fixed.includes(i));
+ let source=choices.find(i=>!kind(board[i]))??choices[0]??adjacent[h][0];
+ let route=slideGeometry(source,h,slots[source].matrix,slots[h].matrix);
+ return {source,hole:h,sourceMatrix:route.source,axis:route.axis,angle:route.angle,twist:route.twist,endMatrix:route.endMatrix,leaf:route.leaf};
+}
 function draw(t){
  ctx.clearRect(0,0,W,H);let tileList=tiles(t),ok=false;
- const args={W,H,S,CX,CY,view,renderScale,slots,tiles:tileList,targets:targets(),opening,time:t,phase,holeIndex:hole(),inner:innerLayer(),transition:transitionStart?{progress:clamp((t-transitionStart)/(CALIBRATION_MS+(phase<2?DISPERSAL_MS:0)),0,1),calibrationPart:CALIBRATION_MS/(CALIBRATION_MS+(phase<2?DISPERSAL_MS:0)),focusPart:FOCUS_MS/CALIBRATION_MS,sealPart:SEAL_MS/CALIBRATION_MS}:null,assembly:assemblyAt?{layers:savedLayers,progress:clamp((t-assemblyAt)/7100,0,1),settled:assembled}:null,complete:complete()&&!move};
+ const args={W,H,S,CX,CY,view,renderScale,slots,tiles:tileList,targets:targets(),opening,time:t,phase,holeIndex:hole(),inner:innerLayer(),reserve:reserveRoute(),transition:transitionStart?{progress:clamp((t-transitionStart)/(CALIBRATION_MS+(phase<2?DISPERSAL_MS:0)),0,1),calibrationPart:CALIBRATION_MS/(CALIBRATION_MS+(phase<2?DISPERSAL_MS:0)),focusPart:FOCUS_MS/CALIBRATION_MS,tunePart:TUNE_MS/CALIBRATION_MS,sealPart:SEAL_MS/CALIBRATION_MS}:null,assembly:assemblyAt?{layers:savedLayers,progress:clamp((t-assemblyAt)/7100,0,1),settled:assembled}:null,complete:complete()&&!move};
  // Try the previous WebGL renderer in the same frame if the new one fails.
  for(let attempt=0;detail&&attempt<2;attempt++){
   try{ok=detail.render(args)}catch(e){console.warn('Resonator render error',e)}
@@ -416,7 +424,7 @@ function slide(i,undo=false,destination=null){renderDirty=true;
 }
 function undo(){if(win||move||gesture||cam?.lock||zoomAt||!historyMoves.length)return;let p=historyMoves.pop();if(!slide(p.to,true,p.source))historyMoves.push(p);updateUI(performance.now(),true)}
 function snapshotLayer(){return {slots,tiles:tiles(performance.now()).map(t=>({...t,runeFresh:1,seatPulse:0,rejectPulse:0,matrix:t.matrix.slice(),normal:t.normal.slice()})),targets:targets().map(t=>({...t})),hole:hole()}}
-const FOCUS_MS=820,SEAL_MS=480,TUNE_MS=810,CALIBRATION_MS=FOCUS_MS+SEAL_MS+TUNE_MS,DISPERSAL_MS=1850,ASSEMBLY_MS=7350;
+const FOCUS_MS=720,TUNE_MS=720,SEAL_MS=780,UNLOCK_MS=260,CALIBRATION_MS=FOCUS_MS+TUNE_MS+SEAL_MS+UNLOCK_MS,DISPERSAL_MS=2300,ASSEMBLY_MS=7350;
 function advance(){renderDirty=true;if(win||move||!complete()||cam?.lock||zoomAt||gesture)return;
  savedLayers[phase]=snapshotLayer();sequenceCues.clear();beep('win');win=true;transitionStart=performance.now();opening=0;
  lastSeated=lastSeated>=0&&targets().some(x=>x.slot===lastSeated&&x.done)?lastSeated:targets().at(-1).slot;seatAt=transitionStart;
@@ -428,7 +436,7 @@ let renderScale=Math.min(devicePixelRatio||1,1.10),lastPaint=-Infinity,previousF
 function frame(t){let dt=previousFrame?t-previousFrame:16.7;previousFrame=t;if(dt>0&&dt<120)frameAverage=frameAverage*.94+dt*.06;let active=!!(gesture||move||cam||zoomAt||jams.size||conflict||(win&&!assembled));if(active&&t-lastQualityCheck>700){lastQualityCheck=t;if(frameAverage>23)renderScale=Math.max(.78,Math.round((renderScale-.10)*100)/100);else if(frameAverage<18)renderScale=Math.min(devicePixelRatio||1,1.10,Math.round((renderScale+.05)*100)/100)}last=t;if(cam){let f=clamp((t-cam.start)/cam.duration,0,1);view=slerp(cam.from,cam.to,f*f*(3-2*f));if(f===1)cam=null}
  if(conflict&&t-conflict.start>=680)conflict=null;
  if(pendingAwaken&&!cam&&!move&&!win){pendingAwaken=false;awakenFinal()}
- if(win&&transitionStart){let elapsed=t-transitionStart;if(elapsed>=FOCUS_MS+SEAL_MS)sequenceSound('cal','calibrate');if(elapsed>=FOCUS_MS+SEAL_MS-45)sequenceSound('seal','seal');if(elapsed>=CALIBRATION_MS)sequenceSound('disperse',phase<2?'disperse':'reveal');if(phase<2)opening=slideProgress(clamp((elapsed-CALIBRATION_MS)/DISPERSAL_MS,0,1));else if(elapsed>=CALIBRATION_MS){assemblyAt=t;transitionStart=0;opening=0;celebrateAt=t+ASSEMBLY_MS;cam=null;beep('lock')}}
+ if(win&&transitionStart){let elapsed=t-transitionStart;if(elapsed>=FOCUS_MS)sequenceSound('cal','calibrate');if(elapsed>=FOCUS_MS+TUNE_MS)sequenceSound('feed','move');if(elapsed>=FOCUS_MS+TUNE_MS+SEAL_MS-45)sequenceSound('seal','seal');if(elapsed>=CALIBRATION_MS)sequenceSound('disperse',phase<2?'disperse':'reveal');if(phase<2)opening=slideProgress(clamp((elapsed-CALIBRATION_MS)/DISPERSAL_MS,0,1));else if(elapsed>=CALIBRATION_MS){assemblyAt=t;transitionStart=0;opening=0;celebrateAt=t+ASSEMBLY_MS;cam=null;beep('lock')}}
  if(assemblyAt&&t-assemblyAt>3500)sequenceSound('assemble','assemble');let base=workshopBase,zoom=1;if(zoomAt){let f=clamp((t-zoomAt)/1100,0,1);zoom=.62+.38*slideProgress(f);if(f===1)zoomAt=0}S=base*zoom;
  if(renderDirty||active||t-lastPaint>=32){draw(t);lastPaint=t;renderDirty=false}if(!win&&!move&&complete()&&!gesture&&!cam?.lock&&!zoomAt)advance();if(paintAirMist)paintAirMist(t);if(thoughtUntil&&t>=thoughtUntil){thoughtUntil=0;$('thought').hidden=true}
  if(win&&celebrateAt&&t>=celebrateAt){celebrateAt=0;if(phase<2){let oldView=view.slice();load(phase+1);view=oldView;zoomAt=t;cam={from:oldView,to:targetView(levels[phase].targets[0]),start:t,duration:1100,lock:true};beep('reveal');note('Новый слой · найди нужный кристалл')}else{assembled=true;$('thought').hidden=true;$('toast').hidden=false;beep('win')}}
