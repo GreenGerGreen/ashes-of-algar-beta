@@ -530,7 +530,7 @@ window.algarMagic=(()=>{
    if(node.hidden)continue;node.style.pointerEvents='auto';node.style.minWidth='44px';node.style.minHeight='28px';drag(node,(d,e)=>{const r=state.layer.getBoundingClientRect();updatePoint(node===glow,d.px+(e.clientX-d.x)*100/Math.max(1,r.width),d.py+(e.clientY-d.y)*100/Math.max(1,r.height));},()=>{const p=transferPointValues(state,node===glow);return {px:p.x,py:p.y};});
   }
   const panel=el('details'),title=el('summary');title.textContent=effect(row).name+(twoPoints(row)?' · две точки':' · одна точка');panel.open=true;panel.append(title);bar.append(panel);
-  Object.assign(bar.style,{overflowY:'auto'});
+  Object.assign(bar.style,{overflowY:'visible'});
   const hint=el('small');hint.textContent=row.magicId==='resonance-focus'?'Расположи центр концентрации на кристалле или объекте.':twoPoints(row)?'Перетащи две точки на кристаллы или объекты. Если есть связанные персонажи, точки следуют за их позами.':row.magicId==='access-denied'?'Перетащи центр вспышки внутрь кристалла. Три вторичных вспышки выбираются случайно.':'Перетащи центр нестабильного резонанса на кристалл или объект.';panel.append(hint);
   if(row.magicId==='access-denied'){const l=el('label'),input=el('input');input.type='color';input.value=defaults(row).accessColor;l.append('Цвет вспышки',input);input.oninput=()=>{row.accessColor=input.value;placeTransfer(state);};panel.append(l);}
   if(row.magicId==='resonance-conflict')for(const [key,label] of [['resonanceColor',twoPoints(row)?'Цвет первого источника':'Цвет резонанса'],...(twoPoints(row)?[['resonanceColor2','Цвет второго источника']]:[])]){const l=el('label'),input=el('input');input.type='color';input.value=defaults(row)[key];l.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px';l.append(label,input);input.oninput=()=>{row[key]=input.value;placeTransfer(state);};panel.append(l);}
@@ -816,7 +816,7 @@ window.algarMagic=(()=>{
    },()=>({px:defaults(row)[x],py:defaults(row)[y]}));
   }
   const panel=el('details'),title=el('summary');title.textContent=row.magicId==='pulse'?'Импульс · перетащи точку':'Эффект · перетащи узор и точку';panel.append(title);bar.append(panel);
-  Object.assign(bar.style,{overflowY:'auto'});
+  Object.assign(bar.style,{overflowY:'visible'});
   
   panel.open=true;panel.style.width='100%';
   title.style.cursor='pointer';
