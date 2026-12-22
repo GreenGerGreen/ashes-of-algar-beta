@@ -481,12 +481,12 @@ const gems=[null,jewel(1),jewel(2),jewel(3)];
 let cache=new Map();function meshes(ss){let key=ss[0].shape||ss.length;if(!cache.has(key)){let c=contour(ss[0].corners);cache.set(key,{plates:[plate(c,0,false),plate(c,1,false),plate(c,2,false),plate(c,3,false),plate(c,0,true)],socket:socket(c),seam:seam(c),goals:[null,goal(c,1),goal(c,2),goal(c,3)],flashes:[null,rejectionFlash(c,1),rejectionFlash(c,2),rejectionFlash(c,3)]})}return cache.get(key)}
 
 const supportCache=new WeakMap();
-function supportFrame(slots){
+function supportFrame(slots,fixed){
  if(supportCache.has(slots))return supportCache.get(slots);
  const whole=builder(),parts=[];
  const world=(m,p)=>unit(v(m[0]*p[0]+m[3]*p[1]+m[6]*p[2],m[1]*p[0]+m[4]*p[1]+m[7]*p[2],m[2]*p[0]+m[5]*p[1]+m[8]*p[2]));
- for(let slot of slots){
-  const piece=builder(),c=slot.corners.map(p=>world(slot.matrix,p)),n=slot.normal;
+ for(let index=0;index<slots.length;index++){
+  let slot=slots[index];const piece=builder(),c=slot.corners.map(p=>world(slot.matrix,p)),n=slot.normal;
   const tube=(p,r,m)=>{whole.tube(p,r,m);piece.tube(p,r,m)};
   const quad=(p,q,r,t,m)=>{whole.quad(p,q,r,t,m);piece.quad(p,q,r,t,m)};
   for(let i=0;i<c.length;i++){
@@ -507,16 +507,6 @@ function supportFrame(slots){
    tube(lip,.011,1);
    for(let j=0;j<7;j++)quad(sill[j],sill[j+1],lip[j+1],lip[j],3);
    for(let j of [1,4,6])tube([outer[j],sill[j]],.014,3);
-   // Lower cross-braces terminate at the bearing center.
-   let hub=mul(n,.865);
-   tube([hub,inner[4]],.015,3);
-   tube([hub,outer[4]],.010,3);
-   let braceA=inner[1],braceB=outer[6];
-   tube([braceA,mix(hub,outer[4],.48),braceB],.0105,3);
-   let c1=mul(unit(mix(a,n,.18)),.948),c2=mul(unit(mix(d,n,.18)),.948);
-   tube([inner[1],c1,c2,inner[6]],.012,3);
-   tube([c1,mul(c1,1.022)],.021,1);
-   tube([c2,mul(c2,1.022)],.021,1);
    tube(outer.map(p=>mul(p,1.012)),.0045,1);
    for(let j=0;j<7;j++)quad(outer[j],outer[j+1],inner[j+1],inner[j],3);
    for(let j of [1,6]){
@@ -527,12 +517,10 @@ function supportFrame(slots){
    tube([mul(hinge,.861),mul(hinge,.947)],.020,3);
    tube([mul(hinge,.920),mul(hinge,.949)],.024,1);
   }
-  tube([mul(n,.82),mul(n,.891)],.041,3);
-  tube([mul(n,.872),mul(n,.899)],.047,1);
-  let u=slot.matrix.slice(0,3),v0=slot.matrix.slice(3,6);
-  for(let j=0;j<4;j++){let a=j*T/4,dir=add(mul(u,Math.cos(a)),mul(v0,Math.sin(a))),center=add(mul(n,.901),mul(dir,.061));
-   tube([add(center,mul(n,-.018)),add(center,mul(n,.023))],.018,3);
-   tube([center,add(center,mul(n,.019))],.020,1);
+  if(fixed.has(index)){
+   // The locked plate alone carries a load-bearing ram collar.
+   tube([mul(n,.855),mul(n,.905)],.041,3);
+   tube([mul(n,.883),mul(n,.910)],.047,1);
   }
   parts.push(piece.finish());
  }
@@ -571,7 +559,7 @@ function linearSupport(radius,material){
  }
  return b.finish()
 }
-const ramShaft=linearSupport(.028,28),ramMid=linearSupport(.036,29),ramBase=linearSupport(.048,3),slideBearing=linearSupport(.027,3),liftRod=linearSupport(.013,1),hingeBar=linearSupport(.017,3),hingePin=linearSupport(.026,1),magneticLatch=linearSupport(.044,3);
+const ramShaft=linearSupport(.028,28),ramMid=linearSupport(.036,29),ramBase=linearSupport(.048,3);
 function ballMesh(r,mat){
  let b=builder();
  for(let i=0;i<8;i++)for(let j=0;j<12;j++){
@@ -581,36 +569,33 @@ function ballMesh(r,mat){
  }return b.finish()
 }
 const ballJoint=ballMesh(.034,1),jointHousing=ballMesh(.044,3);
-const hingeCache=new WeakMap(),reserveCache=new WeakMap();
-function sharedEdges(ss){
- if(hingeCache.has(ss))return hingeCache.get(ss);
- let edges=new Map(),key=p=>p.map(x=>Math.round(x*1e5)).join(',');
- for(let i=0;i<ss.length;i++){
-  let m=ss[i].matrix,c=ss[i].corners.map(p=>unit(v(m[0]*p[0]+m[3]*p[1]+m[6]*p[2],m[1]*p[0]+m[4]*p[1]+m[7]*p[2],m[2]*p[0]+m[5]*p[1]+m[8]*p[2])));
-  for(let j=0;j<c.length;j++){
-   let a=c[j],b=c[(j+1)%c.length],k=[key(a),key(b)].sort().join('|');
-   if(edges.has(k)){let e=edges.get(k);e.b=i}else edges.set(k,{a:i,b:-1,n:unit(add(a,b))});
-  }
- }
- let out=[...edges.values()].filter(e=>e.b>=0);hingeCache.set(ss,out);return out
-}
+const reserveCache=new WeakMap();
+// The cassette tracks the two spherical arcs through the last conductor.
 function reserveRails(ss,route){
  let cache=reserveCache.get(ss);if(!cache){cache=new Map();reserveCache.set(ss,cache)}
- let key=route.source+':'+route.hole;if(cache.has(key))return cache.get(key);
- let b=builder(),a=ss[route.source].normal,d=ss[route.hole].normal,axis=route.axis;
+ let key=[route.source,route.crystal,route.hole].join(':');if(cache.has(key))return cache.get(key);
+ let b=builder();
  for(let side of [-1,1]){
-  let path=Array.from({length:15},(_,j)=>mul(unit(add(unit(mix(a,d,j/14)),mul(axis,.095*side))),.735));
+  let path=[];
+  for(let leg of route.legs)for(let j=0;j<=12;j++){
+   let n=rotateVector(leg.sourceMatrix.slice(6,9),leg.axis,leg.angle*j/12);
+   path.push(mul(unit(add(n,mul(leg.axis,.095*side))),.735));
+  }
   b.tube(path,.012,3);b.tube(path.map(p=>mul(p,1.016)),.0045,1);
-  for(let j of [0,7,14])b.tube([path[j],mul(path[j],1.11)],.014,3);
  }
  let mesh=b.finish();cache.set(key,mesh);return mesh
 }
 function rotateVector(p,n,a){let c=Math.cos(a),s=Math.sin(a);return add(add(mul(p,c),mul(cross(n,p),s)),mul(n,dot(n,p)*(1-c)))}
 function reservePose(route,f){
- let p=clamp(f),slide=ease(clamp(p/.72)),rise=ease(clamp((p-.70)/.30));
- let n=rotateVector(route.sourceMatrix.slice(6,9),route.axis,route.angle*slide);
- let mat=[0,3,6].flatMap(j=>rotateVector(route.sourceMatrix.slice(j,j+3),route.axis,route.angle*slide));
- mat=[0,3,6].flatMap(j=>rotateVector(mat.slice(j,j+3),n,route.twist*slide));
+ let p=clamp(f),slide=ease(clamp(p/.74)),rise=ease(clamp((p-.74)/.26));
+ let total=route.legs.reduce((s,l)=>s+l.angle,0),distance=slide*total,leg=route.legs.at(-1),q=1;
+ for(let l of route.legs){
+  if(distance<=l.angle){leg=l;q=l.angle>1e-8?distance/l.angle:1;break}
+  distance-=l.angle
+ }
+ let n=rotateVector(leg.sourceMatrix.slice(6,9),leg.axis,leg.angle*q);
+ let mat=[0,3,6].flatMap(j=>rotateVector(leg.sourceMatrix.slice(j,j+3),leg.axis,leg.angle*q));
+ mat=[0,3,6].flatMap(j=>rotateVector(mat.slice(j,j+3),n,leg.twist*q));
  if(p>=1){mat=route.endMatrix.slice();n=mat.slice(6,9)}
  return {matrix:mat,normal:n,slot:route.hole,id:99,kind:0,fixed:false,lift:-.255*(1-rise),extra:Z,reserve:true,sliding:p<1,reserveProgress:p}
 }
@@ -624,11 +609,12 @@ function linkMatrix(a,b,scale){
 function rootAnchor(n,under,scale){
  if(under?.slots?.length){
   let anchor=under.slots.reduce((best,s)=>dot(n,s.normal)>dot(n,best.normal)?s:best,under.slots[0]);
-  return mul(anchor.normal,.895*.62*scale)
+  let m=anchor.matrix,c=anchor.corners.map(p=>unit(v(m[0]*p[0]+m[3]*p[1]+m[6]*p[2],m[1]*p[0]+m[4]*p[1]+m[7]*p[2],m[2]*p[0]+m[5]*p[1]+m[8]*p[2])));
+  let rim=c.map((p,i)=>unit(mix(unit(mix(p,c[(i+1)%c.length],4/7)),anchor.normal,.040)));
+  let edge=rim.reduce((best,p)=>dot(n,p)>dot(n,best)?p:best,rim[0]),r=under.scale??scale*.62;
+  return mul(add(mul(edge,.928),mul(anchor.normal,under.travel||0)),r)
  }
- // Innermost shell connects to the permanent core cradle.
- let basis=coreBasis||I;
- let anchors=Array.from({length:16},(_,i)=>{let a=T*i/16;return v(.432*Math.cos(a),.432*Math.sin(a),-.235)});
+ let basis=coreBasis||I,anchors=Array.from({length:16},(_,i)=>{let a=T*i/16;return v(.432*Math.cos(a),.432*Math.sin(a),-.235)});
  let world=p=>v(basis[0]*p[0]+basis[3]*p[1]+basis[6]*p[2],basis[1]*p[0]+basis[4]*p[1]+basis[7]*p[2],basis[2]*p[0]+basis[5]*p[1]+basis[8]*p[2]);
  let roots=anchors.map(p=>mul(world(p),1.10*scale));
  return roots.reduce((best,p)=>dot(n,p)>dot(n,best)?p:best,roots[0])
@@ -706,97 +692,48 @@ let lost=false,verifiedFrame=false;canvas.addEventListener('webglcontextlost',e=
 // Attach only after all initialization succeeds. The overlay canvas stays above the model.
 host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.style.zIndex='1';
 function dispose(){canvas.remove();try{gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}}
-return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition,reserve}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);gl.uniform1f(U.uScale,S);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(phase<2&&!assembly){coreBasis=null;coreSlots=null;}else if(coreSlots!==slots&&!assembly){coreBasis=null;coreSlots=slots;}if(phase===2&&!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time;}let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
+return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition,reserve,opened=[],coreOrientation}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);let activeScale=Math.pow(.62,phase),zoomScale=assembly?activeScale+(1-activeScale)*ease(clamp((assembly.progress-.46)/.51)):activeScale;
+gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);coreBasis=coreOrientation||coreBasis||I;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
-function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,outer=null){if(alpha<.005)return;gl.uniform1f(U.uMist,compact?0:ease(clamp((fly-.23)/.77))*.88);let m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],flashes=[],fading=alpha<.999;last=null;let guides=supportFrame(ss);
- let radialTravel=(compact?.70:1.22)*ease(fly);
+function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,persistent=false){
+ if(alpha<.005)return;
+ gl.uniform1f(U.uMist,compact?0:ease(clamp((fly-.23)/.77))*.30);
+ let fixedTiles=tt.filter(t=>t.fixed),fixedSet=new Set(fixedTiles.map(t=>t.slot)),m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],flashes=[],fading=persistent||alpha<.999;
+ last=null;let guides=supportFrame(ss,fixedSet),radialTravel=(compact?.70:1.22)*ease(fly);
  function offset(n){return mul(n,radialTravel*scale)}
- // The structural grid exists throughout play, calibration and expansion.
- // Guide sectors and plates have exactly the same radial transform.
+ function faceAlpha(n){return alpha*(persistent?1-.70*ease(clamp((dot(n,F)+.12)/.86))*ease(clamp((fly-.28)/.72)):1)}
+ // The perimeter truss remains present at every opening. All its pieces
+ // follow exactly the same transform as the corresponding plate.
  if(fly<.0001){if(fading)blend(true);draw(guides.whole,M(I),Z,0,alpha,.43,cavity);blend(false)}
  else{
   if(fading)blend(true);
   for(let i of ss.map((_,i)=>i).sort((a,b)=>dot(ss[a].normal,F)-dot(ss[b].normal,F))){
-   let n=ss[i].normal,p=offset(n);
-   draw(guides.parts[i],M(I),p,0,alpha,.43,cavity);
+   let n=ss[i].normal,p=offset(n);draw(guides.parts[i],M(I),p,0,faceAlpha(n),.43,cavity);
   }
   blend(false)
  }
- // Each shared seam has a two-arm articulated link. Its two hinge ends
- // stay on the corresponding rail sectors. The knee unfolds as the
- // sectors separate; the compact lattice remains present under the tiles.
- function segment(mesh,a,b,seed=.4){if(Math.hypot(...sub(b,a))>.0005)draw(mesh,linkMatrix(a,b,scale),a,0,alpha,seed,cavity)}
- function joint(p,mesh=ballJoint){draw(mesh,M(I),p,0,alpha,.51,cavity)}
- if(fading)blend(true);
- // The whole connected structure is drawn even at fly=0.
- for(let edge of sharedEdges(ss)){
-  let na=ss[edge.a].normal,nb=ss[edge.b].normal;
-  let A=add(mul(unit(mix(edge.n,na,.21)),.875*scale),offset(na));
-  let B=add(mul(unit(mix(edge.n,nb,.21)),.875*scale),offset(nb));
-  let mid=mix(A,B,.5);
-  let knee=add(mid,mul(edge.n,-Math.max(.055,.20-.10*fly)*scale));
-  segment(hingeBar,A,knee);segment(hingeBar,knee,B);joint(knee);
-  if(fly>.025){joint(A);joint(B)}
- }
- let fixedTiles=tt.filter(t=>t.fixed),mechanismAlpha=alpha*(1-cavity*.45);
- if(mechanismAlpha>.008){
+ // Only the three original locked sectors have rams. Their telescopic
+ // sections remain drawn throughout the life of the enclosing mechanism.
+ for(let t of fixedTiles){
+  let n=ss[t.slot].normal,root=rootAnchor(n,under,scale),end=mul(n,(1.165+radialTravel+Math.max(0,t.lift||0))*scale);
+  let mechanismAlpha=alpha*(1-cavity*.28)*(persistent?.82+.18*faceAlpha(n):1);
+  let reach=dot(end,n),baseR=Math.min(reach-.06*scale,Math.max(.69*scale,dot(root,n)+.045*scale));
+  let base=mul(n,baseR),delta=sub(end,base),mid=mix(base,end,.69),shaftStart=mix(base,end,.36),bodyEnd=mix(base,end,.43);
+  const segment=(mesh,a,b,seed)=>{if(Math.hypot(...sub(b,a))>.0005)draw(mesh,linkMatrix(a,b,scale),a,0,mechanismAlpha,seed,cavity)};
   blend(true);
-  for(let t of fixedTiles){
-   let n=ss[t.slot].normal,mat=M(ss[t.slot].matrix),root=rootAnchor(n,under,scale);
-   let base=mul(n,.69*scale),mid=mul(n,(.92+radialTravel*.48)*scale);
-   let end=mul(n,(1.165+radialTravel+Math.max(0,t.lift||0))*scale);
-   // Lower clevis is attached to the underlying bearing cage. The rams
-   // themselves remain coaxial with the locked tile normal.
-   draw(jointHousing,M(I),root,0,mechanismAlpha,.42,cavity);
-   draw(ramBase,linkMatrix(root,base,scale),root,0,mechanismAlpha,.32,cavity);
-   draw(pistons.body,mat,Z,0,mechanismAlpha,.32+t.slot*.071,cavity);
-   draw(ramMid,linkMatrix(mul(n,.735*scale),mid,scale),mul(n,.735*scale),0,mechanismAlpha,.46,cavity);
-   draw(ramShaft,linkMatrix(mul(n,.81*scale),end,scale),mul(n,.81*scale),0,mechanismAlpha,.61,cavity);
-   draw(ballJoint,M(I),mul(n,(.889+radialTravel)*scale),0,mechanismAlpha,.51,cavity);
-  }
+  draw(jointHousing,M(I),root,0,mechanismAlpha,.42,cavity);
+  segment(ramBase,root,base,.32);
+  segment(ramBase,base,bodyEnd,.31);
+  segment(ramMid,mix(base,end,.17),mid,.46);
+  segment(ramShaft,shaftStart,end,.61);
+  draw(ballJoint,M(I),mul(n,(.889+radialTravel)*scale),0,mechanismAlpha,.51,cavity);
   blend(false)
- }
- if(outer&&outer.alpha>.005){
-  let travel=outer.travel,aa=outer.alpha;
-  gl.uniform1f(U.uMist,ease(clamp((outer.fly-.23)/.77))*.88);
-  blend(true);
-  for(let t of fixedTiles){
-   let n=ss[t.slot].normal;
-   let near=outer.slots.reduce((a,b)=>dot(n,b.normal)>dot(n,a.normal)?b:a,outer.slots[0]);
-   // Rear clevis meets the previous shell's bearing hub, including its
-   // current radial extension. No unattached end in the central aperture.
-   let start=mul(n,.895*scale),end=mul(near.normal,.865+travel),mid=mix(start,end,.55);
-   draw(jointHousing,M(I),start,0,aa,.41,cavity*.20);
-   draw(ramBase,linkMatrix(start,mid,scale),start,0,aa,.39,cavity*.20);
-   draw(ramShaft,linkMatrix(mid,end,scale),mid,0,aa,.52,cavity*.20);
-   draw(ballJoint,M(I),end,0,aa,.47,cavity*.20);
-  }
-  blend(false);gl.uniform1f(U.uMist,compact?0:ease(clamp((fly-.23)/.77))*.88);
  }
  if(route&&fly<.0001){draw(reserveRails(ss,route),M(I),Z,0,alpha,.36,cavity)}
-
- function tile(t){let p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;let plateMesh=m.plates[t.fixed?4:k];if(fading){gl.colorMask(false,false,false,false);gl.depthMask(true);draw(plateMesh,mat,p,power,1,seed,cavity);if(k)draw(gems[k].metal,mat,p,0,1,seed,cavity);gl.colorMask(true,true,true,true);gl.depthMask(false)}// A small moving bearing shoe is integral to the plate underside.
- // In a slide its short telescoping pin still reaches the spherical guide.
- if(!t.fixed){
-  let n=t.normal,base=add(offset(n),mul(n,(t.reserve&&t.lift<0?.735:.893)*scale)),top=add(p,mul(n,.959*scale));
-  if(!t.reserve||t.lift>=-.19){
-   let foot=add(base,mul(n,-.019*scale));
-   if(Math.hypot(...sub(top,foot))>.001)draw(slideBearing,linkMatrix(foot,top,scale),foot,0,alpha,seed,cavity);
-   joint(top);
-   for(let sign of [-1,1]){
-    let side=mul(t.matrix.slice(0,3),sign*.064*scale),a=add(foot,side),b=add(top,side);
-    if(Math.hypot(...sub(b,a))>.001)draw(liftRod,linkMatrix(a,b,scale),a,0,alpha,seed,cavity);
-    draw(magneticLatch,linkMatrix(add(b,mul(n,-.012*scale)),add(b,mul(n,.008*scale)),scale),add(b,mul(n,-.012*scale)),0,alpha,seed,cavity);
-   }
-  }else{
-   // Stowed plate rides a curved cassette with two roller axles.
-   let x=t.matrix.slice(0,3);
-   for(let sign of [-1,1]){
-    let side=mul(x,sign*.066*scale),a=add(base,side),b=add(top,side);
-    if(Math.hypot(...sub(b,a))>.001)draw(hingePin,linkMatrix(a,b,scale),a,0,alpha,seed,cavity);
-   }
-  }
- }
+ function tile(t){
+  let alpha=faceAlpha(t.normal),p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;
+  let plateMesh=m.plates[t.fixed?4:k];
+  if(fading){gl.colorMask(false,false,false,false);gl.depthMask(true);draw(plateMesh,mat,p,power,1,seed,cavity);if(k)draw(gems[k].metal,mat,p,0,1,seed,cavity);gl.colorMask(true,true,true,true);gl.depthMask(false)}
  draw(plateMesh,mat,p,power,alpha,seed,cavity);if(t.fixed){draw(pistons.head,mat,p,0,alpha,seed,cavity)}if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){let t=map.get(i);if(t)tile(t)}for(let t of tt.filter(t=>t.sliding))tile(t)}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}}
 // Closing plate arrives from outside; all tiles lift and rotate about their
 // own normal, then settle without changing the solved board or orientation.
@@ -818,30 +755,53 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
 }
 function finalRays(l,power){gl.uniform1f(U.uMist,0);if(power<.01)return;let curtains=seamCurtains(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let ray of curtains)draw(ray.mesh,I,Z,power,1,ray.seed,0);blend(false)}
 function coreDraw(scale,lit){gl.uniform1f(U.uMist,0);if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let mat=coreBasis.map(x=>x*scale);blend(false);draw(cradle,mat,Z,0,1,.37);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(core,mat,Z,lit);gl.disable(gl.CULL_FACE);blend(false)}
+// Describe every shell in the same world coordinates. The current layer's
+// camera zoom is independent of its physical size. This avoids scale jumps
+// in the previous shells and preserves their actuator attachment points.
+function physical(l,i,fly=0,compact=false){
+ return l?{...l,scale:Math.pow(.62,i),fly,travel:(compact?.70:1.22)*ease(fly),compact}:null
+}
+function shell(l,tt,gg=[],power=0,cavity=0,under=null,route=null,persistent=false){
+ if(l)layer(l.slots,tt,gg,l.scale,l.fly,power,-1,1,l.compact,cavity,under,route,persistent)
+}
+function parked(l,under){if(l)shell(l,closed(l),[],0,0,under,null,true)}
 if(assembly&&assembly.layers.length===3){
  let ls=assembly.layers,p=assembly.progress,pulse=2*(.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034)),power=ease((p-.90)/.10)*pulse;
- if(assembly.settled||p>=.999){layer(ls[0].slots,closed(ls[0]),[],1,0,pulse,ls[0].hole,1,false,0,ls[1]);finalRays(ls[0],pulse);return true}
- if(p<.51){let f=ease(p/.16)*(1-ease((p-.34)/.17));
- let tt=closed(ls[2]),settle=1-ease(clamp(p/.075));
+ let done=assembly.settled||p>=.999;
+ let fly0=done?0:1-ease(clamp((p-.76)/.22)),fly1=done?0:1-ease(clamp((p-.57)/.19)),fly2=done?0:ease(p/.16)*(1-ease((p-.34)/.17));
+ let l0=physical(ls[0],0,fly0),l1=physical(ls[1],1,fly1),l2=physical(ls[2],2,fly2,true);
+ if(done){shell(l0,closed(l0),[],pulse,0,l1);finalRays(ls[0],pulse);return true}
+ let tt=closed(l2),settle=1-ease(clamp(p/.075));
  if(ls[2].reserve&&settle>.0001){
   tt=calibration(ls[2].slots,ls[2].tiles,ls[2].hole,1,true,ls[2].reserve,.28,.28,.30).map(t=>({...t,lift:(t.lift||0)*settle}));
  }
- layer(ls[2].slots,tt,[],1,f,0,-1,1,true);coreDraw(1.10,1.10+.10*Math.sin(time*.0028))}
- else{let shrink=1-.6156*ease((p-.49)/.19),mid=ease((p-.64)/.16),out=ease((p-.80)/.17);layer(ls[2].slots,closed(ls[2]),[],shrink,0,0,ls[2].hole);coreDraw(shrink*1.10,1.10);
- if(p>.64)layer(ls[1].slots,closed(ls[1]),[],.62,1-mid,0,ls[1].hole,ease(mid/.26),false,0,ls[2]);if(p>.80)layer(ls[0].slots,closed(ls[0]),[],1,1-out,power,ls[0].hole,ease(out/.26),false,0,ls[1]);if(p>.97)finalRays(ls[0],power*ease((p-.97)/.03))}
-}else if(transition){
- let q=transition.progress,cal=clamp(q/transition.calibrationPart),fly=phase<2?ease(clamp((q-transition.calibrationPart)/(1-transition.calibrationPart))):0;
- let tt=calibration(slots,tiles,holeIndex,cal,phase===2,reserve,transition.focusPart,transition.tunePart,transition.sealPart);
- let outerAlpha=1-ease(clamp((fly-.84)/.16));
- if(inner){
-  let f=Math.max(.56*ease(clamp((cal-transition.focusPart)/Math.max(.01,transition.tunePart))),ease(clamp((fly-.04)/.73)));
-  layer(inner.slots,inner.tiles,f>.92?inner.targets:[],.62,0,0,-1,1,false,.86*(1-f),inner.under,null,{slots,fly,travel:1.22*ease(fly),alpha:outerAlpha});
+ coreDraw(l2.scale*1.10,1.10+.10*Math.sin(time*.0028));
+ shell(l2,tt,[],0,0,null,null,fly2>.05);
+ shell(l1,closed(l1),[],0,0,l2,null,true);
+ shell(l0,closed(l0),[],power,0,l1,null,true);
+ if(p>.97)finalRays(ls[0],power*ease((p-.97)/.03))
+}else{
+ let fly=transition&&phase<2?ease(clamp((transition.progress-transition.calibrationPart)/(1-transition.calibrationPart))):0;
+ let current=physical({slots,tiles},phase,fly),next=physical(inner,phase+1),deep=physical(inner?.under,phase+2);
+ let previous=opened.map((l,i)=>physical(l,i,1));
+ if(phase===2)coreDraw(current.scale*1.10,1.10);
+ if(deep)shell(deep,deep.tiles,[],0,1,null);
+ if(next){
+  let cal=transition?clamp(transition.progress/transition.calibrationPart):0;
+  let f=transition?Math.max(.56*ease(clamp((cal-transition.focusPart)/Math.max(.01,transition.tunePart))),ease(clamp((fly-.04)/.73))):0;
+  shell(next,next.tiles,f>.92?next.targets:[],0,.86*(1-f),deep)
  }
- layer(slots,tt,[],1,fly,0,-1,outerAlpha,false,0,inner,reserve);
- // The same physical core exists during third-shell calibration. Depth
- // testing hides it behind intact plates and reveals it through the gaps.
- if(phase===2)coreDraw(1.10,1.10);
-}else{layer(slots,reserve?[...tiles,reservePose(reserve,0)]:tiles,targets,1,0,0,-1,1,false,0,inner,reserve);if(inner&&phase<2)layer(inner.slots,inner.tiles,[],.62,0,0,-1,1,false,1,inner.under);if(phase===2)coreDraw(1.10,1.10)}
+ if(transition&&reserve){
+  let cal=clamp(transition.progress/transition.calibrationPart);
+  let tt=calibration(slots,tiles,holeIndex,cal,phase===2,reserve,transition.focusPart,transition.tunePart,transition.sealPart);
+  if(fly>0)tt=tt.map(t=>({...t,lift:(t.lift||0)*(1-ease(fly))}));
+  shell(current,tt,[],0,0,next,reserve,fly>0)
+ }else shell(current,tiles,targets,0,0,next);
+ // Draw expanded enclosing shells from inside to outside. All previous
+ // frames, locked plates and their rams remain in the scene, even while
+ // the player solves a deeper layer. They close in the final assembly.
+ for(let i=previous.length-1;i>=0;i--)parked(previous[i],previous[i+1]||current)
+}
 // Verify the first real frame, not just successful draw calls. A transparent
 // framebuffer means that the host should switch to the previous renderer.
 if(!verifiedFrame&&opening<.001&&!assembly&&S>20&&tiles.length){
