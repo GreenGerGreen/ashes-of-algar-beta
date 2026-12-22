@@ -388,7 +388,36 @@ void main(){
   alpha=isCore>.5?clamp(.89+(1.-transmission)*.08+fresnel*.03,.89,.995):
     clamp(.47+(1.-transmission)*.40+pockets*.20+fresnel*.12,.47,.98);
  }
- vec3 colour=pow(c/(1.+c),vec3(.50));
+ // Painted crystal reference: deep saturated base, distinct facets,
+ // sharp internal white/cyan fracture highlights and luminous center.
+ // All pattern coordinates are object-local, not screen-projected.
+ if(m>=9.5&&m<13.5){
+  float coreFlag=step(12.5,m);
+  float gemType=clamp(floor(m+.5)-10.,0.,2.);
+  vec3 q=mix(vec3(local.xy*5.5,(local.z-1.11)*12.),local*2.15,coreFlag);
+  vec3 fn=normalize(localN);
+  float facetId=mineralHash(floor(fn*19.+.5));
+  float gradient=smoothstep(-.92,.88,q.y+.22*q.x);
+  vec3 low=gemType<.5?vec3(.045,.018,.32):gemType<1.5?vec3(.015,.20,.045):vec3(.21,.018,.25);
+  vec3 high=gemType<.5?vec3(.05,.70,1.15):gemType<1.5?vec3(.43,.91,.12):vec3(1.05,.11,.24);
+  if(coreFlag>.5){
+   low=mix(vec3(.015,.19,.09),vec3(.025,.055,.32),smoothstep(-.5,.5,q.x));
+   high=mix(vec3(.08,1.05,.48),vec3(.035,.65,1.25),smoothstep(-.5,.5,q.x));
+  }
+  vec3 palette=mix(low,high,gradient);
+  float faceTone=.62+.68*facetId;
+  float heart=exp(-2.2*dot(q.xy,q.xy));
+  float lineA=abs(dot(q,vec3(.77,-.44,.63))-.12);
+  float lineB=abs(dot(q,vec3(-.69,.55,.72))+.19);
+  float angularA=(1.-smoothstep(.012,.036,lineA))*smoothstep(-.60,.05,q.y);
+  float angularB=(1.-smoothstep(.009,.027,lineB))*(1.-smoothstep(.1,.68,q.y));
+  float glint=max(angularA,angularB)*(.40+.60*facetId);
+  float activation=coreFlag>.5?.72:smoothstep(.45,1.35,uPower);
+  c=c*(.78+.22*faceTone)+palette*faceTone*(.18+.36*heart)*( .45+.55*activation);
+  c+=mix(high,vec3(.87,.96,1.),.72)*glint*(.16+.48*activation);
+  c+=high*heart*activation*(.12+.05*sin(uTime*1.9+q.y*2.));
+ }
+ vec3 colour=pow(max(c,vec3(0.))/(1.+max(c,vec3(0.))),vec3(.50));
  if(m>=9.5&&m<12.5&&uPower>1.0){float peak=max(c.r,max(c.g,c.b));vec3 chromatic=pow(max(vec3(0.),c)/(1.+peak),vec3(.50));colour=mix(colour,chromatic,.42*smoothstep(1.,1.42,uPower));}
  if(uCavity>.001){vec3 a=uAperture.xyz;float cone=smoothstep(.55,.995,dot(normalize(p+vec3(.00001)),a));float trans=.018+cone*exp(-2.8*length(p-a*1.08))*(.12+.82*uAperture.w);colour=mix(vec3(.003,.006,.008),colour,mix(1.,trans,uCavity));colour+=vec3(.009,.009,.010)*cone*uCavity*uAperture.w*exp(-3.3*length(p-a*1.08));}
  float fog=clamp(uMist*(.74+.26*smoothstep(-1.5,1.5,-p.z)),0.,1.);
@@ -456,7 +485,7 @@ function plate(c,kind,fixed){let b=builder(),m=fixed?3:0;
  if(kind)inlayFace(b,c,14);else castFace(b,c,fixed?15:14);face(b,c,.003,.952,4);
  // The entire face is one uninterrupted cast piece. Only its centre is recessed.
  for(let i=0;i<c.length;i+=Math.max(1,Math.floor(c.length/3))){let q=c[i],a=Math.atan2(q[1],q[0]),r=Math.acos(q[2]);pin(b,a,r*.73,1.126)}
- if(fixed){let z=1.145;const p=(a,r,h)=>v(Math.cos(a)*r,Math.sin(a)*r,h);for(let i=0;i<20;i++){let a=i*T/20,d=(i+1)*T/20;b.quad(p(a,.085,z-.015),p(d,.085,z-.015),p(d,.065,z+.006),p(a,.065,z+.006),1);b.tri(p(a,.065,z+.006),p(d,.065,z+.006),v(0,0,z+.006),3)}}
+
  return b.finish()}
 function socket(c){let b=builder();profile(b,c,[[.005,1.040,1],[.022,1.044,1],[.044,1.023,2],[.067,.988,4],[.098,.912,4],[.145,.765,4]]);rail(b,c,.050,1.020,.0035,5);rail(b,c,.19,.873,.003,3);return b.finish()}
 function seam(c){let b=builder();rail(b,c,.004,1.025,.0065,6);rail(b,c,.008,1.040,.0036,6);return b.finish()}
@@ -493,37 +522,19 @@ function supportFrame(slots,fixed){
   const quad=(p,q,r,t,m)=>{whole.quad(p,q,r,t,m);piece.quad(p,q,r,t,m)};
   for(let i=0;i<c.length;i++){
    let a=c[i],d=c[(i+1)%c.length];
-   // Inset neighbouring guide pairs share an edge in the closed sphere.
-   // Their inner running surfaces remain physically attached on expansion.
-   let outer=[],inner=[];
+   // A narrow cast bearing edge, without cross-braces or hinges.
+   let lip=[],track=[];
    for(let j=0;j<=7;j++){
     let p=unit(mix(a,d,j/7));
-    outer.push(mul(unit(mix(p,n,.040)),.928));
-    inner.push(mul(unit(mix(p,n,.118)),.894));
+    lip.push(mul(unit(mix(p,n,.010)),1.126));
+    track.push(mul(unit(mix(p,n,.045)),.928));
    }
-   tube(outer,.0135,3);tube(inner,.013,3);
-   // A narrow exposed bearing lip follows the seam from the start.
-   let lip=Array.from({length:8},(_,j)=>mul(unit(mix(unit(mix(a,d,j/7)),n,.010)),1.126));
-   let sill=lip.map(p=>mul(p,.976));
-   tube(sill,.018,3);
-   tube(lip,.011,1);
-   for(let j=0;j<7;j++)quad(sill[j],sill[j+1],lip[j+1],lip[j],3);
-   for(let j of [1,4,6])tube([outer[j],sill[j]],.014,3);
-   tube(outer.map(p=>mul(p,1.012)),.0045,1);
-   for(let j=0;j<7;j++)quad(outer[j],outer[j+1],inner[j+1],inner[j],3);
-   for(let j of [1,6]){
-    tube([inner[j],outer[j]],.015,3);
-    tube([outer[j],mul(outer[j],1.034)],.020,1);
-   }
-   let hinge=unit(mix(a,n,.078));
-   tube([mul(hinge,.861),mul(hinge,.947)],.020,3);
-   tube([mul(hinge,.920),mul(hinge,.949)],.024,1);
+   tube(track,.009,3);
+   tube(lip,.007,1);
+   // No rigid web between independently moving sectors: resonance
+   // holds the plates on their spherical path.
   }
-  if(fixed.has(index)){
-   // The locked plate alone carries a load-bearing ram collar.
-   tube([mul(n,.855),mul(n,.905)],.041,3);
-   tube([mul(n,.883),mul(n,.910)],.047,1);
-  }
+  if(fixed.has(index))tube([mul(n,.885),mul(n,.925)],.024,3);
   parts.push(piece.finish());
  }
  let result={whole:whole.finish(),parts};supportCache.set(slots,result);return result
@@ -561,8 +572,8 @@ function linearSupport(radius,material){
  }
  return b.finish()
 }
-const ramShaft=linearSupport(.019,25),ramMid=linearSupport(.026,24),ramBase=linearSupport(.034,24),ramCollar=linearSupport(.039,26),ramMount=linearSupport(.018,3);
-const railOuter=linearSupport(.011,3),railInner=linearSupport(.007,1);
+const ramShaft=linearSupport(.010,25),ramMid=linearSupport(.014,24),ramBase=linearSupport(.019,24),ramCollar=linearSupport(.023,26),ramMount=linearSupport(.012,3);
+const resonanceTip=linearSupport(.021,6);
 const seamLinks=new WeakMap();
 function perimeterLinks(ss){
  if(seamLinks.has(ss))return seamLinks.get(ss);
@@ -767,55 +778,41 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   }
   blend(false)
  }
- // Tiny perimeter telescopes join corresponding edge guides as the
- // truss opens. They never run across the underside of an ordinary tile.
- if(radialTravel>.002){
-  if(fading)blend(true);
-  for(let e of perimeterLinks(ss)){
-   let na=ss[e.a].normal,nb=ss[e.b].normal;if(!included(e.n))continue;
-   let A=mul(unit(mix(e.n,na,.040)),.928),B=mul(unit(mix(e.n,nb,.040)),.928);
-   if(e.a===apertureSlot)A=aperturePoint(A,na,aperture);
-   if(e.b===apertureSlot)B=aperturePoint(B,nb,aperture);
-   A=add(mul(A,scale),offset(na));B=add(mul(B,scale),offset(nb));
-   if(Math.hypot(...sub(A,B))<.003*scale)continue;
-   let middle=mix(A,B,.62),innerStart=mix(A,B,.42),aa=faceAlpha(e.n);
-   draw(railOuter,linkMatrix(A,middle,scale),A,0,aa,.41,cavity);
-   draw(railInner,linkMatrix(innerStart,B,scale),innerStart,0,aa,.54,cavity);
+ // Three discreet actuators per shell. They are recessed while the
+ // puzzle is closed, extend only during calibration/opening and never
+ // span the whole open cavity. Resonance carries the free sectors.
+ let reveal=ease(clamp((radialTravel-.015)/.22));
+ if(reveal>.001){
+  for(let t of fixedTiles.slice(0,3)){
+   let n=ss[t.slot].normal;
+   let cap=(.949+radialTravel)*scale;
+   let extension=Math.min(.29,.09+.20*reveal)*scale;
+   let base=cap-extension;
+   let bodyEnd=base+extension*.52,shaftStart=base+extension*.38;
+   function segment(mesh,z0,z1,seed,power=0,a=1){
+    if(z1-z0>.0005){let A=mul(n,z0),B=mul(n,z1);draw(mesh,linkMatrix(A,B,scale),A,power,a,seed,cavity)}
+   }
+   blend(true);
+   let aa=alpha*reveal*(1-cavity*.28);
+   segment(ramBase,base,bodyEnd,.31,0,aa);
+   segment(ramCollar,bodyEnd-.017*scale,bodyEnd,.42,0,aa);
+   segment(ramShaft,shaftStart,cap,.61,0,aa);
+   segment(ramCollar,cap-.018*scale,cap,.52,0,aa);
+   // Brief, restrained blue-green illumination at the tip of each
+   // guide indicates the non-contact resonance bearing.
+   let ring=(.60+.40*Math.sin(time*.0026+t.slot*1.7))*reveal;
+   if(ring>.01)segment(resonanceTip,base,base+.009*scale,.17,.22+.28*ring,aa*.55);
+   blend(false);
   }
-  blend(false)
  }
- // Inner locked-plate pistons end on the enclosing frame, not the inner core.
- for(let t of fixedTiles){
-  let slot=ss[t.slot],n=slot.normal,root=enclosingBearing(slot,parent);
-  let startR=(root?1.247:.905)*scale+radialTravel*scale;
-  let endR=root?dot(root,n):(1.174+radialTravel)*scale;
-  let length=endR-startR;if(length<=.002*scale)continue;
-  let bodyEnd=startR+length*.58,midStart=startR+length*.36;
-  let midEnd=startR+length*.83,shaftStart=startR+length*.66;
-  let mechanismAlpha=alpha*(1-cavity*.28);
-  function radialSegment(mesh,z0,z1,seed){if(z1-z0>.0005){let A=mul(n,z0),B=mul(n,z1);draw(mesh,linkMatrix(A,B,scale),A,0,mechanismAlpha,seed,cavity)}}
-  if(root&&parent.fly>0)gl.uniform1f(U.uFrontFade,Math.max(frontFade,ease(clamp((parent.fly-.08)/.62))));
-  blend(true);
-  radialSegment(ramBase,startR,bodyEnd,.31);
-  let collar=Math.min(.025*scale,length*.10);
-  radialSegment(ramCollar,bodyEnd-collar,bodyEnd,.42);
-  radialSegment(ramMid,midStart,midEnd,.46);
-  radialSegment(ramCollar,midEnd-collar,midEnd,.48);
-  radialSegment(ramShaft,shaftStart,endR,.61);
-  if(root){
-   let end=mul(n,endR);
-   if(Math.hypot(...sub(root,end))>.001*scale)draw(ramMount,linkMatrix(end,root,scale),end,0,mechanismAlpha,.32,cavity);
-   draw(ballJoint,M(I).map(x=>x*.72),root,0,mechanismAlpha,.42,cavity);
-  }
-  blend(false);gl.uniform1f(U.uFrontFade,frontFade)
- }
- if(route&&mechanical?.feedActive&&pass==='all'){draw(reserveRails(ss,route),M(I),Z,0,alpha,.36,cavity)}
+ // The reserve follows the existing spherical route after the guide
+ // opens, with no overlapping rigid auxiliary rails.
  function tile(t){
   if(!included(t.normal))return;
   let alpha=faceAlpha(t.normal),travel=t.reserve?radialTravel*(t.reserveRise??1):radialTravel,p=add(mul(t.normal,(travel+(t.lift||0))*scale),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;
   let plateMesh=m.plates[t.fixed?4:k];
   if(fading){gl.colorMask(false,false,false,false);gl.depthMask(true);draw(plateMesh,mat,p,power,1,seed,cavity);if(k)draw(gems[k].metal,mat,p,0,1,seed,cavity);gl.colorMask(true,true,true,true);gl.depthMask(false)}
- draw(plateMesh,mat,p,power,alpha,seed,cavity);if(t.fixed){draw(pistons.head,mat,p,0,alpha,seed,cavity)}if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){let t=map.get(i);if(t)tile(t)}for(let t of tt.filter(t=>t.sliding))tile(t)}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}}
+ draw(plateMesh,mat,p,power,alpha,seed,cavity);if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){let t=map.get(i);if(t)tile(t)}for(let t of tt.filter(t=>t.sliding))tile(t)}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}}
 // Closing plate arrives from outside; all tiles lift and rotate about their
 // own normal, then settle without changing the solved board or orientation.
 function closed(l){let s=l.slots[l.hole];return [...l.tiles,{matrix:s.matrix,normal:s.normal,slot:l.hole,id:99,kind:0,fixed:false}]}
@@ -906,7 +903,7 @@ if(assembly&&assembly.layers.length===3){
   shell(next,next.tiles,f>.92?next.targets:[],0,.86*(1-f),deep,null,false,'all',current)
  }
  let parent=previous.at(-1)||null;
- if(calibrationState){shell(current,calibrationState.tiles,[],0,0,next,reserve,fly>0,'all',parent)}else shell(current,tiles,targets,0,0,next,null,false,'all',parent);
+ if(calibrationState){let charge=ease(clamp(transition.progress/transition.calibrationPart/Math.max(.01,transition.focusPart)));let shimmer=.22*charge*(1-.45*fly)*(.85+.15*Math.sin(time*.004));shell(current,calibrationState.tiles,[],shimmer,0,next,reserve,fly>0,'all',parent)}else shell(current,tiles,targets,0,0,next,null,false,'all',parent);
  // Previously opened shells are rendered only in the rear-focus pass.
 }
 // Verify the first real frame, not just successful draw calls. A transparent
