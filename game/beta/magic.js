@@ -149,6 +149,15 @@ window.algarMagic=(()=>{
  const resonanceBeats=[{at:.12,amp:.68},{at:.41,amp:1},{at:.89,amp:.60},{at:1.15,amp:.93},{at:1.60,amp:.78}];
  const resonanceDelay=.23;
  function resonanceEnvelope(t){return t<0||t>.34?0:ease(t/.065)*(1-ease((t-.065)/.275));}
+ // A received wave contracts toward the crystal, then lights its core.
+ function transferWaveState(age,receiver){
+  const duration=receiver?.70:.86;
+  if(age<0||age>duration)return null;
+  const q=age/duration,flow=receiver?1-q:q;
+  const fade=receiver?ease(age/.11)*(1-ease((age-.56)/.14)):ease(age/.11)*(1-ease((age-.12)/.74));
+  return {q,flow,radius:9+flow*100,fade};
+ }
+ function receptionGlow(age){return ease((age-.54)/.065)*(1-ease((age-.605)/.155));}
  function paintTransfer(ctx,w,h,row,time){
   const v=defaults(row),s=h/562.5,point=p=>({x:w*pointClamp(p.x)/100,y:h*pointClamp(p.y)/100}),sources=(row.resolvedSources||v.resonanceSources).map(point),targets=(row.resolvedTargets||v.resonanceTargets).map(point);
   const nearest=(p,list)=>list.reduce((best,q)=>Math.hypot(q.x-p.x,q.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?q:best,list[0]);
@@ -164,9 +173,8 @@ window.algarMagic=(()=>{
    ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,2*r,2*r);
   }
   function wave(p,age,amp,receiver,target){
-   if(age<0||age>.86)return;
-   const q=age/.86,fade=ease(age/.11)*(1-ease((age-.12)/.74));
-   const radius=(9+q*100)*s*size;
+   const waveState=transferWaveState(age,receiver);if(!waveState)return;
+   const {q,flow,fade}=waveState,radius=waveState.radius*s*size;
    if(radius<=0||fade<=.001||strength<=0)return;
    const heading=Math.atan2(target.y-p.y,target.x-p.x);
    const ux=Math.cos(heading),uy=Math.sin(heading),power=Math.min(1,fade*amp*strength);
@@ -177,7 +185,8 @@ window.algarMagic=(()=>{
    function noise(x){const i=Math.floor(x),u=x-i;return (hash(i)*(1-u)+hash(i+1)*u)*2-1;}
    function contour(local,rad,offset){
     const t=local+offset,angle=heading+t;
-    const texture=1+.065*Math.sin(t*3.2-age*4.6)+.035*noise(t*6+age*2.6)+.016*noise(t*19-age*3);
+    const phase=receiver?-.86*flow:age;
+    const texture=1+.065*Math.sin(t*3.2-phase*4.6)+.035*noise(t*6+phase*2.6)+.016*noise(t*19-phase*3);
     const r=rad*texture;
     return {angle,r};
    }
@@ -203,7 +212,7 @@ window.algarMagic=(()=>{
     for(let i=N;i>=0;i--)ctx.lineTo(inner[i][0],inner[i][1]);
     ctx.closePath();ctx.fill();ctx.shadowBlur=0;
    }
-   const drift=.08*Math.sin(age*5+seed),crest=Math.max(.25,(1.6-q*.72)*s);
+   const drift=.08*Math.sin(age*5+seed),crest=Math.max(.25,(1.6-flow*.72)*s);
    // Broken, asymmetrical brush strokes; broad empty intervals remain clear.
    const spans=[[-2.25,-1.34,.40],[-1.24,-.60,.78],[-.52,.40,1],[.49,1.19,.86],[1.30,2.18,.43]];
    for(let i=0;i<spans.length;i++){
@@ -218,10 +227,10 @@ window.algarMagic=(()=>{
   ctx.save();ctx.globalCompositeOperation='lighter';
   let source=0,receiver=0;
   resonanceBeats.forEach(({at,amp},i)=>{
-   // The receiver reproduces exactly the same rhythm, initially weak and then in resonance.
+   // The source sends the rhythm outward; receivers draw each crest inward and glow on arrival.
    const delay=resonanceDelay*Math.max(.42,1-i*.11),gain=Math.min(1,.42+i*.14);
    source+=amp*resonanceEnvelope(time-at);
-   receiver+=amp*gain*resonanceEnvelope(time-at-delay);
+   receiver+=amp*gain*receptionGlow(time-at-delay);
    for(const p of sources)wave(p,time-at,amp,false,nearest(p,targets));for(const p of targets)wave(p,time-at-delay,amp*gain,true,nearest(p,sources));
   });
   const ack=resonanceEnvelope(time-2.02)*.66;
