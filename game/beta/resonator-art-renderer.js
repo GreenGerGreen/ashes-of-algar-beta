@@ -9,7 +9,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity,uMist;uniform vec4 uAperture;
+varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity,uMist,uFrontFade;uniform vec4 uAperture;
 // Workshop illumination: near warm lantern at left, broad blue window at right.
 vec3 lampDir(){return normalize(vec3(-2.8,.85,1.65)-p);}
 vec3 windowDir(){return normalize(vec3(3.8,2.1,2.2)-p);}
@@ -182,6 +182,8 @@ vec3 referenceGlass(vec3 N,vec3 E,vec3 R,out float opacity){
 }
 
 void main(){
+ float frontVisibility=1.-uFrontFade*smoothstep(-.055,0.,p.z);
+ if(frontVisibility<.002)discard;
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=clamp(dot(N,E),0.,1.),rim=pow(1.-nv,3.);
  float key=max(0.,dot(N,lampDir())),fill=max(0.,dot(N,windowDir()));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
@@ -392,10 +394,10 @@ void main(){
  float fog=clamp(uMist*(.74+.26*smoothstep(-1.5,1.5,-p.z)),0.,1.);
  colour=mix(colour,vec3(.195,.218,.221),fog*.76);
  alpha*=1.-fog*.20;
- gl_FragColor=vec4(colour,alpha*uAlpha);
+ gl_FragColor=vec4(colour,alpha*uAlpha*frontVisibility);
 }`;
 function compile(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,VS));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uCoreArt','uCoreArtReady','uSeed','uTime','uPower','uAlpha','uCavity','uAperture','uMist'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
+const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uCoreArt','uCoreArtReady','uSeed','uTime','uPower','uAlpha','uCavity','uAperture','uMist','uFrontFade'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
 const T=Math.PI*2,I=[1,0,0,0,1,0,0,0,1],Z=[0,0,0],v=(x,y,z)=>[x,y,z],add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,n)=>a.map(x=>x*n),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>v(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]),unit=a=>mul(a,1/(Math.hypot(...a)||1)),mix=(a,b,f)=>add(mul(a,1-f),mul(b,f)),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
 function bake(){const N=512,L=N*N,tone=new Float32Array(L);const grain=atob('YmiAMnpEUJhKPoBQdHRWMsh6DqR6AAI4mKo4CHRKpJhQvD6Abj6Aekp0UJKAaCDImA62hiAIFIbsbgh0XIzgRKRoephQXIBEmFCYklZcjLYmmLwmLABu/qpESmiM/ow4mICeelxcRJJiesI4nmiGMozmOEoAFOD+YiaAUPLaJmikYoZ6PjiSXHS2aKSkJmhc/0p6FACq8qQsVj62+EQ+nm5iej4OkpJiwoZ08hQ4sOCwXHoAPv/mRCBQgPiGFICMdJ5KAFywVtSqaOBKCMLC4FC2CADa/qoIaD7U4BQ+qmKwnhQIznSkmKS8eg6YtryMqmIAaP//Sjhihv5oGoCSaM5WAKqeeqRo2pIsevhc4HS8AAj+/84aaFDm2hQ4tmiqpABW1IBodPKqDnrmhryqnlAAhv//OCBQhv5iAoCYgOYaGtqqSlza5j4atraG4HS2AA7y/pgAUGLO1Ag4tmLItgiq5oAmvPhEJoyqULxWwiAAnrzaGj6YdPh0AJKAmOBuhvK2Dp7sXBp6noZ0enR6ADi8tno4koy85kQstnrOmIDa4CZW7JIIYrxWqoxEtgAA5nTURIykev6qAJKMtqposNRcGtS8FFaqjJK2dIBuAIywvJ5Wnm7C8j4gtpi8YpikkhS2+GgsnrCAyM5iqggy5oD4VpKSdPKwAIC2pG50tpIySuC2MnSqdLbgpGKMANrCkqpisGi2/zgyvMJoSryGpCaqwko+toaA4OBKjAgC8oC2kpKSgP+kAJ7UhjKYtoy2jMiMJpJ0gLbstg7sALy2Vsh0yFzC/xoyzs5KYtR6sJK8tm5igICqzvI4kp4A/5iktqp6bviSAKTUmFa2nqS8VrCAjGJ0zqryyAD/AHTajOySkj6q5hpizsJimLCAvJhEkoxWXLCGyPg+aKoA/4yYsHQ4evh0GrzOknS2Ypi2blyYaDh6sIDUqgD+AHT/brY+VmLa7CZuyKqGnpJ6qqp6mIw+aIx6pM4gStQA/7CkmBSAjP9oILywkrZ0sIyqnoy8aFBimHS8qgD4AET/gLZEVqrsyAJiwozIjIa2gMKGhsIgYlCSmOBKYv8A+PiGhiyqvP9KDrCApMJWwpKYsGiSsAA+enTUyBr+PgD/nqo+aNTyvBR0qnrIaGLCXLaASrCYGm56ev96RP8Anv96qhSw1PJKILaAsLA4npJ0tlxWwoaMkkrg/xryngD/zp4+YuDOqghipIbOVlC8Vp6MRICwaKpubv+qIP8ARP90gAjCtuZEIKR0vJgmeoxopGJQqoCGbiyq/wC8mAD/wnQyaJK2vABWmHrIRCaSOJKSMpJ0gIw4FNSGAP8AAv9EbiB6es4+AIB6vJgOSmI4mFBEgHSGOA==');let seed=7911;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};for(let y=0;y<N;y++)for(let x=0;x<N;x++){let gx=(x+Math.floor(y*.39))%64,gy=y%64;gx=gx>31?63-gx:gx;gy=gy>31?63-gy:gy;let detail=(grain.charCodeAt(gy*32+gx)-128)/255;tone[y*N+x]=.57+(rand()-.5)*.03+detail*.18+Math.sin(y*.82+Math.sin(x*.035)*.6)*.014};function stamp(x,y,r,z){let k=Math.ceil(r);for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){let q=(a*a+b*b)/(r*r);if(q<1)tone[((Math.round(y)+b+N)%N)*N+(Math.round(x)+a+N)%N]+=z*(1-q)*(1-q)}}for(let k=0;k<110;k++){let x=rand()*N,y=rand()*N,l=5+rand()*65,a=(rand()-.5)*1.3;for(let j=0;j<l;j++){let f=Math.sin(Math.PI*j/l);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j,1.3,-.26*f);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j+1.5,1.0,.15*f)}}for(let k=0;k<25;k++){let x=rand()*N,y=rand()*N,r=3+rand()*10;stamp(x,y,r,-.14);stamp(x-r*.4,y-r*.4,r*.5,.17)}for(let k=0;k<34;k++){let x=rand()*N,y=rand()*N,r=6+rand()*19;stamp(x,y,r,-.035-rand()*.035);stamp(x-r*.28,y-r*.18,r*.53,.045)}let bytes=new Uint8Array(L*4);for(let i=0;i<L;i++){bytes[i*4]=Math.round(clamp(tone[i])*255);let x=i%N,y=Math.floor(i/N),dx=tone[y*N+(x+1)%N]-tone[y*N+(x+N-1)%N],dy=tone[((y+1)%N)*N+x]-tone[((y+N-1)%N)*N+x];bytes[i*4+1]=Math.round(clamp(.5-dx*1.6)*255);bytes[i*4+2]=Math.round(clamp(.5-dy*1.6)*255);bytes[i*4+3]=Math.round(clamp(.7+(tone[i]-.57)*.8)*255)}let t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D);return t}const tex=bake();gl.uniform1i(U.uWear,0);
 // Load the embedded reference-derived texture independently of the metal atlas.
@@ -600,9 +602,9 @@ function reserveRails(ss,route){
   let path=[];
   for(let leg of route.legs)for(let j=0;j<=12;j++){
    let n=rotateVector(leg.sourceMatrix.slice(6,9),leg.axis,leg.angle*j/12);
-   path.push(mul(unit(add(n,mul(leg.axis,.095*side))),.785));
+   path.push(mul(unit(add(n,mul(leg.axis,.095*side))),.811));
   }
-  b.tube(path,.012,3);b.tube(path.map(p=>mul(p,1.016)),.0045,1);
+  b.tube(path,.008,3);b.tube(path.map(p=>mul(p,1.006)),.003,1);
  }
  let mesh=b.finish();cache.set(key,mesh);return mesh
 }
@@ -618,27 +620,22 @@ function reservePose(route,f){
  let mat=[0,3,6].flatMap(j=>rotateVector(leg.sourceMatrix.slice(j,j+3),leg.axis,leg.angle*q));
  mat=[0,3,6].flatMap(j=>rotateVector(mat.slice(j,j+3),n,leg.twist*q));
  if(p>=1){mat=route.endMatrix.slice();n=mat.slice(6,9)}
- return {matrix:mat,normal:n,slot:route.hole,id:99,kind:0,fixed:false,lift:-.19*(1-rise),extra:Z,reserve:true,sliding:p<1,reserveProgress:p,reserveRise:rise}
+ return {matrix:mat,normal:n,slot:route.hole,id:99,kind:0,fixed:false,lift:-.13*(1-rise),extra:Z,reserve:true,sliding:p<1,reserveProgress:p,reserveRise:rise}
 }
 function linkMatrix(a,b,scale){
  let z=sub(b,a),n=unit(z),x=unit(cross(Math.abs(n[1])>.9?v(1,0,0):v(0,1,0),n)),y=unit(cross(n,x));
  return [...mul(x,scale),...mul(y,scale),...z];
 }
-// Three real radial actuator roots connect to the bearing network on the
-// smaller shell. Non-fixed sectors are carried by the shared articulated
-// truss, never by independent center-to-plate pistons.
-function rootAnchor(n,under,scale){
- if(under?.slots?.length){
-  let anchor=under.slots.reduce((best,s)=>dot(n,s.normal)>dot(n,best.normal)?s:best,under.slots[0]);
-  let m=anchor.matrix,c=anchor.corners.map(p=>unit(v(m[0]*p[0]+m[3]*p[1]+m[6]*p[2],m[1]*p[0]+m[4]*p[1]+m[7]*p[2],m[2]*p[0]+m[5]*p[1]+m[8]*p[2])));
-  let rim=c.map((p,i)=>unit(mix(unit(mix(p,c[(i+1)%c.length],4/7)),anchor.normal,.040)));
-  let edge=rim.reduce((best,p)=>dot(n,p)>dot(n,best)?p:best,rim[0]),r=under.scale??scale*.62;
-  return mul(add(mul(edge,.928),mul(anchor.normal,under.travel||0)),r)
- }
- let basis=coreBasis||I,anchors=Array.from({length:16},(_,i)=>{let a=T*i/16;return v(.432*Math.cos(a),.432*Math.sin(a),-.235)});
- let world=p=>v(basis[0]*p[0]+basis[3]*p[1]+basis[6]*p[2],basis[1]*p[0]+basis[4]*p[1]+basis[7]*p[2],basis[2]*p[0]+basis[5]*p[1]+basis[8]*p[2]);
- let roots=anchors.map(p=>mul(world(p),1.10*scale));
- return roots.reduce((best,p)=>dot(n,p)>dot(n,best)?p:best,roots[0])
+// Bearing on the real seam telescope joining two outer guide sectors.
+function enclosingBearing(slot,parent){
+ const e=slot.outerBearing;if(!e||!parent)return null;
+ let na=parent.slots[e.a].normal,nb=parent.slots[e.b].normal;
+ let A=mul(unit(mix(e.n,na,.040)),.928),B=mul(unit(mix(e.n,nb,.040)),.928);
+ let aperture=parent.mechanical?.aperture??1,hole=parent.mechanical?.hole??-1;
+ if(e.a===hole)A=aperturePoint(A,na,aperture);
+ if(e.b===hole)B=aperturePoint(B,nb,aperture);
+ let travel=parent.travel||0;
+ return mul(mix(add(A,mul(na,travel)),add(B,mul(nb,travel)),.5),parent.scale)
 }
 function rejectionFlash(c,k){
  let b=builder();
@@ -750,14 +747,16 @@ function dispose(){canvas.remove();try{releaseFocus();if(focusProgram){gl.delete
 return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition,reserve,opened=[],coreOrientation}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);let activeScale=Math.pow(.62,phase),zoomScale=assembly?activeScale+(1-activeScale)*ease(clamp((assembly.progress-.46)/.51)):activeScale;
 gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);coreBasis=coreOrientation||coreBasis||I;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
-function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,persistent=false,mechanical=null,pass='all'){
+function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,persistent=false,mechanical=null,pass='all',parent=null){
  if(alpha<.005)return;
  gl.uniform1f(U.uMist,compact?0:ease(clamp((fly-.23)/.77))*.30);
+ let frontFade=pass==='rear'?1:persistent?ease(clamp((fly-.08)/.62)):0;
+ gl.uniform1f(U.uFrontFade,frontFade);
  let fixedTiles=tt.filter(t=>t.fixed),fixedSet=new Set(fixedTiles.map(t=>t.slot)),m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],flashes=[],fading=persistent||alpha<.999;
  last=null;let guides=supportFrame(ss,fixedSet),radialTravel=mechanical?.travel??(compact?.70:1.22)*ease(fly),aperture=mechanical?.aperture??1,apertureSlot=mechanical?.hole??-1;
- function included(n){let z=dot(n,F);return pass==='all'||(pass==='rear'?z<-.08:z>=-.08)}
+ function included(n){return true} // Per-fragment clipping preserves rear portions of edge sectors.
  function offset(n){return mul(n,radialTravel*scale)}
- function faceAlpha(n){return alpha*(persistent?1-.70*ease(clamp((dot(n,F)+.12)/.86))*ease(clamp((fly-.28)/.72)):1)}
+ function faceAlpha(n){return alpha}
  // The perimeter truss remains present at every opening. All its pieces
  // follow exactly the same transform as the corresponding plate.
  if(radialTravel<.0001&&aperture===1&&pass==='all'){if(fading)blend(true);draw(guides.whole,M(I),Z,0,alpha,.43,cavity);blend(false)}
@@ -785,33 +784,31 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   }
   blend(false)
  }
- // The little cap on a locked plate is the end of one coaxial telescope.
- // The only non-coaxial part is a small, dark attachment to the inner
- // bearing rail. It does not get stretched into a diagonal piston.
+ // Inner locked-plate pistons end on the enclosing frame, not the inner core.
  for(let t of fixedTiles){
-  let n=ss[t.slot].normal;if(!included(n))continue;
-  let root=rootAnchor(n,under,scale),endR=(1.174+radialTravel+Math.max(0,t.lift||0))*scale;
-  let startR=Math.min(endR-.19*scale,Math.max(.49*scale,dot(root,n)+.014*scale)),start=mul(n,startR);
-  let length=endR-startR;
-  let bodyLength=Math.min(length*.78,.43*scale),bodyEnd=startR+bodyLength;
-  let midStart=Math.max(startR+.025*scale,bodyEnd-.11*scale);
-  let midEnd=Math.min(endR-.035*scale,midStart+Math.max(.13*scale,(endR-midStart)*.63));
-  let shaftStart=Math.max(midStart,midEnd-.12*scale);
-  let mechanismAlpha=alpha*(1-cavity*.28)*(persistent?.82+.18*faceAlpha(n):1);
+  let slot=ss[t.slot],n=slot.normal,root=enclosingBearing(slot,parent);
+  let startR=(root?1.247:.905)*scale+radialTravel*scale;
+  let endR=root?dot(root,n):(1.174+radialTravel)*scale;
+  let length=endR-startR;if(length<=.002*scale)continue;
+  let bodyEnd=startR+length*.58,midStart=startR+length*.36;
+  let midEnd=startR+length*.83,shaftStart=startR+length*.66;
+  let mechanismAlpha=alpha*(1-cavity*.28);
   function radialSegment(mesh,z0,z1,seed){if(z1-z0>.0005){let A=mul(n,z0),B=mul(n,z1);draw(mesh,linkMatrix(A,B,scale),A,0,mechanismAlpha,seed,cavity)}}
+  if(root&&parent.fly>0)gl.uniform1f(U.uFrontFade,Math.max(frontFade,ease(clamp((parent.fly-.08)/.62))));
   blend(true);
-  if(Math.hypot(...sub(root,start))>.005){
-   draw(ramMount,linkMatrix(root,start,scale),root,0,mechanismAlpha,.32,cavity);
+  radialSegment(ramBase,startR,bodyEnd,.31);
+  let collar=Math.min(.025*scale,length*.10);
+  radialSegment(ramCollar,bodyEnd-collar,bodyEnd,.42);
+  radialSegment(ramMid,midStart,midEnd,.46);
+  radialSegment(ramCollar,midEnd-collar,midEnd,.48);
+  radialSegment(ramShaft,shaftStart,endR,.61);
+  if(root){
+   let end=mul(n,endR);
+   if(Math.hypot(...sub(root,end))>.001*scale)draw(ramMount,linkMatrix(end,root,scale),end,0,mechanismAlpha,.32,cavity);
    draw(ballJoint,M(I).map(x=>x*.72),root,0,mechanismAlpha,.42,cavity);
   }
-  radialSegment(ramBase,startR,bodyEnd,.31);
-  radialSegment(ramCollar,bodyEnd-.034*scale,bodyEnd,.42);
-  radialSegment(ramMid,midStart,midEnd,.46);
-  radialSegment(ramCollar,midEnd-.024*scale,midEnd,.48);
-  radialSegment(ramShaft,shaftStart,endR,.61);
-  blend(false)
+  blend(false);gl.uniform1f(U.uFrontFade,frontFade)
  }
-
  if(route&&mechanical?.feedActive&&pass==='all'){draw(reserveRails(ss,route),M(I),Z,0,alpha,.36,cavity)}
  function tile(t){
   if(!included(t.normal))return;
@@ -834,10 +831,10 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
  let aperture=1+clearance*tune*(1-unlock);
  let result=tt.map(t=>({...t,lift:0,extra:Z}));
  // The spare only appears after the truss has cleared its travel path.
- if(tune>=.94){
+ if(tune>=1){
   let seal=reservePose(route,feed);result.push(seal);
  }
- return {tiles:result,travel,aperture,hole:h,feedActive:tune>=.94,feed};
+ return {tiles:result,travel,aperture,hole:h,feedActive:tune>=1&&feed<1,feed};
 }
 
 function finalRays(l,power){gl.uniform1f(U.uMist,0);if(power<.01)return;let curtains=seamCurtains(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let ray of curtains)draw(ray.mesh,I,Z,power,1,ray.seed,0);blend(false)}
@@ -848,10 +845,11 @@ function coreDraw(scale,lit){gl.uniform1f(U.uMist,0);if(!coreBasis){coreBasis=[v
 function physical(l,i,fly=0,compact=false){
  return l?{...l,scale:Math.pow(.62,i),fly,travel:(compact?.70:1.22)*ease(fly),compact}:null
 }
-function shell(l,tt,gg=[],power=0,cavity=0,under=null,route=null,persistent=false,pass='all'){
- if(l)layer(l.slots,tt,gg,l.scale,l.fly,power,-1,1,l.compact,cavity,under,route,persistent,l.mechanical||{travel:l.travel},pass)
+function shell(l,tt,gg=[],power=0,cavity=0,under=null,route=null,persistent=false,pass='all',parent=null){
+ if(l)layer(l.slots,tt,gg,l.scale,l.fly,power,-1,1,l.compact,cavity,under,route,persistent,l.mechanical||{travel:l.travel},pass,parent);
+ gl.uniform1f(U.uFrontFade,0)
 }
-function parked(l,under,pass='all'){if(l)shell(l,closed(l),[],0,0,under,null,true,pass)}
+function parked(l,under,pass='rear',parent=null){if(l)shell(l,closed(l),[],0,0,under,null,true,pass,parent)}
 function drawRearFocus(previous,current){
  if(!previous.length)return false;
  let target=prepareFocus(w,h);if(!target)return false;
@@ -861,7 +859,7 @@ function drawRearFocus(previous,current){
   gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);gl.viewport(0,0,target.w,target.h);
   gl.clearColor(0,0,0,0);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);last=null;
-  for(let i=previous.length-1;i>=0;i--)parked(previous[i],previous[i+1]||current,'rear');
+  for(let i=previous.length-1;i>=0;i--)parked(previous[i],previous[i+1]||current,'rear',previous[i-1]||null);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   let f=focusProgram;gl.useProgram(f.program);gl.bindBuffer(gl.ARRAY_BUFFER,f.buf);
@@ -888,8 +886,8 @@ if(assembly&&assembly.layers.length===3){
   let c=calibration(ls[2].slots,ls[2].tiles,ls[2].hole,1,true,ls[2].reserve,.28,.28,.30);tt=c.tiles;l2.travel+=c.travel*settle;l2.mechanical={travel:l2.travel,aperture:1};
  }
  coreDraw(l2.scale*1.10,1.10+.10*Math.sin(time*.0028));
- shell(l2,tt,[],0,0,null,null,fly2>.05);
- shell(l1,closed(l1),[],0,0,l2,null,true);
+ shell(l2,tt,[],0,0,null,null,fly2>.05,'all',l1);
+ shell(l1,closed(l1),[],0,0,l2,null,true,'all',l0);
  shell(l0,closed(l0),[],power,0,l1,null,true);
  if(p>.97)finalRays(ls[0],power*ease((p-.97)/.03))
 }else{
@@ -899,18 +897,17 @@ if(assembly&&assembly.layers.length===3){
  let calibrationState=null;
  if(transition&&reserve){let cal=clamp(transition.progress/transition.calibrationPart);calibrationState=calibration(slots,tiles,holeIndex,cal,phase===2,reserve,transition.focusPart,transition.tunePart,transition.sealPart);current.travel=calibrationState.travel*(1-ease(fly))+current.travel;current.mechanical={...calibrationState,travel:current.travel};}
  let rearBlurred=drawRearFocus(previous,current);
+ if(!rearBlurred)for(let i=previous.length-1;i>=0;i--)parked(previous[i],previous[i+1]||current,'rear',previous[i-1]||null);
  if(phase===2)coreDraw(current.scale*1.10,1.10);
- if(deep)shell(deep,deep.tiles,[],0,1,null);
+ if(deep)shell(deep,deep.tiles,[],0,1,null,null,false,'all',next);
  if(next){
   let cal=transition?clamp(transition.progress/transition.calibrationPart):0;
   let f=transition?Math.max(.56*ease(clamp((cal-transition.focusPart)/Math.max(.01,transition.tunePart))),ease(clamp((fly-.04)/.73))):0;
-  shell(next,next.tiles,f>.92?next.targets:[],0,.86*(1-f),deep)
+  shell(next,next.tiles,f>.92?next.targets:[],0,.86*(1-f),deep,null,false,'all',current)
  }
- if(calibrationState){shell(current,calibrationState.tiles,[],0,0,next,reserve,fly>0)}else shell(current,tiles,targets,0,0,next);
- // Draw expanded enclosing shells from inside to outside. All previous
- // frames, locked plates and their rams remain in the scene, even while
- // the player solves a deeper layer. They close in the final assembly.
- for(let i=previous.length-1;i>=0;i--)parked(previous[i],previous[i+1]||current,rearBlurred?'front':'all')
+ let parent=previous.at(-1)||null;
+ if(calibrationState){shell(current,calibrationState.tiles,[],0,0,next,reserve,fly>0,'all',parent)}else shell(current,tiles,targets,0,0,next,null,false,'all',parent);
+ // Previously opened shells are rendered only in the rear-focus pass.
 }
 // Verify the first real frame, not just successful draw calls. A transparent
 // framebuffer means that the host should switch to the previous renderer.
