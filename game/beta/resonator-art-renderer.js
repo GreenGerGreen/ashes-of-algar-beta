@@ -107,78 +107,81 @@ vec3 sharpArt(vec3 x){
  vec3 near=(artAt(x+vec3(pixel,0.,0.))+artAt(x-vec3(pixel,0.,0.))+artAt(x+vec3(0.,pixel,0.))+artAt(x-vec3(0.,pixel,0.)))*.25;
  return clamp(c+clamp((c-near)*1.12,vec3(-.080),vec3(.080)),0.,1.);
 }
+float coreEdgeDistance(vec3 pos,vec3 faceNormal){
+ float d=2.;
+ {vec4 plane=vec4(-0.1639367,0.8662948,0.4718666,0.3950501);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.7986339,0.5910965,0.1130880,0.3830711);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.2514185,0.8723974,0.4191795,0.3870700);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.1166067,0.8837324,-0.4532327,0.4093144);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.0396665,0.8195122,-0.5716873,0.3979971);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.6734464,0.6427936,-0.3650839,0.3922579);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.2079939,0.2897727,0.9342218,0.3757447);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.8543710,0.4452876,0.2678977,0.3807382);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.3241231,0.2378318,0.9156311,0.3739013);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.7890510,0.2437313,0.5639092,0.3363017);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.8582944,0.1172629,-0.4995800,0.3960828);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.7852372,0.2251229,0.5768208,0.3358067);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.6028946,0.0708838,0.7946657,0.3550294);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.1845477,0.2827016,-0.9412874,0.4374512);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.7047421,-0.1372606,-0.6960590,0.3631723);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.7453367,-0.1141196,-0.6568485,0.3648793);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.7644819,0.0971264,-0.6372863,0.4440353);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.2408919,-0.3000933,-0.9229925,0.4131762);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.8272191,-0.5614918,-0.0208675,0.3573151);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.1528382,-0.5064174,-0.8486353,0.3877799);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.3926159,-0.4887966,-0.7790576,0.3882695);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.8151599,-0.5789605,-0.0178645,0.3546748);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.3919020,-0.6703807,0.6300814,0.3817123);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.8938731,-0.4312317,0.1225975,0.4459567);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(0.5052592,-0.7734252,-0.3827879,0.3931083);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.1772119,-0.8060530,0.5646897,0.3791591);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.3153895,-0.9037431,0.2894442,0.3959762);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ {vec4 plane=vec4(-0.2472865,-0.9680666,0.0411879,0.4211611);if(dot(plane.xyz,faceNormal)<.9995)d=min(d,abs(plane.w-dot(plane.xyz,pos)));}
+ return d;
+}
+// Faceted, painted-looking crystal with a clear luminous heart. Light
+// follows actual planar facets and internal refracted angular surfaces.
 vec3 referenceGlass(vec3 N,vec3 E,vec3 R,out float opacity){
- vec3 V=normalize(localEye),F=normalize(localN);
- if(dot(V,F)<0.)F=-F;
+ vec3 F=normalize(localN),V=normalize(localEye);
+ if(dot(F,V)<0.)F=-F;
  vec3 inside=refract(-V,F,.625);
  float distanceToRear=1.5;vec3 rearN=vec3(0.,0.,-1.);
  coreExit(local+inside*.0004,inside,distanceToRear,rearN);
- float depth=clamp(distanceToRear,.012,1.02);
- vec3 rear=local+inside*depth,mid=local+inside*depth*.57;
- vec3 faceShift=(F-local*dot(F,local)/max(.001,dot(local,local)))*.016;
- vec3 art=sharpArt(local+faceShift);
- float artLuma=dot(art,vec3(.2126,.7152,.0722));
- art=clamp(mix(vec3(artLuma),art,1.22),0.,1.);
- float stria=mineralNoise(mid*13.2+vec3(3.2,8.1,1.7))-.5;
- float wave=mineralNoise(mid*6.8+vec3(1.1,3.8,7.2))-.5;
- vec3 shift=vec3(stria*.035,wave*.041,-stria*.023)*smoothstep(.06,.50,depth);
- vec3 interior=sharpArt(rear+shift+rearN*.013),deeper=artAt(mid+shift*.6);
- interior=clamp(mix(vec3(dot(interior,vec3(.2126,.7152,.0722))),interior,1.16),0.,1.);
- // Color-selective transmission, not a transparent image overlay.
- vec3 absorb=vec3(0.);
- float dense=0.;
- for(int j=0;j<4;j++){
-  float f=(float(j)+.5)*.25;
-  vec3 q=local+inside*depth*f;
-  float coarse=mineralNoise(q*7.2+vec3(2.1,7.3,3.6));
-  float inclusion=smoothstep(.48,.80,coarse);
-  vec3 sampleArt=artAt(q+shift*f);
-  float lum=dot(sampleArt,vec3(.2126,.7152,.0722));
-  float pigment=smoothstep(.08,.48,lum);
-  vec3 hue=mix(vec3(.024,.74,.34),vec3(.025,.34,.96),smoothstep(-.30,.30,q.x));
-  absorb+=(vec3(1.)-hue)*(.43+.72*pigment)*depth*.25+vec3(.08+1.7*inclusion)*depth*.25;
-  dense+=inclusion*.25;
- }
- vec3 trans=exp(-absorb);
- float nv=clamp(dot(N,E),0.,1.),grazing=pow(1.-nv,4.);
- float fresnel=.042+.958*pow(1.-nv,5.);
- float warm=max(0.,dot(N,lampDir())),cool=max(0.,dot(N,windowDir()));
- float sheen=pow(max(0.,dot(N,normalize(E+windowDir()))),88.);
- float lanternGlint=pow(max(0.,dot(N,normalize(E+lampDir()))),112.);
- vec3 leave=refract(inside,-rearN,1.6);
- float tir=1.-step(.001,length(leave));
- vec3 bend=tir>.5?reflect(inside,-rearN):leave;
- vec3 light=glassEnvironment(normalize(uView*uModel*bend),.035);
- vec3 bounce=glassEnvironment(normalize(uView*uModel*reflect(inside,-rearN)),.055);
- float lum=dot(art,vec3(.2126,.7152,.0722));
- float window=smoothstep(.13,.59,lum);
- float clearZone=(1.-dense)*smoothstep(.16,.68,dot(interior,vec3(.2126,.7152,.0722)));
- vec3 base=artLinear(art),internal=artLinear(interior);
- // Allow underlying structures to show through the thinner regions while
- // retaining the rich reference palette in the dense interior.
- float facetTone=.94+.09*mineralHash(floor(F*29.+.5));
- vec3 colour=base*facetTone*(vec3(.77)+vec3(.19,.12,.05)*warm+vec3(.045,.13,.21)*cool);
- colour*=mix(1.09,.85,clearZone);
- colour+=internal*trans*vec3(.046,.27,.33)*(.38+.62*window);
- colour+=light*trans*vec3(.038,.14,.19)*(.24+.76*clearZone);
- colour+=bounce*trans*vec3(.026,.10,.13)*(.15+.45*tir);
- float pulse=.82+.18*sin(uTime*1.65+local.y*6.+local.x*4.+depth*4.);
- float planeA=cleavage(local,inside,depth,normalize(vec3(.65,-.48,.57)),-.045,.34);
- float planeB=cleavage(local,inside,depth,normalize(vec3(-.37,.78,.51)),.095,.27);
- float fleck=smoothstep(.81,.96,mineralNoise(mid*26.3+vec3(5.2,3.1,8.4)));
- vec3 tint=mix(vec3(.035,.80,.52),vec3(.055,.48,1.),smoothstep(-.30,.30,local.x));
- colour+=artLinear(deeper)*vec3(.025,.095,.13)*(planeA+planeB)*trans*pulse;
- // A displaced image at the cleavage boundaries creates sharp, irregular
- // refractive detail inside the volume instead of another painted surface.
- vec3 micro=artAt(mid+shift+inside*.026);
- vec3 microEdge=abs(micro-deeper);
- colour+=artLinear(clamp(microEdge*1.8,0.,.85))*tint*(.15+.35*planeA+.25*planeB)*trans;
- colour+=tint*(.06*planeA+.045*planeB+.016*fleck)*window*pulse;
- colour+=glassEnvironment(R,.021)*fresnel*.38+vec3(.32,.68,.94)*sheen*.36;
- colour+=vec3(.95,.60,.29)*lanternGlint*.23;
- // Stable, thickness-dependent alpha: never driven by the light pulse.
- opacity=clamp(.67+.24*dense+.12*smoothstep(.16,.76,depth)+.18*grazing-.25*clearZone,.48,.985);
- return max(colour,vec3(0.));
+ float depth=clamp(distanceToRear,.006,1.02);
+ vec3 mid=local+inside*depth*.52,rear=local+inside*depth;
+ float hue=smoothstep(-.30,.31,local.x+.18*local.y);
+ vec3 dark=mix(vec3(.006,.085,.065),vec3(.025,.013,.21),hue);
+ vec3 vivid=mix(vec3(.015,.66,.29),vec3(.032,.27,1.05),hue);
+ vec3 bright=mix(vec3(.21,1.55,.88),vec3(.13,1.03,1.88),hue);
+ float faceId=mineralHash(floor(F*31.+.5));
+ float faceLight=.30+.70*clamp(.5+.5*dot(F,normalize(vec3(-.50,.78,.62))),0.,1.);
+ float faceTone=.35+.95*faceId;
+ float gradient=smoothstep(-.42,.48,local.y+.22*local.x);
+ float heart=exp(-dot(mid*vec3(3.0,2.4,2.9),mid*vec3(3.0,2.4,2.9)))*smoothstep(.025,.32,depth);
+ vec3 art=artAt(mid);
+ float artTone=uCoreArtReady>.5?dot(art,vec3(.2126,.7152,.0722)):.4;
+ // Intersect a few large internal cleavage planes rather than layering
+ // noisy textures: each plane forms a sharp, stable angular reflection.
+ float A=cleavage(local,inside,depth,normalize(vec3(.65,-.48,.57)),-.045,.39);
+ float B=cleavage(local,inside,depth,normalize(vec3(-.37,.78,.51)),.095,.32);
+ float C=cleavage(local,inside,depth,normalize(vec3(.24,.35,-.91)),-.12,.26);
+ float innerPlanes=clamp(A*.95+B*.72+C*.54,0.,1.4);
+ float edgeD=coreEdgeDistance(local,F);
+ float edge=(1.-smoothstep(.0025,.013,edgeD));
+ float edgeHalo=(1.-smoothstep(.006,.032,edgeD));
+ float nDot=clamp(dot(N,E),0.,1.);
+ float fresnel=.04+.96*pow(1.-nDot,5.);
+ float pulse=.91+.09*sin(uTime*1.65+mid.y*5.0+mid.x*3.0);
+ float sparkle=smoothstep(.86,.98,mineralNoise(mid*27.+vec3(5.2,3.1,8.4)))*heart;
+ vec3 c=mix(dark,vivid,.18+.52*gradient)*faceTone*(.52+.48*faceLight);
+ c+=bright*heart*(.68+.26*artTone)*pulse;
+ c+=vivid*(.10+.16*gradient)*smoothstep(.015,.36,depth);
+ c+=mix(bright,vec3(.88,.96,1.),.66)*innerPlanes*(.44+.40*heart);
+ c+=mix(bright,vec3(.91,.97,1.),.76)*edge*(.40+.75*faceLight);
+ c+=bright*edgeHalo*.14;
+ c+=glassEnvironment(R,.032)*fresnel*.25+vec3(.85,.96,1.)*sparkle*.6;
+ opacity=clamp(.79+.16*faceTone+.045*fresnel-.09*heart,.73,.99);
+ return max(c,vec3(0.));
 }
 
 void main(){
@@ -271,7 +274,7 @@ void main(){
  }
  else if(m<5.5){c=vec3(.075,.061,.043)*(vec3(.10)+vec3(.65,.40,.19)*key+vec3(.23,.43,.70)*fill)+studio(R,.63)*vec3(.045,.038,.027);}
  else if(m<6.5){float wave=.50+.50*sin(uTime*3.1+local.y*9.+local.x*7.);vec3 light=mix(vec3(.015,.72,1.8),vec3(.07,1.9,.47),wave);c=light*(.28+3.4*uPower);}
- else if(m>12.5&&m<13.5&&uCoreArtReady>.5){c=referenceGlass(N,E,R,alpha);}
+ else if(m>12.5&&m<13.5){c=referenceGlass(N,E,R,alpha);}
  else {
   float k=mod(floor(m+.5)-7.,3.),isCore=step(12.5,m);
   vec3 localView=normalize(localEye),surface=normalize(localN);
@@ -391,7 +394,7 @@ void main(){
  // Painted crystal reference: deep saturated base, distinct facets,
  // sharp internal white/cyan fracture highlights and luminous center.
  // All pattern coordinates are object-local, not screen-projected.
- if(m>=9.5&&m<13.5){
+ if(m>=9.5&&m<12.5){
   float coreFlag=step(12.5,m);
   float gemType=clamp(floor(m+.5)-10.,0.,2.);
   vec3 q=mix(vec3(local.xy*5.5,(local.z-1.11)*12.),local*2.15,coreFlag);
@@ -531,10 +534,17 @@ function supportFrame(slots,fixed){
    }
    tube(track,.009,3);
    tube(lip,.007,1);
+   // Two short, recessed connecting ribs follow this guide sector.
+   // Their upper ends stop at the edge, outside the plate's inner bevel.
+   for(let j of [1,6]){
+    let p=unit(mix(a,d,j/7)),end=mul(unit(mix(p,n,.010)),1.126);
+    let inner=mul(unit(mix(p,n,.010)),.928);
+    tube([track[j],inner,end],.0055,3);
+   }
    // No rigid web between independently moving sectors: resonance
    // holds the plates on their spherical path.
   }
-  if(fixed.has(index))tube([mul(n,.885),mul(n,.925)],.024,3);
+  if(fixed.has(index))tube([mul(n,.923),mul(n,.952)],.024,3);
   parts.push(piece.finish());
  }
  let result={whole:whole.finish(),parts};supportCache.set(slots,result);return result
@@ -728,12 +738,12 @@ function prepareFocus(w,h){
   if(!focusProgram){
    let program=gl.createProgram();
    gl.attachShader(program,compile(gl.VERTEX_SHADER,'attribute vec2 aQuad;varying vec2 uv;void main(){uv=aQuad*.5+.5;gl_Position=vec4(aQuad,0.,1.);}'));
-   gl.attachShader(program,compile(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 uv;uniform sampler2D uBack;uniform vec2 uStep;void main(){vec4 c=texture2D(uBack,uv)*.25;c+=(texture2D(uBack,uv+vec2(uStep.x,0.))+texture2D(uBack,uv-vec2(uStep.x,0.))+texture2D(uBack,uv+vec2(0.,uStep.y))+texture2D(uBack,uv-vec2(0.,uStep.y)))*.125;c+=(texture2D(uBack,uv+uStep)+texture2D(uBack,uv-uStep)+texture2D(uBack,uv+vec2(uStep.x,-uStep.y))+texture2D(uBack,uv+vec2(-uStep.x,uStep.y)))*.0625;gl_FragColor=c;}'));
+   gl.attachShader(program,compile(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 uv;uniform sampler2D uBack;uniform vec2 uStep;void main(){vec4 c=texture2D(uBack,uv)*.32;vec2 x=vec2(uStep.x,0.),y=vec2(0.,uStep.y);c+=(texture2D(uBack,uv+x)+texture2D(uBack,uv-x)+texture2D(uBack,uv+y)+texture2D(uBack,uv-y))*.11;c+=(texture2D(uBack,uv+x+y)+texture2D(uBack,uv+x-y)+texture2D(uBack,uv-x+y)+texture2D(uBack,uv-x-y))*.05;c+=(texture2D(uBack,uv+2.*x)+texture2D(uBack,uv-2.*x)+texture2D(uBack,uv+2.*y)+texture2D(uBack,uv-2.*y))*.01;gl_FragColor=c;}'));
    gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('background focus shader');
    let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
    focusProgram={program,buf,a:gl.getAttribLocation(program,'aQuad'),step:gl.getUniformLocation(program,'uStep'),sampler:gl.getUniformLocation(program,'uBack')}
   }
-  let fw=Math.max(2,Math.round(w*.58)),fh=Math.max(2,Math.round(h*.58));
+  let fw=Math.max(2,w),fh=Math.max(2,h);
   if(!focusTarget||focusTarget.w!==fw||focusTarget.h!==fh){
    releaseFocus();
    let texture=gl.createTexture(),depth=gl.createRenderbuffer(),fbo=gl.createFramebuffer();
@@ -760,7 +770,7 @@ gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
 function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,persistent=false,mechanical=null,pass='all',parent=null){
  if(alpha<.005)return;
- gl.uniform1f(U.uMist,compact?0:ease(clamp((fly-.23)/.77))*.30);
+ gl.uniform1f(U.uMist,compact?0:ease(clamp((fly-.23)/.77))*.095);
  let frontFade=pass==='rear'?1:persistent?ease(clamp((fly-.08)/.62)):0;
  gl.uniform1f(U.uFrontFade,frontFade);
  let fixedTiles=tt.filter(t=>t.fixed),fixedSet=new Set(fixedTiles.map(t=>t.slot)),m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],flashes=[],fading=persistent||alpha<.999;
@@ -768,42 +778,44 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
  function included(n){return true} // Per-fragment clipping preserves rear portions of edge sectors.
  function offset(n){return mul(n,radialTravel*scale)}
  function faceAlpha(n){return alpha}
- // The perimeter truss remains present at every opening. All its pieces
- // follow exactly the same transform as the corresponding plate.
- if(radialTravel<.0001&&aperture===1&&pass==='all'){if(fading)blend(true);draw(guides.whole,M(I),Z,0,alpha,.43,cavity);blend(false)}
- else{
-  if(fading)blend(true);
-  for(let i of ss.map((_,i)=>i).sort((a,b)=>dot(ss[a].normal,F)-dot(ss[b].normal,F))){
-   let n=ss[i].normal,p=offset(n);if(!included(n))continue;let mat=i===apertureSlot&&aperture>1?apertureMatrix(n,aperture,scale):M(I);draw(guides.parts[i],mat,p,0,faceAlpha(n),.43,cavity);
+ // All solid frame components write depth, including in the rear-focus
+ // framebuffer. Front clipping is the only intentional visibility change.
+ function solid(on){blend(on);gl.depthMask(true)}
+ if(radialTravel<.0001&&aperture===1&&pass==='all'){
+  solid(fading);draw(guides.whole,M(I),Z,0,alpha,.43,cavity);blend(false);
+ }else{
+  solid(fading);
+  for(let i of ss.map((_,i)=>i).sort((a,b)=>dot(ss[b].normal,F)-dot(ss[a].normal,F))){
+   let n=ss[i].normal,p=offset(n);if(!included(n))continue;
+   let mat=i===apertureSlot&&aperture>1?apertureMatrix(n,aperture,scale):M(I);
+   draw(guides.parts[i],mat,p,0,faceAlpha(n),.43,cavity);
   }
   blend(false)
  }
- // Three discreet actuators per shell. They are recessed while the
- // puzzle is closed, extend only during calibration/opening and never
- // span the whole open cavity. Resonance carries the free sectors.
- let reveal=ease(clamp((radialTravel-.015)/.22));
- if(reveal>.001){
-  for(let t of fixedTiles.slice(0,3)){
-   let n=ss[t.slot].normal;
-   let cap=(.949+radialTravel)*scale;
-   let extension=Math.min(.29,.09+.20*reveal)*scale;
-   let base=cap-extension;
-   let bodyEnd=base+extension*.52,shaftStart=base+extension*.38;
-   function segment(mesh,z0,z1,seed,power=0,a=1){
-    if(z1-z0>.0005){let A=mul(n,z0),B=mul(n,z1);draw(mesh,linkMatrix(A,B,scale),A,power,a,seed,cavity)}
-   }
-   blend(true);
-   let aa=alpha*reveal*(1-cavity*.28);
-   segment(ramBase,base,bodyEnd,.31,0,aa);
-   segment(ramCollar,bodyEnd-.017*scale,bodyEnd,.42,0,aa);
-   segment(ramShaft,shaftStart,cap,.61,0,aa);
-   segment(ramCollar,cap-.018*scale,cap,.52,0,aa);
-   // Brief, restrained blue-green illumination at the tip of each
-   // guide indicates the non-contact resonance bearing.
-   let ring=(.60+.40*Math.sin(time*.0026+t.slot*1.7))*reveal;
-   if(ring>.01)segment(resonanceTip,base,base+.009*scale,.17,.22+.28*ring,aa*.55);
-   blend(false);
+ // Constant mounting points, a recessed sleeve, and one sliding shaft.
+ // The body and shaft remain opaque; changing extension never deletes
+ // a bridge. Collapsed cylinders sit behind the fixed plate, not on it.
+ let reveal=ease(clamp(radialTravel/.26));
+ for(let t of fixedTiles.slice(0,3)){
+  let n=ss[t.slot].normal;
+  let cap=(.925+radialTravel)*scale;
+  let extension=(.078+.20*reveal)*scale;
+  let base=cap-extension,bodyEnd=base+.062*scale;
+  let shaftStart=bodyEnd-.017*scale;
+  function segment(mesh,z0,z1,seed,power=0,a=1){
+   if(z1-z0>.0005){let A=mul(n,z0),B=mul(n,z1);draw(mesh,linkMatrix(A,B,scale),A,power,a,seed,cavity)}
   }
+  solid(fading);
+  segment(ramBase,base,bodyEnd,.31,0,alpha);
+  segment(ramCollar,bodyEnd-.012*scale,bodyEnd,.42,0,alpha);
+  segment(ramShaft,shaftStart,cap,.61,0,alpha);
+  // A small fixed-end collar is integral with the guide, not a second
+  // coplanar sleeve. The light is an inset thin strip at the other end.
+  if(reveal>.001){
+   let ring=(.60+.40*Math.sin(time*.0026+t.slot*1.7))*reveal;
+   blend(true);segment(resonanceTip,base,base+.006*scale,.17,.22+.28*ring,alpha*ring*.65);
+  }
+  blend(false);
  }
  // The reserve follows the existing spherical route after the guide
  // opens, with no overlapping rigid auxiliary rails.
@@ -811,8 +823,8 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   if(!included(t.normal))return;
   let alpha=faceAlpha(t.normal),travel=t.reserve?radialTravel*(t.reserveRise??1):radialTravel,p=add(mul(t.normal,(travel+(t.lift||0))*scale),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;
   let plateMesh=m.plates[t.fixed?4:k];
-  if(fading){gl.colorMask(false,false,false,false);gl.depthMask(true);draw(plateMesh,mat,p,power,1,seed,cavity);if(k)draw(gems[k].metal,mat,p,0,1,seed,cavity);gl.colorMask(true,true,true,true);gl.depthMask(false)}
- draw(plateMesh,mat,p,power,alpha,seed,cavity);if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});if(fading){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.glass,...args);gl.disable(gl.CULL_FACE)}else glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){let t=map.get(i);if(t)tile(t)}for(let t of tt.filter(t=>t.sliding))tile(t)}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);}if(!fading){blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}}
+  if(fading){gl.depthMask(true)}
+ draw(plateMesh,mat,p,power,alpha,seed,cavity);if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){let t=map.get(i);if(t)tile(t)}for(let t of tt.filter(t=>t.sliding))tile(t)}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}if(power>.01)for(let s of ss)draw(m.seam,M(s.matrix),offset(s.normal),power,alpha);}blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}}
 // Closing plate arrives from outside; all tiles lift and rotate about their
 // own normal, then settle without changing the solved board or orientation.
 function closed(l){let s=l.slots[l.hole];return [...l.tiles,{matrix:s.matrix,normal:s.normal,slot:l.hole,id:99,kind:0,fixed:false}]}
@@ -863,7 +875,7 @@ function drawRearFocus(previous,current){
   for(let k of Object.values(A))if(k!==f.a)gl.disableVertexAttribArray(k);
   gl.enableVertexAttribArray(f.a);gl.vertexAttribPointer(f.a,2,gl.FLOAT,false,0,0);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,target.texture);gl.uniform1i(f.sampler,0);
-  gl.uniform2f(f.step,1.35/target.w,1.35/target.h);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.uniform2f(f.step,1.05*dpi/target.w,1.05*dpi/target.h);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   return true
  }catch(e){focusDisabled=true;return false}
  finally{
