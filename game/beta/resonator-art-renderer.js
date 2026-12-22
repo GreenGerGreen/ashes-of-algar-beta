@@ -709,10 +709,44 @@ function seamCurtains(slots){
 // Irregular, coherent 28-facet cut; identical optical exit planes.
 function coreMesh(){const b=builder(),points=[[0.1246773,0.4796165,0],[0.1824866,0.3533001,0.2519871],[-0.3653228,0.3754346,-0.0770722],[-0.10111,0.2473384,0.3479934],[-0.2266657,0.2573414,-0.3430087],[0.1833433,0.1612966,-0.4522402],[0.4621312,0.0494801,-0.1348507],[-0.0598411,-0.0164064,-0.4579322],[0.3917957,-0.0698496,0.2878056],[-0.4627085,-0.0797469,-0.016602],[0.3333287,-0.1334998,-0.3172481],[-0.0113068,-0.1514618,0.4516978],[-0.3499831,-0.250802,0.203613],[-0.3435517,-0.3517442,-0.1045549],[-0.0411453,-0.4332991,-0.2057872],[0.1088495,-0.4608245,0.047813]];const faces=[[0,3,1,-0.1639367,0.8662948,0.4718666],[0,1,6,0.7986339,0.5910965,0.113088],[0,2,3,-0.2514185,0.8723974,0.4191795],[0,4,2,-0.1166067,0.8837324,-0.4532327],[0,5,4,0.0396665,0.8195122,-0.5716873],[0,6,5,0.6734464,0.6427936,-0.3650839],[1,3,11,0.2079939,0.2897727,0.9342218],[1,8,6,0.854371,0.4452876,0.2678977],[1,11,8,0.3241231,0.2378318,0.9156311],[2,9,3,-0.789051,0.2437313,0.5639092],[2,4,9,-0.8582944,0.1172629,-0.49958],[3,9,12,-0.7852372,0.2251229,0.5768208],[3,12,11,-0.6028946,0.0708838,0.7946657],[4,5,7,-0.1845477,0.2827016,-0.9412874],[4,7,13,-0.7047421,-0.1372606,-0.696059],[4,13,9,-0.7453367,-0.1141196,-0.6568485],[5,6,10,0.7644819,0.0971264,-0.6372863],[5,10,7,0.2408919,-0.3000933,-0.9229925],[6,8,10,0.8272191,-0.5614918,-0.0208675],[7,10,14,0.1528382,-0.5064174,-0.8486353],[7,14,13,-0.3926159,-0.4887966,-0.7790576],[8,15,10,0.8151599,-0.5789605,-0.0178645],[8,11,15,0.391902,-0.6703807,0.6300814],[9,13,12,-0.8938731,-0.4312317,0.1225975],[10,15,14,0.5052592,-0.7734252,-0.3827879],[11,12,15,-0.1772119,-0.806053,0.5646897],[12,13,15,-0.3153895,-0.9037431,0.2894442],[13,14,15,-0.2472865,-0.9680666,0.0411879]];for(let f of faces){let n=f.slice(3);b.tri(points[f[0]],points[f[1]],points[f[2]],13,[n,n,n])}return b.finish()}const core=coreMesh();
 let last=null;function draw(m,mat=I,o=Z,power=0,alpha=1,seed=0,cavity=0){if(last!==m.buf){last=m.buf;gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.vertexAttribPointer(A.aP,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(A.aN,3,gl.FLOAT,false,28,12);gl.vertexAttribPointer(A.aM,1,gl.FLOAT,false,28,24);Object.values(A).forEach(i=>gl.enableVertexAttribArray(i))}gl.uniformMatrix3fv(U.uModel,false,mat);gl.uniform3fv(U.uOffset,o);gl.uniform1f(U.uPower,power);gl.uniform1f(U.uAlpha,alpha);gl.uniform1f(U.uSeed,seed);gl.uniform1f(U.uCavity,cavity);gl.drawArrays(gl.TRIANGLES,0,m.n)}
+let focusTarget=null,focusProgram=null,focusDisabled=false;
+function releaseFocus(){
+ if(!focusTarget)return;
+ gl.deleteTexture(focusTarget.texture);gl.deleteRenderbuffer(focusTarget.depth);gl.deleteFramebuffer(focusTarget.fbo);focusTarget=null
+}
+function prepareFocus(w,h){
+ if(focusDisabled)return null;
+ try{
+  if(!focusProgram){
+   let program=gl.createProgram();
+   gl.attachShader(program,compile(gl.VERTEX_SHADER,'attribute vec2 aQuad;varying vec2 uv;void main(){uv=aQuad*.5+.5;gl_Position=vec4(aQuad,0.,1.);}'));
+   gl.attachShader(program,compile(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 uv;uniform sampler2D uBack;uniform vec2 uStep;void main(){vec4 c=texture2D(uBack,uv)*.25;c+=(texture2D(uBack,uv+vec2(uStep.x,0.))+texture2D(uBack,uv-vec2(uStep.x,0.))+texture2D(uBack,uv+vec2(0.,uStep.y))+texture2D(uBack,uv-vec2(0.,uStep.y)))*.125;c+=(texture2D(uBack,uv+uStep)+texture2D(uBack,uv-uStep)+texture2D(uBack,uv+vec2(uStep.x,-uStep.y))+texture2D(uBack,uv+vec2(-uStep.x,uStep.y)))*.0625;gl_FragColor=c;}'));
+   gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('background focus shader');
+   let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+   focusProgram={program,buf,a:gl.getAttribLocation(program,'aQuad'),step:gl.getUniformLocation(program,'uStep'),sampler:gl.getUniformLocation(program,'uBack')}
+  }
+  let fw=Math.max(2,Math.round(w*.58)),fh=Math.max(2,Math.round(h*.58));
+  if(!focusTarget||focusTarget.w!==fw||focusTarget.h!==fh){
+   releaseFocus();
+   let texture=gl.createTexture(),depth=gl.createRenderbuffer(),fbo=gl.createFramebuffer();
+   focusTarget={texture,depth,fbo,w:fw,h:fh};
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,fw,fh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+   gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,fw,fh);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+   gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('background focus framebuffer');
+  }
+  return focusTarget
+ }catch(e){focusDisabled=true;releaseFocus();return null}
+ finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindRenderbuffer(gl.RENDERBUFFER,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);last=null}
+}
 let lost=false,verifiedFrame=false;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});
 // Attach only after all initialization succeeds. The overlay canvas stays above the model.
 host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.style.zIndex='1';
-function dispose(){canvas.remove();try{gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}}
+function dispose(){canvas.remove();try{releaseFocus();if(focusProgram){gl.deleteBuffer(focusProgram.buf);gl.deleteProgram(focusProgram.program)}gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}}
 return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition,reserve,opened=[],coreOrientation}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);let activeScale=Math.pow(.62,phase),zoomScale=assembly?activeScale+(1-activeScale)*ease(clamp((assembly.progress-.46)/.51)):activeScale;
 gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);coreBasis=coreOrientation||coreBasis||I;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
@@ -817,6 +851,31 @@ function shell(l,tt,gg=[],power=0,cavity=0,under=null,route=null,persistent=fals
  if(l)layer(l.slots,tt,gg,l.scale,l.fly,power,-1,1,l.compact,cavity,under,route,persistent,l.mechanical||{travel:l.travel},pass)
 }
 function parked(l,under,pass='all'){if(l)shell(l,closed(l),[],0,0,under,null,true,pass)}
+function drawRearFocus(previous,current){
+ if(!previous.length)return false;
+ let target=prepareFocus(w,h);if(!target)return false;
+ // Render only the far half of the already expanded shells. The
+ // active shell and its crystals never enter this framebuffer.
+ try{
+  gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);gl.viewport(0,0,target.w,target.h);
+  gl.clearColor(0,0,0,0);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);last=null;
+  for(let i=previous.length-1;i>=0;i--)parked(previous[i],previous[i+1]||current,'rear');
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
+  gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  let f=focusProgram;gl.useProgram(f.program);gl.bindBuffer(gl.ARRAY_BUFFER,f.buf);
+  for(let k of Object.values(A))if(k!==f.a)gl.disableVertexAttribArray(k);
+  gl.enableVertexAttribArray(f.a);gl.vertexAttribPointer(f.a,2,gl.FLOAT,false,0,0);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,target.texture);gl.uniform1i(f.sampler,0);
+  gl.uniform2f(f.step,1.35/target.w,1.35/target.h);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  return true
+ }catch(e){focusDisabled=true;return false}
+ finally{
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.useProgram(program);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);last=null;
+ }
+}
 if(assembly&&assembly.layers.length===3){
  let ls=assembly.layers,p=assembly.progress,pulse=2*(.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034)),power=ease((p-.90)/.10)*pulse;
  let done=assembly.settled||p>=.999;
@@ -838,6 +897,7 @@ if(assembly&&assembly.layers.length===3){
  let previous=opened.map((l,i)=>physical(l,i,1));
  let calibrationState=null;
  if(transition&&reserve){let cal=clamp(transition.progress/transition.calibrationPart);calibrationState=calibration(slots,tiles,holeIndex,cal,phase===2,reserve,transition.focusPart,transition.tunePart,transition.sealPart);current.travel=calibrationState.travel*(1-ease(fly))+current.travel;current.mechanical={...calibrationState,travel:current.travel};}
+ let rearBlurred=drawRearFocus(previous,current);
  if(phase===2)coreDraw(current.scale*1.10,1.10);
  if(deep)shell(deep,deep.tiles,[],0,1,null);
  if(next){
@@ -849,7 +909,7 @@ if(assembly&&assembly.layers.length===3){
  // Draw expanded enclosing shells from inside to outside. All previous
  // frames, locked plates and their rams remain in the scene, even while
  // the player solves a deeper layer. They close in the final assembly.
- for(let i=previous.length-1;i>=0;i--)parked(previous[i],previous[i+1]||current)
+ for(let i=previous.length-1;i>=0;i--)parked(previous[i],previous[i+1]||current,rearBlurred?'front':'all')
 }
 // Verify the first real frame, not just successful draw calls. A transparent
 // framebuffer means that the host should switch to the previous renderer.
