@@ -67,7 +67,7 @@ html,body{background:#102e36}#shell{background:#123a42}#scope{filter:none}
 <aside id="errorPanel" aria-label="Ошибки анализа"><div id="errorDots" aria-hidden="true"><i></i><i></i><i></i></div><strong id="errorCount">0 / 3</strong><div class="meter bad"><i id="dirt"></i></div></aside>
 <aside id="controls"><div id="emptyControls">Чистота пробы</div><div id="order" hidden></div><button id="focusLens" hidden type="button">Фокусировка линзы</button><p id="flash" aria-live="polite"></p></aside>
 <div id="foot">Зелёный наноклапан — в коллектор · Закрытый — сквозной поток</div>
-<nav id="hemographTabs" aria-label="Варианты Гемографа"><a href="hemograph.html?v=561">I. Расщепление</a><a href="hemograph-flow.html?v=561" aria-current="page">II. Сквозной поток</a></nav><button id="close" aria-label="Закрыть">×</button><div id="modal"><div id="panel"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="analysisReport" hidden></div><button id="proceed"></button><button id="leave" hidden>Завершить анализ</button></div></div></main>
+<nav id="hemographTabs" aria-label="Варианты Гемографа"><a href="hemograph.html?v=584">I. Расщепление</a><a href="hemograph-flow.html?v=584" aria-current="page">II. Сквозной поток</a></nav><button id="close" aria-label="Закрыть">×</button><div id="modal"><div id="panel"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="analysisReport" hidden></div><button id="proceed"></button><button id="leave" hidden>Завершить анализ</button></div></div></main>
 
 <script>
 (()=>{'use strict';
@@ -118,7 +118,7 @@ function advance(dt){
    }
    // Uncollected specimens remain in the capillary and leave the field naturally.
    continue}
-  a.t+=dt/a.speed*(stage===0&&flowing?1.13:1);if(a.t>=1){a.done=true;a.t=1;a.exitAge=0;
+  a.t+=dt/a.speed*(stage===0&&flowing?1.13:1);if(a.t>=1){a.done=true;a.t=1;a.exitAge=0;a.exitAngle=inletAngle(a,last/1000);
    if(!stopIntake&&!pendingResult&&openGates[a.lane]){
     const verdict=classify(a.k);
     if(verdict==='surplus'||verdict==='waiting'){
@@ -433,16 +433,18 @@ function drawCatchEffects(){for(const fx of catchEffects){const age=elapsed-fx.s
  ctx.restore()}}
 function opticalMark(p,pt,r,t){const verdict=classify(p.k);if(p.done)return;const masked=p.k==='anomaly'&&stage===2&&elapsed>=focusUntil;if(masked||verdict==='target'){ctx.save();ctx.globalAlpha*=masked?.55:.63;ctx.shadowColor=masked?'#e7b958':'#bbffed';ctx.shadowBlur=masked?4:6;ctx.strokeStyle=masked?'#ffe0a2':'#c3fff1';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,r+2.5,t*.45+p.a,t*.45+p.a+(masked?1.6:4.9));ctx.stroke();ctx.restore()}}
 function crossingVisibility(pt,lane){let a=1;for(let i=0;i<routes.length;i++){if(i===lane)continue;for(const path of [routes[i].inlet,routes[i].outlet]){for(let j=0;j<path.table.length;j+=5){const q=path.table[j],d=Math.hypot(pt.x-q.x,pt.y-q.y);if(d<38)a=Math.min(a,.25+.75*smooth(12,38,d))}}}return a}
+function inletAngle(p,t){return p.a+t*(p.spin||.42)+.16*Math.sin(t*2+p.a)}
+function postValveAngle(p){return Number.isFinite(p.exitAngle)?p.exitAngle:p.a}
 function draw(t){
  ctx.setTransform(renderScale,0,0,renderScale,0,0);ctx.clearRect(0,0,W,H);
  if(!daylightReady||!apparatusArt)return;const dt=previousVisualTime===null?0:Math.min(.045,Math.max(0,t-previousVisualTime));previousVisualTime=t;const warped=!!(bioRenderer&&bioRenderer.draw(t));if(!warped){if(bioCanvas)bioCanvas.style.visibility='hidden';ctx.drawImage(apparatusArt,0,0,W,H)}drawAmbient(t,warped);drawReceiver(t,warped);
  for(let i=0;i<4;i++){const r=routes[i],a=gateMotion[i];flowTube(r.inlet,t,1,'#b3e4f6',0,1,62,i,fluidStreams[i].inlet,dt,pumpBeat(t,i)*a);flowTube(r.collect,t,a,'#9af2d0',0,.82,32,i+.4,fluidStreams[i].collect,dt,pumpBeat(t,i)*a)}
- for(const p of particles){if(!p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/CAPTURE_TIME),pt=specimenPosition(routes[p.lane].collect,u,p,t),rad=12.4*(p.scale||1)*(1-.18*clamp01((u-.8)/.2));ctx.save();ctx.globalAlpha=(u>.94?clamp01((1-u)/.06):1)*crossingVisibility(pt,p.lane);particle(p.k,pt.x,pt.y,rad,p.a+t*(p.spin||.65),false,1);ctx.restore()}
+ for(const p of particles){if(!p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/CAPTURE_TIME),pt=pathAt(routes[p.lane].collect,u),rad=12.4*(p.scale||1)*(1-.18*clamp01((u-.8)/.2));ctx.save();ctx.globalAlpha=(u>.94?clamp01((1-u)/.06):1)*crossingVisibility(pt,p.lane);particle(p.k,pt.x,pt.y,rad,postValveAngle(p),false,1);ctx.restore()}
  // Through-capillaries are visually in front of collection branches at crossings.
  for(let i=0;i<4;i++){const r=routes[i];flowTube(r.outlet,t,1-gateMotion[i],'#b3e4f6',0,1,62,i+.8,fluidStreams[i].outlet,dt,0)}
- for(const p of particles){if(!p.done||p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/bypassTime(p)),pt=specimenPosition(routes[p.lane].outlet,u,p,t),r=19*(p.scale||1);ctx.save();particle(p.k,pt.x,pt.y,r,p.a+t*((p.spin||.65)+u),false,p.k==='anomaly'&&stage===2&&elapsed>=focusUntil?.14:1);ctx.restore()}
+ for(const p of particles){if(!p.done||p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/bypassTime(p)),pt=pathAt(routes[p.lane].outlet,u),r=19*(p.scale||1);ctx.save();particle(p.k,pt.x,pt.y,r,postValveAngle(p),false,p.k==='anomaly'&&stage===2&&elapsed>=focusUntil?.14:1);ctx.restore()}
  for(let i=0;i<4;i++)drawValve(lanes[i],i,t,warped);
- for(const p of particles){if(p.done)continue;const l=lanes[p.lane],pt=specimenPosition(routes[p.lane].inlet,p.t,p,t),r=22*(p.scale||1)*(1-.26*clamp01((p.t-.83)/.17));const reveal=p.k==='anomaly'&&stage===2&&elapsed>=focusUntil?.14:1;ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.18;circle(pt.x,pt.y,r*1.6,grad(pt.x,pt.y,r*1.6,types[p.k].c+'aa',types[p.k].c+'00'));ctx.restore();particle(p.k,pt.x,pt.y,r,p.a+t*(p.spin||.42)+.16*Math.sin(t*2+p.a),false,reveal);opticalMark(p,pt,r,t)}
+ for(const p of particles){if(p.done)continue;const l=lanes[p.lane],pt=specimenPosition(routes[p.lane].inlet,p.t,p,t),r=22*(p.scale||1)*(1-.26*clamp01((p.t-.83)/.17));const reveal=p.k==='anomaly'&&stage===2&&elapsed>=focusUntil?.14:1;ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.18;circle(pt.x,pt.y,r*1.6,grad(pt.x,pt.y,r*1.6,types[p.k].c+'aa',types[p.k].c+'00'));ctx.restore();particle(p.k,pt.x,pt.y,r,inletAngle(p,t),false,reveal);opticalMark(p,pt,r,t)}
  drawCatchEffects();
  if(stage===2&&elapsed<focusUntil){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.48;for(const l of lanes)circle(l.x,l.y,43,null,'#b4fff1',1.2);ctx.restore()}
  // Labels are deliberately live and subdued, outside the active passages.
