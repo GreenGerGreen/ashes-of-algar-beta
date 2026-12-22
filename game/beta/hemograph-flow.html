@@ -67,7 +67,7 @@ html,body{background:#102e36}#shell{background:#123a42}#scope{filter:none}
 <aside id="errorPanel" aria-label="Ошибки анализа"><div id="errorDots" aria-hidden="true"><i></i><i></i><i></i></div><strong id="errorCount">0 / 3</strong><div class="meter bad"><i id="dirt"></i></div></aside>
 <aside id="controls"><div id="emptyControls">Чистота пробы</div><div id="order" hidden></div><button id="focusLens" hidden type="button">Фокусировка линзы</button><p id="flash" aria-live="polite"></p></aside>
 <div id="foot">Зелёный наноклапан — в коллектор · Закрытый — сквозной поток</div>
-<nav id="hemographTabs" aria-label="Варианты Гемографа"><a href="hemograph.html?v=595">I. Расщепление</a><a href="hemograph-flow.html?v=595" aria-current="page">II. Сквозной поток</a></nav><button id="close" aria-label="Закрыть">×</button><div id="modal"><div id="panel"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="analysisReport" hidden></div><button id="proceed"></button><button id="leave" hidden>Завершить анализ</button></div></div></main>
+<nav id="hemographTabs" aria-label="Варианты Гемографа"><a href="hemograph.html?v=596">I. Расщепление</a><a href="hemograph-flow.html?v=596" aria-current="page">II. Сквозной поток</a></nav><button id="close" aria-label="Закрыть">×</button><div id="modal"><div id="panel"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="analysisReport" hidden></div><button id="proceed"></button><button id="leave" hidden>Завершить анализ</button></div></div></main>
 
 <script>
 (()=>{'use strict';
@@ -85,7 +85,7 @@ function audio(){try{if(!sound)sound=new (window.AudioContext||window.webkitAudi
 function tone(f=300,d=.09,v=.035){if(!sound||sound.state!=='running')return;const o=sound.createOscillator(),g=sound.createGain(),t=sound.currentTime;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.68,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(sound.destination);o.start();o.stop(t+d)}
 function modal(title,text,button,action,done=false){$('analysisReport').hidden=!done;if(done){$('analysisReport').replaceChildren();for(let i=0;i<phases.length;i++){const row=document.createElement('div');row.textContent=phases[i].name+' · '+(outcomes[i]?.errors||0)+' / 3 ошибок';$('analysisReport').appendChild(row)}}$('modalTitle').textContent=title;$('modalText').textContent=text;$('proceed').textContent=button;$('proceed').onclick=action;$('leave').hidden=!done;$('modal').hidden=false}
 let nextSpawn=.65,gateMotion=[0,0,0,0],lastArrival=0,streak=0,flowing=false,catchEffects=[],pendingResult=null,collectorPulse=0,splitterPulse=0,splitEffects=[],visualFill=0,visualDirt=0,liquidSlosh=0,fillCount=0,reserved={},reservedErrors=0,orderIndex=0,focusUntil=0,focusReady=0,stopIntake=false;const MAX_ERRORS=3;function resetGate(){openGates.fill(false)}
-function prep(){const p=phases[stage];mode='intro';specimenHudKey='';$('proceed').disabled=false;resetGate();particles=[];collectorNodes=[];collectorBonds=[];counts=Object.fromEntries(Object.keys(p.need).map(k=>[k,0]));contamination=0;elapsed=0;acc=0;nextSpawn=.65;lastArrival=0;streak=0;flowing=false;catchEffects=[];pendingResult=null;collectorPulse=0;splitterPulse=0;splitEffects=[];visualFill=0;visualDirt=0;liquidSlosh=0;fillCount=0;reserved=Object.fromEntries(Object.keys(p.need).map(k=>[k,0]));reservedErrors=0;orderIndex=0;focusUntil=0;focusReady=0;stopIntake=false;gateMotion=[0,0,0,0];hudAt=0;lastLane=-1;flashTimes=[0,0,0,0];$('flash').textContent='';hud();modal(p.name,p.hint+'\n\n'+Object.entries(p.need).map(([k,n])=>types[k].name+' × '+n).join(' · '),'Начать исследование',()=>{if(!artworkAvailable())return;audio();$('modal').hidden=true;mode='play';last=0;acc=0;});if(!artworkAvailable())refreshArtworkGate();}
+function prep(){const p=phases[stage];mode='intro';specimenHudKey='';$('proceed').disabled=false;resetGate();particles=[];collectorNodes=[];collectorBonds=[];collectorTransient=[];counts=Object.fromEntries(Object.keys(p.need).map(k=>[k,0]));contamination=0;elapsed=0;acc=0;nextSpawn=.65;lastArrival=0;streak=0;flowing=false;catchEffects=[];pendingResult=null;collectorPulse=0;splitterPulse=0;splitEffects=[];visualFill=0;visualDirt=0;liquidSlosh=0;fillCount=0;reserved=Object.fromEntries(Object.keys(p.need).map(k=>[k,0]));reservedErrors=0;orderIndex=0;focusUntil=0;focusReady=0;stopIntake=false;gateMotion=[0,0,0,0];hudAt=0;lastLane=-1;flashTimes=[0,0,0,0];$('flash').textContent='';hud();modal(p.name,p.hint+'\n\n'+Object.entries(p.need).map(([k,n])=>types[k].name+' × '+n).join(' · '),'Начать исследование',()=>{if(!artworkAvailable())return;audio();$('modal').hidden=true;mode='play';last=0;acc=0;});if(!artworkAvailable())refreshArtworkGate();}
 function nextKind(){const order=phases[stage].order;return order?order[orderIndex%order.length]:null}
 function remaining(k){return Math.max(0,(phases[stage].need[k]||0)-(counts[k]||0)-(reserved[k]||0))}
 function classify(k){const p=phases[stage];if(!Object.prototype.hasOwnProperty.call(p.need,k))return 'foreign';if(remaining(k)===0)return 'surplus';if(p.order&&k!==nextKind())return 'waiting';return 'target'}
@@ -112,6 +112,7 @@ function advance(dt){
  if(!stopIntake&&!pendingResult){acc+=dt;if(acc>=nextSpawn){acc=0;spawn()}}
  for(const a of particles){
   if(a.done){const prev=a.exitAge;a.exitAge+=dt;
+   if(a.captured&&!a.collectNode&&a.exitAge>=collectorEntryTime(a))enterCollector(a);
    if(a.captured&&prev<CAPTURE_TIME&&a.exitAge>=CAPTURE_TIME){collectorPulse=1;liquidSlosh=1;fillCount++;
     if(a.good){registerCollector(a);reserved[a.k]--;counts[a.k]++;streak++;tone(690,.12,.028);note(types[a.k].name+' · принято'+(streak>=3?' · серия '+streak:''))}
     else{reservedErrors--;contamination++;streak=0;tone(130,.20,.045);note(contamination>MAX_ERRORS?'Анализ некорректен':types[a.k].name+' · примесь '+contamination+' / '+MAX_ERRORS)}
@@ -136,6 +137,7 @@ function advance(dt){
    }else if(!stopIntake&&remaining(a.k)>0)streak=0;
   }
  }
+ updateCollectorPhysics(dt);
  particles=particles.filter(a=>!a.done||a.exitAge<(a.captured?CAPTURE_TIME:bypassTime(a)));catchEffects=catchEffects.filter(a=>elapsed-a.start<.80);splitEffects=splitEffects.filter(a=>elapsed-a.start<.78);
  if(elapsed>noticeUntil)$('flash').textContent='';if(elapsed>=hudAt){hud();hudAt=elapsed+.12}
  if(pendingResult){if(elapsed>=pendingResult.at){hud();finish(pendingResult.ok)}return}
@@ -200,17 +202,52 @@ function cellMetric(p){const q=collectorLocal(p,0,0);return Math.hypot(q.x/cell.
 const collectorEntries=routes.map(r=>{const q=r.collect.table.find(p=>cellMetric(p)<.77);return q?q.distance/r.collect.length:.82});
 function prepareCollectorTravel(p){const route=routes[p.lane].collect;p.collectRoute=flowFan(route,collectorEntries[p.lane],q=>cellMetric(q)<.80,100,.40);return p.collectRoute}
 function collectorPosition(p,u){return pathAt(p.collectRoute||prepareCollectorTravel(p),u)}
-// Stable arrival-ordered nodes and bonds. No re-sorting by substance or
-// recomputing a nearest-neighbour tree every frame.
-let collectorNodes=[],collectorBonds=[];
-function registerCollector(p){
- const t=last/1000,local=collectorLocal(collectorPosition(p,1),t),i=collectorNodes.length;
- // Only a gentle separation from immediate neighbours, within the cell.
- let target={...local};for(let k=0;k<6;k++){let dx=0,dy=0;for(const n of collectorNodes){const x=target.x-n.tx,y=target.y-n.ty,d=Math.hypot(x,y);if(d<35){const q=d>.001?Math.atan2(y,x):i*2.39996;dx+=Math.cos(q)*(35-d)*.32;dy+=Math.sin(q)*(35-d)*.32}}target.x+=dx;target.y+=dy;const f=Math.hypot(target.x/(cell.rx-25),target.y/(cell.ry-25));if(f>.92){target.x*=.92/f;target.y*=.92/f}}
- const node={k:p.k,start:elapsed,x:local.x,y:local.y,tx:target.x,ty:target.y,angle:postValveAngle(p)-cell.angle,r:12.4*(p.scale||1)*(1-.18),seed:p.a};collectorNodes.push(node);
- if(i){const nearest=collectorNodes.slice(0,i).map((n,j)=>({j,d:Math.hypot(n.tx-node.tx,n.ty-node.ty)})).sort((a,b)=>a.d-b.d);collectorBonds.push({i:nearest[0].j,j:i,start:elapsed});if(nearest.length>1&&nearest[1].d<77&&nearest[1].d<nearest[0].d*1.4)collectorBonds.push({i:nearest[1].j,j:i,start:elapsed})}
+// The specimen becomes a physical body as soon as it enters the vesicle.
+// No target slots: the channel tangent supplies its initial velocity.
+let collectorNodes=[],collectorBonds=[],collectorTransient=[];
+function collectorEntryTime(p){const r=p.collectRoute||prepareCollectorTravel(p);return CAPTURE_TIME*r.entryFraction}
+function constrainCollector(n){
+ const rx=cell.rx-n.collisionR-7,ry=cell.ry-n.collisionR-7,m=Math.hypot(n.x/rx,n.y/ry);
+ if(m>1){n.x/=m;n.y/=m;const nx=n.x/(rx*rx),ny=n.y/(ry*ry),len=Math.hypot(nx,ny)||1,ux=nx/len,uy=ny/len,v=n.vx*ux+n.vy*uy;if(v>0){n.vx-=1.12*v*ux;n.vy-=1.12*v*uy}}
 }
-function collectorVisualNodes(t){return collectorNodes.map((n,i)=>{const u=smooth(0,1.05,Math.max(0,elapsed-n.start)),drift=u;return{k:n.k,x:n.x+(n.tx-n.x)*u+Math.sin(t*.43+i)*2.1*drift,y:n.y+(n.ty-n.y)*u+Math.cos(t*.39+i)*1.5*drift,angle:n.angle+.09*drift*Math.sin(t*.4+i),radius:n.r+(15-n.r)*u,alpha:.96-.10*u}})}
+function collectorBodies(){return collectorNodes.concat(collectorTransient)}
+function solveCollectorCollisions(bodies){
+ // Hard non-overlap constraints, with extra passes only while crowded.
+ for(let pass=0;pass<40;pass++){
+  let worst=0;
+  for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){
+   const a=bodies[i],b=bodies[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),gap=a.collisionR+b.collisionR+2.5;
+   if(d>=gap)continue;
+   const q=d<.0001?(i*2.39996+j*1.37):Math.atan2(dy,dx),nx=Math.cos(q),ny=Math.sin(q),over=gap-d;
+   worst=Math.max(worst,over);const shift=over*.50+.012;
+   a.x-=nx*shift;a.y-=ny*shift;b.x+=nx*shift;b.y+=ny*shift;
+   const closing=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+   if(closing<0){const impulse=-closing*.54;a.vx-=nx*impulse;a.vy-=ny*impulse;b.vx+=nx*impulse;b.vy+=ny*impulse}
+  }
+  for(const n of bodies)constrainCollector(n);
+  if(worst<.025)break;
+ }
+}
+function enterCollector(p){
+ if(p.collectNode)return p.collectNode;
+ const route=p.collectRoute||prepareCollectorTravel(p),u=route.entryFraction,end=pathAt(route,u),prev=pathAt(route,Math.max(0,u-.006)),next=pathAt(route,Math.min(1,u+.006)),t=last/1000,local=collectorLocal(end,t),dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1;
+ const c=Math.cos(cell.angle),s=Math.sin(cell.angle),speed=route.length/CAPTURE_TIME,breath=receiverBreath(t),r=12.4*(p.scale||1);
+ const node={k:p.k,start:elapsed,x:local.x,y:local.y,vx:(c*dx+s*dy)/len*speed/(1-breath),vy:(-s*dx+c*dy)/len*speed/(1-breath*.85),angle:postValveAngle(p)-cell.angle,r,collisionR:r*1.20+1.5,seed:p.a,accepted:false,good:p.good,source:p};
+ p.collectNode=node;(p.good?collectorNodes:collectorTransient).push(node);
+ constrainCollector(node);solveCollectorCollisions(collectorBodies());return node
+}
+function registerCollector(p){
+ const node=enterCollector(p);if(node.accepted)return;node.accepted=true;node.source=null;
+ const i=collectorNodes.indexOf(node),nearest=collectorNodes.map((n,j)=>({n,j,d:Math.hypot(n.x-node.x,n.y-node.y)})).filter(e=>e.j!==i&&e.n.accepted).sort((a,b)=>a.d-b.d);
+ if(nearest.length){collectorBonds.push({i:nearest[0].j,j:i,start:elapsed});if(nearest.length>1&&nearest[1].d<77&&nearest[1].d<nearest[0].d*1.4)collectorBonds.push({i:nearest[1].j,j:i,start:elapsed})}
+}
+function updateCollectorPhysics(dt){
+ const bodies=collectorBodies();if(!bodies.length)return;const drag=4.8,decay=Math.exp(-drag*dt),distance=(1-decay)/drag;
+ for(const n of bodies){n.x+=n.vx*distance;n.y+=n.vy*distance;n.vx*=decay;n.vy*=decay;constrainCollector(n)}
+ solveCollectorCollisions(bodies);
+ collectorTransient=collectorTransient.filter(n=>n.source&&n.source.exitAge<CAPTURE_TIME);
+}
+function collectorVisualNodes(t){return collectorNodes.concat(collectorTransient).map(n=>({k:n.k,x:n.x,y:n.y,angle:n.angle,radius:n.r,alpha:n.good?1:1-smooth(.70,1,n.source?n.source.exitAge/CAPTURE_TIME:1)}))}
 
 function inlet(l,u){return pathAt(routes[lanes.indexOf(l)].inlet,u)}
 function outlet(l,u){return pathAt(routes[lanes.indexOf(l)].outlet,u)}
@@ -476,7 +513,7 @@ function draw(t){
  ctx.setTransform(renderScale,0,0,renderScale,0,0);ctx.clearRect(0,0,W,H);
  if(!daylightReady||!apparatusArt)return;const dt=previousVisualTime===null?0:Math.min(.12,Math.max(0,t-previousVisualTime));previousVisualTime=t;const warped=!!(bioRenderer&&bioRenderer.draw(t));if(!warped){if(bioCanvas)bioCanvas.style.visibility='hidden';ctx.drawImage(apparatusArt,0,0,W,H)}drawAmbient(t,warped);drawReceiver(t,warped);
  for(let i=0;i<4;i++){const r=routes[i],a=gateMotion[i];flowTube(r.inlet,t,1,'#b3e4f6',0,1,62,i,fluidStreams[i].inlet,dt,pumpBeat(t,i)*a);flowTube(r.collect,t,a,'#9af2d0',0,.82,32,i+.4,fluidStreams[i].collect,dt,pumpBeat(t,i)*a)}
- for(const p of particles){if(!p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/CAPTURE_TIME),pt=collectorPosition(p,u),rad=(16.28+(12.4-16.28)*smooth(0,.18,u))*(p.scale||1)*(1-.18*clamp01((u-.8)/.2));ctx.save();ctx.globalAlpha=(p.good?1:1-smooth(.82,1,u))*crossingVisibility(pt,p.lane);particle(p.k,pt.x,pt.y,rad,postValveAngle(p),false,1);ctx.restore()}
+ for(const p of particles){if(!p.captured||p.collectNode)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/CAPTURE_TIME),pt=collectorPosition(p,u),rad=(16.28+(12.4-16.28)*smooth(0,.18,u))*(p.scale||1);ctx.save();ctx.globalAlpha=(p.good?1:1-smooth(.82,1,u))*crossingVisibility(pt,p.lane);particle(p.k,pt.x,pt.y,rad,postValveAngle(p),false,1);ctx.restore()}
  // Through-capillaries are visually in front of collection branches at crossings.
  for(let i=0;i<4;i++){const r=routes[i];flowTube(r.outlet,t,1-gateMotion[i],'#b3e4f6',0,1,62,i+.8,fluidStreams[i].outlet,dt,0)}
  for(const p of particles){if(!p.done||p.captured)continue;const l=lanes[p.lane],u=clamp01(p.exitAge/bypassTime(p)),pt=pathAt(routes[p.lane].outlet,u),r=19*(p.scale||1);ctx.save();particle(p.k,pt.x,pt.y,r,postValveAngle(p),false,p.k==='anomaly'&&stage===2&&elapsed>=focusUntil?.14:1);ctx.restore()}
