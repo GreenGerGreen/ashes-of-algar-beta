@@ -240,32 +240,70 @@ window.algarMagic=(()=>{
    halo(a,Math.max(4,51*s*spread),.18+.23*t+flash*.55,green);halo(a,Math.max(2,17*s*spread),.34+.12*Math.sin(t*6.28)+flash*.52,blue);
    for(let i=0;i<8;i++){const angle=i*2.399+t*Math.PI*2,rad=(3+hash(i+3)*5)*s*spread;const p={x:a.x+Math.cos(angle)*rad,y:a.y+Math.sin(angle)*rad};mote(p,Math.max(.35,s*(.55+hash(i+2))),(.20+.35*flash)*(.5+.5*Math.sin(t*12+i)),i%2?green:blue);}
   }else if(strength>.001){
-   // Sparse torn crests with a bright core and a diffuse coloured edge.
-   function fault(p,col,seed,face){
-    const R=Math.min((dual?128:113)*s*size,dual?Math.max(8,len*.50):Math.max(w,h)*.33);
-    const flicker=.35+.65*Math.pow(Math.max(0,Math.sin(t*Math.PI*10+seed)*Math.sin(t*Math.PI*6+seed*.5)),2);
-    halo(p,Math.max(4,63*s*spread),.24+flicker*.60,col);halo(p,Math.max(2,15*s*spread),.28+flicker*.56,col);
-    for(let i=0;i<10;i++){
-     const q=(t*(1+(i%3===0?2:0))+hash(seed+i*11))%1,rad=4*s+R*q;
-     const alpha=ease(q/.075)*(1-ease((q-.57)/.43))*(.25+.75*hash(i+seed+8));
-     const angle=dual?face+(hash(i+seed+91)-.5)*3.1:hash(i+seed+91)*Math.PI*2,span=.25+.9*hash(i+seed+3);
-     const points=[];for(let j=0;j<=18;j++){const u=j/18,an=angle+(u-.5)*span,r=rad*(1+.11*Math.sin(u*19+q*7)+.042*Math.sin(u*43-q*11)+.017*Math.sin(u*97+i));points.push({x:p.x+Math.cos(an)*r,y:p.y+Math.sin(an)*r});}
-     for(let k=0;k<3;k++){
-      const lo=k*6,hi=Math.min(18,lo+5),gain=.4+.6*Math.sin((k+.5)*Math.PI/3);
-      if(k===1&&i%4===0&&q>.35)continue;
-      ctx.beginPath();ctx.moveTo(points[lo].x,points[lo].y);for(let j=lo+1;j<=hi;j++)ctx.lineTo(points[j].x,points[j].y);
-      ctx.globalAlpha=Math.min(1,strength*alpha*gain*.30);ctx.strokeStyle=rgba(col,1);ctx.shadowBlur=8*s;ctx.shadowColor=rgba(col,.8);ctx.lineWidth=Math.max(.6,(3+hash(i+seed+70)*2)*s);ctx.stroke();
-      ctx.globalAlpha=Math.min(1,strength*alpha*gain*.95);ctx.strokeStyle=rgba(col,1,.62);ctx.shadowBlur=2*s;ctx.lineWidth=Math.max(.35,(.65+hash(i+seed+70)*.85)*s);ctx.stroke();
-     }ctx.shadowBlur=0;
-    }
-    for(let i=0;i<16;i++){const q=(t*2+hash(seed+i+77))%1,ang=hash(i+seed+112)*Math.PI*2,rad=R*q*.86;mote({x:p.x+Math.cos(ang)*rad,y:p.y+Math.sin(ang)*rad},Math.max(.35,s*(.4+hash(i+seed+8)*1.5)),Math.sin(Math.PI*q)*flicker*.64,col);}
+   // Phase failure: compact fractured membranes rather than expanding wavefronts.
+   // Each rupture has its own onset, brief peak and long irregular recovery.
+   const events=[{at:.08,len:.23,amp:.70},{at:.39,len:.28,amp:1},{at:.84,len:.16,amp:.62}];
+   function burst(at,length){const u=((t-at+1)%1)/length;return u<1?ease(u/.20)*(1-ease((u-.22)/.78)):0;}
+   function intensity(shift){return events.reduce((n,e)=>Math.max(n,e.amp*burst((e.at+shift+1)%1,e.len)),0);}
+   const powerA=intensity(0),powerB=intensity(.065);
+   function shard(p,angle,length,width,bend,col,alpha,offset=0){
+    if(alpha<=.005||length<=0)return;
+    const ux=Math.cos(angle),uy=Math.sin(angle),nx=-uy,ny=ux;
+    const xy=(u,k)=>({x:p.x+ux*length*u+nx*(k*width+offset),y:p.y+uy*length*u+ny*(k*width+offset)});
+    const pts=[xy(0,0),xy(.23,-.52),xy(.52,bend-.25),xy(.66,bend*.58-.10),xy(1,bend*.16),xy(.68,bend*.55+.33),xy(.39,bend+.42),xy(.16,.27)];
+    const tip=pts[4],g=ctx.createLinearGradient(pts[0].x,pts[0].y,tip.x,tip.y);
+    g.addColorStop(0,rgba(col,0));g.addColorStop(.24,rgba(col,.32));g.addColorStop(.56,rgba(col,.86,.27));g.addColorStop(.78,rgba(col,.70,.08));g.addColorStop(1,rgba(col,0));
+    ctx.globalAlpha=Math.min(1,strength*alpha);ctx.fillStyle=g;ctx.shadowColor=rgba(col,.8);ctx.shadowBlur=5*s;
+    ctx.beginPath();pts.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.fill();ctx.shadowBlur=0;
+    // A very fine, broken inner facet; not a lightning bolt.
+    ctx.globalAlpha=Math.min(1,strength*alpha*.64);ctx.strokeStyle=rgba(col,.9,.70);ctx.lineWidth=Math.max(.35,.65*s);ctx.beginPath();
+    for(const [lo,hi] of [[1,2],[5,4]]){ctx.moveTo(pts[lo].x,pts[lo].y);ctx.lineTo(pts[hi].x,pts[hi].y);}ctx.stroke();
    }
-   fault(a,first,13,heading);
+   function fault(p,col,seed,power,face){
+    const R=Math.min(104*s*size,dual?Math.max(6,len*.49):Math.max(w,h)*.30);
+    const scale=Math.max(.25,s*size),shift=(Math.sin(t*6*Math.PI+seed)*.8+Math.sin(t*14*Math.PI+seed)*.25)*scale*(2+5*power);
+    const core={x:p.x+Math.cos(seed)*shift,y:p.y+Math.sin(seed)*shift};
+    const echo={x:p.x-Math.cos(seed)*shift*.78,y:p.y-Math.sin(seed)*shift*.78};
+    halo(p,Math.max(3,43*s*spread),.10+power*.32,col);
+    halo(echo,Math.max(2,15*s*spread),.09+power*.18,col);
+    halo(core,Math.max(2,(10+8*power)*s*spread),.22+power*.60,col);
+    // Opposed, irregular luminous folds repeatedly try to align at the core.
+    for(let i=0;i<5;i++){
+     const angle=hash(seed+38+i)*Math.PI*2+.32*Math.sin(t*6.28+i+seed);
+     const d=(2+hash(seed+i+70)*4)*scale,origin={x:core.x+Math.cos(angle)*d,y:core.y+Math.sin(angle)*d};
+     const alpha=(.14+.52*power)*(.45+.55*Math.pow(Math.sin(t*6.28+i),2));
+     const L=Math.min(R*.54,(14+hash(seed+i+25)*23)*scale*(.78+.22*power));
+     const W=(3+hash(seed+i+96)*7)*scale,bend=(hash(seed+i+46)-.5)*2.1;
+     shard(origin,angle,L,W,bend,col,alpha*.45,-shift*.64);
+     shard(origin,angle,L*.90,W*.62,bend,col,alpha,shift*.26);
+    }
+    // Fragments tear off in a handful of asymmetric bursts; no continuous rings.
+    for(let k=0;k<events.length;k++){
+     const e=events[k],at=(e.at+(seed===69?.065:0)+1)%1;
+     for(let i=0;i<4;i++){
+      const n=seed+k*31+i*7,age=(t-at-.045*hash(n+8)+1)%1,life=.16+.10*hash(n+5),q=age/life;
+      if(q>=1)continue;
+      const angle=dual?face+(hash(n+81)-.5)*2.4:hash(n+81)*Math.PI*2;
+      const dist=R*(.13+.66*Math.pow(q,.63))*(.55+.45*hash(n+21)),alpha=ease(q/.16)*(1-ease((q-.23)/.77))*e.amp;
+      const pos={x:p.x+Math.cos(angle)*dist,y:p.y+Math.sin(angle)*dist};
+      shard(pos,angle+.7*(hash(n+45)-.5),Math.min(R*.32,(12+18*hash(n+20))*scale)*(1-.55*q),(2+5*hash(n+91))*scale*(1-.5*q),(hash(n+43)-.5)*2.4,col,alpha*.8);
+      if(i%2===0)mote({x:pos.x+Math.cos(angle)*5*scale,y:pos.y+Math.sin(angle)*5*scale},Math.max(.35,scale*(.65+hash(n+4))),alpha*.46,col);
+     }
+    }
+   }
+   fault(a,first,13,powerA,heading);
    if(dual){
-    fault(b,second,69,heading+Math.PI);
-    const contact=Math.pow(Math.max(0,Math.sin(t*Math.PI*6-.4)),3)*Math.min(1,240*s*size/len),mix=first.map((x,i)=>Math.round((x+second[i])/2));
-    halo(mid,Math.max(4,40*s*spread),contact*.75,mix);
-    for(let i=0;i<9;i++){const q=(t*2+i*.17)%1,ang=heading+Math.PI/2+(hash(i+8)-.5)*1.3,dist=(q-.5)*56*s*size;const p={x:mid.x+Math.cos(ang)*dist,y:mid.y+Math.sin(ang)*dist};mote(p,Math.max(.4,(.5+hash(i+5)*1.4)*s),contact*Math.sin(Math.PI*q)*.8,i%2?first:second);}
+    fault(b,second,69,powerB,heading+Math.PI);
+    // A momentary collision only within reach, with empty space between sources.
+    const reach=208*s*size,overlap=ease((reach-len)/Math.max(1,reach*.45)),contact=Math.min(powerA,powerB)*overlap;
+    if(contact>.015){
+     const mix=first.map((x,i)=>Math.round((x+second[i])/2)),cross=Math.min(len*.20,25*s*size);
+     halo(mid,Math.max(3,26*s*spread),contact*.62,mix);
+     for(let i=0;i<3;i++){
+      const side=i%2?1:-1,ang=heading+side*(.7+hash(i+70)*.85),p={x:mid.x+Math.cos(heading)*(i-1)*cross*.4,y:mid.y+Math.sin(heading)*(i-1)*cross*.4};
+      shard(p,ang,cross*(.55+.4*hash(i+51)),Math.max(1,4*s*size),(hash(i+4)-.5)*2,i%2?first:second,contact*.86);
+     }
+    }
    }
   }
   ctx.restore();
