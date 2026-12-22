@@ -138,5 +138,8 @@ function calibration(id,src){
  // The manager and the dialogue stage use a 10:9 frame.
  return {scale,x:shift*scale/height*.9,y:(100-scale)/2+scale*bottom/height};
 }
-window.algarCast={path,characters,labels,calibration,aspect,bottomFraction:src=>{const frame=frameFor(src);return frame?frame[3]/frame[1]:null;}};
+const keltCurrent=Object.freeze([[1,'Спокойно слушает'],[13,'Скрестил руки'],[12,'Размышляет'],[23,'Читает документ'],[4,'Объясняет'],[15,'Усталость'],[24,'С кубком'],[25,'Отвернулся']].map(([n,label])=>Object.freeze({src:path('kelt',n),label})));
+for(const {src,label} of keltCurrent)labels.set(src,label);
+const selectableCharacters=characters.map(c=>c.id==='kelt'?{...c,poses:keltCurrent.map(p=>p.src)}:c);
+window.algarCast={path,characters:selectableCharacters,keltCurrent,labels,calibration,aspect,bottomFraction:src=>{const frame=frameFor(src);return frame?frame[3]/frame[1]:null;}};
 })();
