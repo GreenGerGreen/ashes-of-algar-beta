@@ -172,7 +172,7 @@ function chooseGroup(row,done,connect=false){
  modal.showModal();
 }
 function trash(){if(!db.sceneTrash||typeof db.sceneTrash!=='object'||Array.isArray(db.sceneTrash))db.sceneTrash={};return db.sceneTrash;}
-function archived(id){return typeof id==='string'&&(physicalId(id)==='story:beta-kelt-door'||Object.hasOwn(trash(),sceneId(id)));}
+function archived(id){return typeof id==='string'&&(['story:beta-kelt-door','story:beta-corridor'].includes(physicalId(id))||Object.hasOwn(trash(),sceneId(id)));}
 function allScenes(){
  const map=new Map();
  for(const row of window.algarNavigatorStory||[])map.set(sceneId(row.id),{...row,id:sceneId(row.id),key:row.id,type:'story'});
