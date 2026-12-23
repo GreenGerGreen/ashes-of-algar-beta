@@ -123,7 +123,7 @@ body{background:#071019 url("assets/locations/resonator-remy-workshop.webp?v=534
 <audio id="resonatorMusic" src="assets/music/hall.mp3" preload="auto" loop></audio><header><button id="close" aria-label="Закрыть">←</button><div class="heading"><h1><i class="title-gem"></i>РЕЗОНАТОР<i class="title-gem"></i></h1><small>Сферический магико-механический замок</small></div><button id="sound" aria-label="Звук" aria-pressed="true">♪</button></header>
 <main id="scene"><div id="depthAtmosphere" aria-hidden="true"><div class="depth-cloud a"></div><div class="depth-cloud b"></div><div class="depth-cloud c"></div><div class="depth-shafts"></div><div class="ritual-lights"></div></div><canvas id="mistBack" class="air-mist air-mist-back" aria-hidden="true"></canvas><svg id="mistArt" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="softFog" x="-35%" y="-70%" width="170%" height="240%"><feGaussianBlur stdDeviation="17"/></filter><linearGradient id="fogColor"><stop stop-color="#0b5967" stop-opacity="0"/><stop offset=".42" stop-color="#287d83" stop-opacity=".65"/><stop offset=".8" stop-color="#0e424e" stop-opacity=".35"/><stop offset="1" stop-color="#0a3038" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#fogColor)" filter="url(#softFog)"><path d="M-70 390Q95 260 195 405T405 452" stroke-width="31"/><path d="M620 457Q820 515 914 342T1090 380" stroke-width="28"/><path d="M-80 530Q190 465 355 552T680 550T1100 477" stroke-width="33"/></g></svg><svg id="atmosphere" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="halo"><stop offset="0" stop-color="#66dace" stop-opacity=".13"/><stop offset=".68" stop-color="#52aebc" stop-opacity=".05"/><stop offset="1" stop-color="#52aebc" stop-opacity="0"/></radialGradient><radialGradient id="ground"><stop offset="0" stop-color="#62e7d0" stop-opacity=".28"/><stop offset=".45" stop-color="#218c87" stop-opacity=".12"/><stop offset="1" stop-color="#62e7d0" stop-opacity="0"/></radialGradient></defs><circle cx="500" cy="325" r="290" fill="url(#halo)"/><circle class="orbit" cx="500" cy="325" r="257"/><circle class="cold" cx="500" cy="325" r="270" stroke-dasharray="2 12"/><circle class="orbit" cx="500" cy="325" r="279" stroke-dasharray="60 15 2 15"/><path class="orbit" d="M500 40V67M500 583V610M215 325H242M758 325H785"/><g class="node"><path d="M500 60l4 5-4 5-4-5z"/><path d="M500 580l4 5-4 5-4-5z"/><path d="M238 325l5-4 5 4-5 4z"/><path d="M752 325l5-4 5 4-5 4z"/></g><ellipse cx="500" cy="566" rx="300" ry="55" fill="url(#ground)"/><ellipse class="orbit" cx="500" cy="566" rx="253" ry="37"/><ellipse cx="500" cy="566" rx="229" ry="33" fill="none" stroke="#52d8d2" stroke-opacity=".72" stroke-width="1.4"/><ellipse cx="500" cy="566" rx="188" ry="24" fill="none" stroke="#80ece0" stroke-opacity=".28"/><ellipse cx="500" cy="566" rx="280" ry="46" fill="none" stroke="#d6b070" stroke-opacity=".25"/><path d="M500 530V600M251 566H749M315 542L685 590M315 590L685 542" fill="none" stroke="#ae9668" stroke-opacity=".18" stroke-width=".8"/><ellipse class="cold" cx="500" cy="566" rx="210" ry="29"/><ellipse class="orbit" cx="500" cy="566" rx="273" ry="44" stroke-dasharray="12 6 2 6"/></svg><canvas id="orb" aria-label="Вращайте сферу перетаскиванием, нажмите на соседнюю с пустым гнездом пластину, чтобы сдвинуть её."></canvas><canvas id="mistFront" class="air-mist air-mist-front" aria-hidden="true"></canvas><div id="guide"><svg class="guide-ornament" viewBox="0 0 180 16" aria-hidden="true"><path d="M5 8H69L79 2 90 8 101 2 111 8H175M69 8L79 14 90 8 101 14 111 8" fill="none" stroke="#ad8955" stroke-width=".75"/><path d="M90 3l5 5-5 5-5-5z" fill="#6ba6a2" stroke="#d3b47a" stroke-width=".6"/></svg><div id="phase"></div><div id="hint"></div></div><div id="legend"><span><i class="swatch"></i> Кристалл</span><span><i class="swatch goal"></i> Целевое гнездо</span><span><i class="swatch hole"></i> Свободная ячейка</span><span id="greenLegend" hidden><i class="swatch green"></i> Второй кристалл</span><span id="amberLegend" hidden><i class="swatch amber"></i> Последний кристалл</span><span id="fixedLegend" hidden><i class="swatch fixed"></i> Закреплено</span></div><div id="thought" role="status" hidden></div><div id="status" role="status" aria-live="polite"></div><div id="toast" hidden><article><h2>Резонатор запущен</h2><p>Три оболочки соединены. Магический поток восстановлен.</p><button id="again">Начать заново</button><button id="done">Завершить</button></article></div></main>
 <footer><span id="moves">Ходы: 0</span><button id="undo">↶ Отменить ход</button><button id="view">Повернуть к цели</button><button id="reset">↻ Сброс</button><button id="next" hidden>Раскрыть оболочку</button><div id="devPreview" hidden role="group" aria-label="Тестирование анимаций"><span class="dev-label">ТЕСТ АНИМАЦИЙ</span><button id="devStage1" type="button" aria-pressed="false">Собрать I</button><button id="devStage2" type="button" aria-pressed="false">Собрать II</button><button id="devStage3" type="button" aria-pressed="false">Собрать III · ядро</button><span id="devState" hidden>Без сохранения прогресса</span></div></footer>
-<svg id="frameArt" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true"><defs><g id="orn"><path d="M8 47V8H58M12 38Q13 13 40 12M8 20Q24 20 24 8M15 15L33 33M13 46Q22 26 44 14M15 15L21 8M15 15L8 21" fill="none" stroke="currentColor" stroke-width=".8" opacity=".8"/><path d="M13 13l4-3 3 3-3 4z" fill="#6ba6a2" stroke="currentColor" stroke-width=".6"/></g></defs><use href="#orn"/><use href="#orn" transform="translate(1000 0) scale(-1 1)"/><use href="#orn" transform="translate(0 650) scale(1 -1)"/><use href="#orn" transform="translate(1000 650) scale(-1 -1)"/></svg><script src="resonator-sliding-renderer.js?v=514"></script><script>window.createAlgarSlidingFallback=window.createAlgarSlidingRenderer;</script><script src="resonator-art-renderer.js?v=604"></script>
+<svg id="frameArt" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true"><defs><g id="orn"><path d="M8 47V8H58M12 38Q13 13 40 12M8 20Q24 20 24 8M15 15L33 33M13 46Q22 26 44 14M15 15L21 8M15 15L8 21" fill="none" stroke="currentColor" stroke-width=".8" opacity=".8"/><path d="M13 13l4-3 3 3-3 4z" fill="#6ba6a2" stroke="currentColor" stroke-width=".6"/></g></defs><use href="#orn"/><use href="#orn" transform="translate(1000 0) scale(-1 1)"/><use href="#orn" transform="translate(0 650) scale(1 -1)"/><use href="#orn" transform="translate(1000 650) scale(-1 -1)"/></svg><script src="resonator-sliding-renderer.js?v=514"></script><script>window.createAlgarSlidingFallback=window.createAlgarSlidingRenderer;</script><script src="resonator-art-renderer.js?v=610"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('orb'),ctx=canvas.getContext('2d'),TAU=Math.PI*2,PHI=(1+Math.sqrt(5))/2;
@@ -270,14 +270,31 @@ function slidePose(m,t){
  return mm(axisRotation(n,m.twist*(m.leaf?slideProgress(e):e)),mat);
 }
 function slideProgress(f){return f*f*(3-2*f)}
-function raisedPose(m,f){f=clamp(f,0,1);const travel=slideProgress(clamp((f-.18)/.62,0,1)),lift=(m.leaf?.19:.115)*slideProgress(clamp(f/.18,0,1))*(1-slideProgress(clamp((f-.80)/.20,0,1)));return {matrix:slidePose(m,travel),lift}}
+function raisedPose(m,f){f=clamp(f,0,1);const travel=Math.pow(slideProgress(clamp((f-.18)/.62,0,1)),1.12),lift=(m.leaf?.19:.115)*slideProgress(clamp(f/.18,0,1))*(1-slideProgress(clamp((f-.80)/.20,0,1)));return {matrix:slidePose(m,travel),lift}}
+let resonanceWaves=[],spinVelocity=[0,0],calibrationTremor=0;
+function launchResonance(source,kind,t){
+ const distance=slots.map(()=>Infinity),queue=[source];distance[source]=0;
+ for(let j=0;j<queue.length;j++)for(let n of adjacent[queue[j]])if(!Number.isFinite(distance[n])){distance[n]=distance[queue[j]]+1;queue.push(n)}
+ resonanceWaves=resonanceWaves.filter(w=>t-w.at<2600).slice(-3);
+ resonanceWaves.push({at:t,kind,distance});
+}
+function tileResonance(i,t,charge){
+ let power=charge*.09*(.65+.35*Math.sin(t*.0028+i*.83)),kind=0;
+ for(let w of resonanceWaves){
+  let elapsed=t-w.at-w.distance[i]*145;
+  if(elapsed<0||elapsed>790)continue;
+  let f=elapsed/790,amp=Math.sin(Math.PI*f)*Math.exp(-f*.85)*(.72+.18*charge);
+  if(amp>power){power=amp;kind=w.kind}
+ }
+ return {wavePower:Math.max(0,power),waveKind:kind};
+}
 function finishSlide(){
  if(!move)return;let m=move,now=performance.now();
- board[m.to]=m.id;board[m.from]=0;orientations[m.to]=m.endMatrix;orientations[m.from]=slots[m.from].matrix;
+ movePan=null;board[m.to]=m.id;board[m.from]=0;orientations[m.to]=m.endMatrix;orientations[m.from]=slots[m.from].matrix;
  runeBorn.set(m.to,now);runeBorn.delete(m.from);move=null;
- let seated=targets().find(t=>t.slot===m.to&&t.done);beep(seated?'lock':'seat');
+ let seated=targets().find(t=>t.slot===m.to&&t.done);beep(seated?'lock':'seat',slots[m.to].normal,seated?.kind||0);
  if(seated){
-  lastSeated=m.to;seatAt=now;
+  lastSeated=m.to;seatAt=now;launchResonance(m.to,seated.kind,now);
   if(phase===2){secured.add(m.to);historyMoves=[];if(seated.kind<3&&secured.size===2&&!finalActive)pendingAwaken=true}
   // Seating is signalled by light and sound only, without camera travel.
   cam=null;
@@ -303,7 +320,7 @@ function rejectionPulse(i,t){
 function tiles(t){
  let m=move,f=m?clamp((t-m.start)/m.duration,0,1):0;
  if(m&&f>=1){finishSlide();m=null}
- let out=[];for(let i=0;i<slots.length;i++){let id=board[i];if(id===0||m&&m.from===i)continue;let pose=poseAt(i),jam=jams.get(i);if(jam){let f=clamp((t-jam.start)/480,0,1);if(f===1)jams.delete(i);else{pose.matrix=mm(axisRotation(jam.axis,.025*Math.sin(f*Math.PI*4)*(1-f)),pose.matrix);pose.normal=pose.matrix.slice(6,9)}}out.push({...pose,slot:i,runeMatrix:orientations[i],runeFresh:runeBorn.has(i)?slideProgress(clamp((t-runeBorn.get(i))/520,0,1)):1,id,kind:kind(id),resonant:targets().some(x=>x.slot===i&&x.done),near:conductorNear(id,pose.normal),seatPulse:conductorPulse(i,t),rejectPulse:rejectionPulse(i,t)})}
+ let out=[],goals=targets(),charge=goals.filter(x=>x.done).length/Math.max(1,goals.length);resonanceWaves=resonanceWaves.filter(w=>t-w.at<2600);for(let i=0;i<slots.length;i++){let id=board[i];if(id===0||m&&m.from===i)continue;let pose=poseAt(i),jam=jams.get(i);if(jam){let f=clamp((t-jam.start)/480,0,1);if(f===1)jams.delete(i);else{pose.matrix=mm(axisRotation(jam.axis,.031*Math.sin(f*Math.PI*5)*Math.pow(1-f,2)),pose.matrix);pose.normal=pose.matrix.slice(6,9)}}out.push({...pose,...tileResonance(i,t,charge),slot:i,runeMatrix:orientations[i],runeFresh:runeBorn.has(i)?slideProgress(clamp((t-runeBorn.get(i))/520,0,1)):1,id,kind:kind(id),resonant:targets().some(x=>x.slot===i&&x.done),near:conductorNear(id,pose.normal),seatPulse:conductorPulse(i,t),rejectPulse:rejectionPulse(i,t)})}
  if(m){let {matrix:mat,lift}=raisedPose(m,f);out.push({matrix:mat,normal:mat.slice(6,9),lift,slot:m.from,runeMatrix:m.source,runeFresh:1-slideProgress(clamp(f/.32,0,1)),id:m.id,kind:kind(m.id),fixed:false,sliding:true,near:conductorNear(m.id,mat.slice(6,9))})}
  return out;
 }
@@ -393,23 +410,27 @@ CX=clamp((vw-artW)*.5+artW*.503-(r.left||0),W*.20,W*.80);
 workshopGround=clamp(vh-artH*(1-.762)-(r.top||0),H*.48,H*.98);
 let gap=Math.max(3,H*.013);workshopBase=Math.max(24,Math.min(W*.31,H*.362,(workshopGround-H*.045-gap)/2.36));
 CY=workshopGround-1.17*workshopBase-gap;workshopCX=CX;workshopCY=CY;S=workshopBase/(1+opening*.28)}
-let audioBus=null,noiseBuffer=null,rotateSoundAt=-Infinity,sequenceCues=new Set();
+let audioBus=null,noiseBuffer=null,rotateSoundAt=-Infinity,sequenceCues=new Set(),musicLevel=.27,movePan=null;
 const music=$('resonatorMusic');let musicPending=false,soundClosed=false;
 function startSound(){
  if(!sound||soundClosed||document.hidden)return;
- try{if(music){music.volume=.31;if(music.paused&&!musicPending){musicPending=true;Promise.resolve(music.play()).catch(()=>{}).finally(()=>{musicPending=false;if(soundClosed||!sound||document.hidden)music.pause()})}}}catch{musicPending=false}
+ try{if(music){music.volume=musicLevel;if(music.paused&&!musicPending){musicPending=true;Promise.resolve(music.play()).catch(()=>{}).finally(()=>{musicPending=false;if(soundClosed||!sound||document.hidden)music.pause()})}}}catch{musicPending=false}
  try{if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)();audioBus=audio.createGain();audioBus.gain.value=.62;audioBus.connect(audio.destination)}if(audio.state==='suspended')audio.resume()?.catch(()=>{})}catch{}
 }
 function stopSound(){try{music?.pause()}catch{}try{audio?.suspend()?.catch(()=>{})}catch{}}
-function beep(type){
+function beep(type,normal=null,crystalKind=0){
  if(!sound)return;startSound();if(!audio||!audioBus)return;
  try{
-  let t=audio.currentTime;
-  function tone(f,gain,length,delay=0,end=f,shape='sine'){let o=audio.createOscillator(),g=audio.createGain(),a=t+delay;o.type=shape;o.frequency.setValueAtTime(f,a);o.frequency.exponentialRampToValueAtTime(Math.max(20,end),a+length);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(gain,a+Math.min(.045,length*.22));g.gain.exponentialRampToValueAtTime(.0001,a+length);o.connect(g);g.connect(audioBus);o.start(a);o.stop(a+length+.025)}
-  function scrape(gain,length,low,high){if(!noiseBuffer){noiseBuffer=audio.createBuffer(1,Math.floor(audio.sampleRate*.8),audio.sampleRate);let v=noiseBuffer.getChannelData(0),last=0;for(let i=0;i<v.length;i++){last=.65*last+.35*(Math.random()*2-1);v[i]=last}}let n=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();n.buffer=noiseBuffer;f.type='bandpass';f.frequency.setValueAtTime(low,t);f.frequency.exponentialRampToValueAtTime(high,t+length);f.Q.value=1.2;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+length);n.connect(f);f.connect(g);g.connect(audioBus);n.start(t);n.stop(t+length)}
+  let t=audio.currentTime,out=audioBus;
+  if(normal&&audio.createStereoPanner){
+   let pan=audio.createStereoPanner();pan.pan.value=clamp(apply(view,normal)[0]*.78,-.85,.85);pan.connect(audioBus);out=pan;
+   if(type==='move')movePan=pan;
+  }
+  function tone(f,gain,length,delay=0,end=f,shape='sine'){let o=audio.createOscillator(),g=audio.createGain(),a=t+delay;o.type=shape;o.frequency.setValueAtTime(f,a);o.frequency.exponentialRampToValueAtTime(Math.max(20,end),a+length);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(gain,a+Math.min(.045,length*.22));g.gain.exponentialRampToValueAtTime(.0001,a+length);o.connect(g);g.connect(out);o.start(a);o.stop(a+length+.025)}
+  function scrape(gain,length,low,high){if(!noiseBuffer){noiseBuffer=audio.createBuffer(1,Math.floor(audio.sampleRate*.8),audio.sampleRate);let v=noiseBuffer.getChannelData(0),last=0;for(let i=0;i<v.length;i++){last=.65*last+.35*(Math.random()*2-1);v[i]=last}}let n=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();n.buffer=noiseBuffer;f.type='bandpass';f.frequency.setValueAtTime(low,t);f.frequency.exponentialRampToValueAtTime(high,t+length);f.Q.value=1.2;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+length);n.connect(f);f.connect(g);g.connect(out);n.start(t);n.stop(t+length)}
   if(type==='move'){scrape(.14,.36,440,185);tone(116,.055,.23,0,72,'triangle')}
   else if(type==='seat'){tone(118,.095,.15,0,55,'triangle');tone(490,.052,.11,.015,380);scrape(.07,.12,1200,600)}
-  else if(type==='lock'){[392,587,784,1174].forEach((f,i)=>tone(f,.10/(1+i*.36),.85+i*.13,i*.042,f*.998));tone(98,.06,.36,0,72)}
+  else if(type==='lock'){let notes=crystalKind===2?[330,495,660,990]:crystalKind===3?[294,441,588,882]:[392,587,784,1174];notes.forEach((f,i)=>tone(f,.10/(1+i*.36),.85+i*.13,i*.042,f*.998,crystalKind===3&&i===0?'triangle':'sine'));tone(crystalKind===3?74:98,.06,.36,0,72)}
   else if(type==='fixed'||type==='repel'){tone(94,.11,.20,0,54,'triangle');tone(263,.055,.15,.035,115);scrape(.06,.17,650,250)}
   else if(type==='calibrate'){[120,180,270].forEach((f,i)=>tone(f,.06,.72,i*.18,f*1.35,'triangle'));scrape(.08,.63,190,680)}
   else if(type==='seal'){tone(87,.12,.43,0,45,'triangle');tone(630,.055,.29,0,420);scrape(.11,.23,420,150)}
@@ -428,10 +449,10 @@ window.addEventListener?.('pagehide',stopSound);
 
 function note(s){notice=s;noticeUntil=performance.now()+2400}
 function thought(s){$('thought').textContent=s;$('thought').hidden=false;thoughtUntil=performance.now()+3600}
-function jamPlate(i){if(i<0||!slots[i])return;renderDirty=true;let axis=unit(cross(slots[i].normal,slots[hole()].normal));if(Math.hypot(...axis)<.1)axis=slots[i].matrix.slice(0,3);jams.set(i,{axis,start:performance.now()});beep('fixed');thought(secured.has(i)?'Кристалл закрепился. Этот сегмент больше не сдвинуть.':thoughtLines[thoughtIndex++%thoughtLines.length])}
+function jamPlate(i){if(i<0||!slots[i])return;renderDirty=true;let axis=unit(cross(slots[i].normal,slots[hole()].normal));if(Math.hypot(...axis)<.1)axis=slots[i].matrix.slice(0,3);jams.set(i,{axis,start:performance.now()});beep('fixed',slots[i].normal);thought(secured.has(i)?'Кристалл закрепился. Этот сегмент больше не сдвинуть.':thoughtLines[thoughtIndex++%thoughtLines.length])}
 function updateUI(t,force=false){let solved=complete()&&!move,ts=targets(),count=ts.filter(x=>x.done).length,vis=visible(hole()),sig=[phase,assembled,!!assemblyAt,finalActive,secured.size,moveCount,historyMoves.length,!!cam?.lock,!!zoomAt,solved,count,vis,win,!!move,noticeUntil>t,ts.map(x=>visible(x.slot)).join(',')].join('|');if(!force&&sig===ui)return;ui=sig;$('phase').textContent=levels[phase].title;$('hint').textContent=phase===2&&finalActive?'Доставь красный кристалл к красной рамке. Два проводника закреплены. Не сближай кристаллы.':levels[phase].hint;$('moves').textContent='Ходы: '+moveCount;$('greenLegend').hidden=phase===0;$('amberLegend').hidden=!(phase===2&&finalActive);$('fixedLegend').hidden=!levels[phase].fixed.length;$('undo').disabled=!historyMoves.length||!!move||win||!!cam?.lock||!!zoomAt;$('next').hidden=true;$('next').textContent=phase===2?'Запустить резонатор':'Раскрыть оболочку';$('status').textContent=win?(assembled?'Резонатор запущен':assemblyAt?(t-assemblyAt<2300?'Ядро резонатора пробуждается…':'Оболочки возвращаются на свои места…'):opening>.03?'Оболочка раскрывается…':'Пластины калибруются…'):move?'Пластина скользит по направляющим…':solved?(phase===2?'Все проводники установлены. Ядро пробуждается…':'Кристаллы установлены. Начинается калибровка…'):noticeUntil>t?notice:!vis?'Свободная ячейка на другой стороне. Поверни сферу.':phase>0?'Установлено '+count+' из '+(phase===2?3:2)+' · нажимай на подсвеченные соседние пластины':'Перетаскивай сферу для осмотра · нажимай на подсвеченную соседнюю пластину'}
 function targetView(i,exact=false){return exact?transpose(slots[i].matrix):mm(axisRotation(V(0,1,0),-.20),mm(axisRotation(V(1,0,0),.13),transpose(slots[i].matrix)))}
-function load(i){sequenceCues.clear();renderDirty=true;phase=i;calibrationShot=null;shotSide=0;runeBorn=new Map();lastSeated=-1;seatAt=0;pendingAwaken=false;conflict=null;finalActive=false;finalGoal=null;assemblyAt=0;assembled=false;savedLayers=savedLayers.slice(0,i);secured=new Set();jams=new Map();thoughtUntil=0;$('thought').hidden=true;zoomAt=0;transitionStart=0;slots=levels[i].geometry.slots;adjacent=levels[i].geometry.adjacent;orientations=slots.map(s=>s.matrix);board=buildBoard(levels[i].pos);historyMoves=[];moveCount=0;move=null;gesture=null;cam=null;view=targetView(levels[i].targets[0]);noticeUntil=0;win=false;opening=openTarget=0;celebrateAt=0;ui='';updateUI(performance.now(),true)}
+function load(i){resonanceWaves=[];spinVelocity=[0,0];calibrationTremor=0;sequenceCues.clear();renderDirty=true;phase=i;calibrationShot=null;shotSide=0;runeBorn=new Map();lastSeated=-1;seatAt=0;pendingAwaken=false;conflict=null;finalActive=false;finalGoal=null;assemblyAt=0;assembled=false;savedLayers=savedLayers.slice(0,i);secured=new Set();jams=new Map();thoughtUntil=0;$('thought').hidden=true;zoomAt=0;transitionStart=0;slots=levels[i].geometry.slots;adjacent=levels[i].geometry.adjacent;orientations=slots.map(s=>s.matrix);board=buildBoard(levels[i].pos);historyMoves=[];moveCount=0;move=null;gesture=null;cam=null;view=targetView(levels[i].targets[0]);noticeUntil=0;win=false;opening=openTarget=0;celebrateAt=0;ui='';updateUI(performance.now(),true)}
 // The menu preview is separate from story launches. Once a preview button is
 // used, this entire session is a test session, including reset and replay.
 const devEnabled=typeof location.search==='string'&&new URLSearchParams(location.search).get('dev')==='1';
@@ -457,17 +478,17 @@ function previewStage(i){
  for(let k=0;k<3;k++)$('devStage'+(k+1)).setAttribute('aria-pressed',String(k===i));
  $('devState').hidden=false;advance();return win;
 }
-function slide(i,undo=false,destination=null){renderDirty=true;
+function slide(i,undo=false,destination=null){renderDirty=true;spinVelocity=[0,0];
  if(win||move||gesture||cam?.lock||pendingAwaken||zoomAt||i<0||i===hole())return false;if(blocked(i)){jamPlate(i);return false}if(!adjacent[hole()].includes(i))return false;
  let h=hole(),other=conflictNeighbor(i,h);if(other>=0){rejectResonance(i,h,other);return false}let id=board[i],geometry=slideGeometry(i,h,orientations[i],destination);
  if(!undo){historyMoves.push({from:i,to:h,source:orientations[i]});moveCount++}else moveCount=Math.max(0,moveCount-1);
  // Do not teleport the logical plate or the empty socket at the start.
  // The source remains occupied until the moving mesh reaches the destination.
  move={from:i,to:h,id,start:performance.now(),duration:Math.round(590+geometry.angle*240+(geometry.leaf?120:0)),...geometry};
- beep('move');noticeUntil=0;updateUI(performance.now(),true);return true;
+ beep('move',slots[i].normal);noticeUntil=0;updateUI(performance.now(),true);return true;
 }
 function undo(){if(win||move||gesture||cam?.lock||zoomAt||!historyMoves.length)return;let p=historyMoves.pop();if(!slide(p.to,true,p.source))historyMoves.push(p);updateUI(performance.now(),true)}
-function snapshotLayer(){return {slots,tiles:tiles(performance.now()).map(t=>({...t,runeFresh:1,seatPulse:0,rejectPulse:0,matrix:t.matrix.slice(),normal:t.normal.slice()})),targets:targets().map(t=>({...t})),hole:hole(),reserve:reserveRoute()}}
+function snapshotLayer(){return {slots,tiles:tiles(performance.now()).map(t=>({...t,runeFresh:1,seatPulse:0,rejectPulse:0,wavePower:0,waveKind:0,matrix:t.matrix.slice(),normal:t.normal.slice()})),targets:targets().map(t=>({...t})),hole:hole(),reserve:reserveRoute()}}
 const FOCUS_MS=900,TUNE_MS=1050,SEAL_MS=1200,UNLOCK_MS=550,CALIBRATION_MS=FOCUS_MS+TUNE_MS+SEAL_MS+UNLOCK_MS,DISPERSAL_MS=2900,ASSEMBLY_MS=7350;
 const calibrationSpeed=()=>phase===2?1.55:1;
 // Frame the solved crystal and open socket together. A direction halfway
@@ -489,27 +510,31 @@ function calibrationView(a,b){
 }
 function advance(){renderDirty=true;if(win||move||!complete()||cam?.lock||zoomAt||gesture)return;
  lastSeated=lastSeated>=0&&targets().some(x=>x.slot===lastSeated&&x.done)?lastSeated:targets().at(-1).slot;
- savedLayers[phase]=snapshotLayer();sequenceCues.clear();beep('win');win=true;transitionStart=performance.now();opening=0;seatAt=transitionStart;
+ savedLayers[phase]=snapshotLayer();spinVelocity=[0,0];sequenceCues.clear();beep('win');win=true;transitionStart=performance.now();opening=0;seatAt=transitionStart;
  cam=null;calibrationShot={from:view.slice(),to:calibrationView(lastSeated,hole()),start:transitionStart,duration:FOCUS_MS/calibrationSpeed()};shotSide=0;
  if(phase===2){thought('Все проводники на месте…');celebrateAt=0}else celebrateAt=transitionStart+CALIBRATION_MS+DISPERSAL_MS;
  updateUI(performance.now(),true)
 }
 let renderScale=Math.min(devicePixelRatio||1,1.10),lastPaint=-Infinity,previousFrame=0,frameAverage=16.7,lastQualityCheck=0,renderDirty=true;
-function frame(t){let dt=previousFrame?t-previousFrame:16.7;previousFrame=t;if(dt>0&&dt<120)frameAverage=frameAverage*.94+dt*.06;let active=!!(gesture||move||cam||zoomAt||jams.size||conflict||(win&&!assembled));if(active&&t-lastQualityCheck>700){lastQualityCheck=t;if(frameAverage>23)renderScale=Math.max(.78,Math.round((renderScale-.10)*100)/100);else if(frameAverage<18)renderScale=Math.min(devicePixelRatio||1,1.10,Math.round((renderScale+.05)*100)/100)}last=t;if(cam){let f=clamp((t-cam.start)/cam.duration,0,1);view=slerp(cam.from,cam.to,f*f*(3-2*f));if(f===1)cam=null}
+function frame(t){let dt=previousFrame?t-previousFrame:16.7;previousFrame=t;if(dt>0&&dt<120)frameAverage=frameAverage*.94+dt*.06;let active=!!(gesture||move||cam||zoomAt||jams.size||conflict||Math.hypot(...spinVelocity)>.0001||resonanceWaves.length||(win&&!assembled));if(active&&t-lastQualityCheck>700){lastQualityCheck=t;if(frameAverage>23)renderScale=Math.max(.78,Math.round((renderScale-.10)*100)/100);else if(frameAverage<18)renderScale=Math.min(devicePixelRatio||1,1.10,Math.round((renderScale+.05)*100)/100)}last=t;if(!gesture&&!move&&!cam&&!win&&!zoomAt&&!pendingAwaken){let step=Math.min(32,Math.max(0,dt||16.7)),speed=Math.hypot(...spinVelocity);if(speed>.00010){view=mm(axisRotation(V(spinVelocity[1],spinVelocity[0],0),speed*step),view);let damping=Math.exp(-step/105);spinVelocity=spinVelocity.map(x=>x*damping);renderDirty=true}else spinVelocity=[0,0]}else if(!gesture)spinVelocity=[0,0];if(cam){let f=clamp((t-cam.start)/cam.duration,0,1);view=slerp(cam.from,cam.to,f*f*(3-2*f));if(f===1)cam=null}
  if(calibrationShot&&transitionStart&&t>=calibrationShot.start){let f=slideProgress(clamp((t-calibrationShot.start)/calibrationShot.duration,0,1));view=slerp(calibrationShot.from,calibrationShot.to,f);cam=null;shotSide=f;}
  if(conflict&&t-conflict.start>=680)conflict=null;
+ if(move&&movePan&&audio){let q=raisedPose(move,clamp((t-move.start)/move.duration,0,1)).matrix.slice(6,9);movePan.pan.setTargetAtTime(clamp(apply(view,q)[0]*.78,-.85,.85),audio.currentTime,.045)}
+ let desiredMusic=assembled?.35:assemblyAt?.38:transitionStart?.23:[.27,.30,.33][phase];musicLevel+=(desiredMusic-musicLevel)*(1-Math.exp(-Math.min(50,Math.max(0,dt))/950));if(music)try{music.volume=musicLevel}catch{}
  if(pendingAwaken&&!cam&&!move&&!win){pendingAwaken=false;awakenFinal()}
  if(win&&transitionStart){let elapsed=(t-transitionStart)*calibrationSpeed();if(elapsed>=FOCUS_MS)sequenceSound('cal','calibrate');if(elapsed>=FOCUS_MS+TUNE_MS)sequenceSound('feed','move');if(elapsed>=FOCUS_MS+TUNE_MS+SEAL_MS-45)sequenceSound('seal','seal');if(elapsed>=CALIBRATION_MS)sequenceSound('disperse',phase<2?'disperse':'reveal');if(phase<2)opening=slideProgress(clamp((elapsed-CALIBRATION_MS)/DISPERSAL_MS,0,1));else if(elapsed>=CALIBRATION_MS){assemblyAt=t;transitionStart=0;opening=0;celebrateAt=t+ASSEMBLY_MS;cam=null;beep('lock')}}
  if(assemblyAt&&t-assemblyAt>3500)sequenceSound('assemble','assemble');let base=workshopBase,zoom=1;if(zoomAt){let f=clamp((t-zoomAt)/1100,0,1);zoom=.62+.38*slideProgress(f);if(f===1)zoomAt=0}let side=transitionStart?shotSide*(1-.50*opening):assemblyAt?shotSide*(1-slideProgress(clamp((t-assemblyAt)/1050,0,1))):0;
  S=base*zoom*(1-.10*side);let centerMix=transitionStart?shotSide*(1-opening):0;CX=workshopCX+(W*.5-workshopCX)*centerMix;CY=workshopCY+(H*.5-workshopCY)*centerMix;
+ if(transitionStart){let f=((t-transitionStart)*calibrationSpeed()-FOCUS_MS)/TUNE_MS;if(f>0&&f<1)CY+=Math.sin(t*.039)*S*.0035*Math.sin(Math.PI*f)}
+ if(assemblyAt){let f=clamp((t-assemblyAt-6100)/1250,0,1);CY-=S*.065*Math.sin(Math.PI*f)}
  if(renderDirty||active||t-lastPaint>=32){draw(t);lastPaint=t;renderDirty=false}if(!win&&!move&&complete()&&!gesture&&!cam?.lock&&!zoomAt)advance();if(paintAirMist)paintAirMist(t);if(thoughtUntil&&t>=thoughtUntil){thoughtUntil=0;$('thought').hidden=true}
  if(win&&celebrateAt&&t>=celebrateAt){celebrateAt=0;if(phase<2){let oldView=view.slice();load(phase+1);view=oldView;zoomAt=t;cam={from:oldView,to:targetView(levels[phase].targets[0]),start:t,duration:1100,lock:true};beep('reveal');note('Новый слой · найди нужный кристалл')}else{assembled=true;$('thought').hidden=true;$('toast').hidden=false;beep('win')}}
  updateUI(t);requestAnimationFrame(frame)}
 function hit(x,y){let d=V((x-CX)/S,-(y-CY)/S,-3.9),o=V(0,0,3.9),a=dot(d,d),b=2*dot(o,d),c=dot(o,o)-1.12*1.12,disc=b*b-4*a*c;if(disc<0)return -1;let t=(-b-Math.sqrt(disc))/(2*a);if(t<0)return -1;let n=unit(apply(transpose(view),add(o,mul(d,t)))),best=-1,max=-2;for(let i=0;i<slots.length;i++){let z=dot(n,slots[i].normal);if(z>max){best=i;max=z}}return best}
 function xy(e){let r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
-canvas.addEventListener('pointerdown',e=>{if(gesture||(win&&!assembled)||cam?.lock||pendingAwaken||zoomAt)return;cam=null;let [x,y]=xy(e);gesture={id:e.pointerId,x,y,sx:x,sy:y,i:hit(x,y),moved:false};canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!gesture||gesture.id!==e.pointerId)return;let [x,y]=xy(e),dx=x-gesture.x,dy=y-gesture.y;gesture.x=x;gesture.y=y;if(!gesture.moved&&Math.hypot(x-gesture.sx,y-gesture.sy)>5)gesture.moved=true;if(!gesture.moved)return;if(performance.now()-rotateSoundAt>650){rotateSoundAt=performance.now();beep('rotate')}let a=Math.hypot(dx,dy)/Math.max(S*.92,45);if(a>0)view=mm(axisRotation(V(dy,dx,0),a),view)});
-function finish(e){if(!gesture||gesture.id!==e.pointerId)return;let g=gesture;gesture=null;if(e.type==='pointerup'&&!g.moved&&!move&&!win){if(blocked(g.i)){jamPlate(g.i)}else if(g.i===hole()){note('Коснись соседней подсвеченной пластины')}else if(!slide(g.i)&&g.i>=0&&conflictNeighbor(g.i,hole())<0){note('Эта пластина не соседствует с пустой ячейкой')}updateUI(performance.now(),true)}}
+canvas.addEventListener('pointerdown',e=>{if(gesture||(win&&!assembled)||cam?.lock||pendingAwaken||zoomAt)return;cam=null;spinVelocity=[0,0];let [x,y]=xy(e);gesture={id:e.pointerId,x,y,sx:x,sy:y,i:hit(x,y),moved:false,lastAt:performance.now()};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!gesture||gesture.id!==e.pointerId)return;let [x,y]=xy(e),dx=x-gesture.x,dy=y-gesture.y;gesture.x=x;gesture.y=y;if(!gesture.moved&&Math.hypot(x-gesture.sx,y-gesture.sy)>5)gesture.moved=true;if(!gesture.moved)return;if(performance.now()-rotateSoundAt>650){rotateSoundAt=performance.now();beep('rotate')}let denom=Math.max(S*.92,45),now=performance.now(),dt=Math.max(8,Math.min(60,now-gesture.lastAt));gesture.lastAt=now;let a=Math.hypot(dx,dy)/denom;if(a>0){view=mm(axisRotation(V(dy,dx,0),a),view);spinVelocity=[dx,dy].map((x,i)=>.42*spinVelocity[i]+.58*clamp(x/denom/dt,-.007,.007))}});
+function finish(e){if(!gesture||gesture.id!==e.pointerId)return;let g=gesture;gesture=null;if(e.type!=='pointerup'||!g.moved||performance.now()-g.lastAt>90)spinVelocity=[0,0];if(e.type==='pointerup'&&!g.moved&&!move&&!win){if(blocked(g.i)){jamPlate(g.i)}else if(g.i===hole()){note('Коснись соседней подсвеченной пластины')}else if(!slide(g.i)&&g.i>=0&&conflictNeighbor(g.i,hole())<0){note('Эта пластина не соседствует с пустой ячейкой')}updateUI(performance.now(),true)}}
 canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',finish);canvas.addEventListener('lostpointercapture',finish);
 $('undo').onclick=()=>{beep('click');undo()};$('view').onclick=()=>{if(win||gesture||cam?.lock||zoomAt)return;beep('click');cam={from:view.slice(),to:targetView(targets().find(t=>!t.done)?.slot??levels[phase].targets[0]),start:performance.now(),duration:420}};$('next').onclick=advance;$('reset').onclick=()=>{beep('click');load(phase)};$('again').onclick=()=>{beep('click');reset()};$('sound').onclick=()=>{sound=!sound;$('sound').setAttribute('aria-pressed',String(sound));$('sound').textContent=sound?'♪':'×♪';if(sound){startSound();beep('click')}else stopSound()};
 function close(done=false){soundClosed=true;stopSound();done=!!done&&!devUsed;if(done&&!doneSent){doneSent=true;try{localStorage.setItem('algar.resonator.completed','true')}catch{}}if(parent!==window)parent.postMessage({type:'algar-resonator-close',completed:done},location.origin);else if(history.length>1)history.back();else location.href='index.html'}
@@ -535,11 +560,12 @@ function initAirMist(){
    if(w!==fw||h!==fh){fw=w;fh=h;rear.width=w;rear.height=h}
    bc.setTransform(d,0,0,d,0,0);bc.clearRect(0,0,W,H);
    let time=t*.001*(slow?.25:1),resonance=assembled?1:assemblyAt?slideProgress(clamp((t-assemblyAt-5700)/1400,0,1)):win?.22:0;
-   let pulse=.66+.34*Math.sin(time*2.4),strength=.055+resonance*(.19+.23*pulse);
+   let pulse=.66+.34*Math.sin(time*2.4),strength=.055+resonance*(.19+.23*pulse);let finalBurst=assemblyAt?Math.exp(-Math.pow((t-assemblyAt-6870)/510,2)):0;strength+=finalBurst*.25;
    bc.save();bc.translate(CX,CY);bc.scale(S,S);let halo=bc.createRadialGradient(0,.1,.79,0,.1,2.1);
    halo.addColorStop(0,'rgba(40,190,169,0)');halo.addColorStop(.38,'rgba(32,153,155,'+strength*.43+')');halo.addColorStop(.63,'rgba(16,87,113,'+strength*.30+')');halo.addColorStop(1,'rgba(8,40,52,0)');bc.fillStyle=halo;bc.fillRect(-2.2,-2.2,4.4,4.4);bc.restore();
    let groundY=workshopGround;bc.save();bc.translate(CX,groundY);bc.scale(S*1.32,S*.20);
    let pool=bc.createRadialGradient(0,0,0,0,0,1.4);pool.addColorStop(0,'rgba(75,232,210,'+strength+')');pool.addColorStop(.35,'rgba(30,139,145,'+strength*.58+')');pool.addColorStop(1,'rgba(10,63,79,0)');bc.fillStyle=pool;bc.fillRect(-1.4,-1.4,2.8,2.8);bc.restore();
+   if(finalBurst>.015){bc.save();bc.globalCompositeOperation='lighter';bc.translate(CX,groundY);let elapsed=Math.max(0,t-assemblyAt-6350);for(let j=0;j<3;j++){let f=clamp((elapsed-j*115)/950,0,1);if(f<=0||f>=1)continue;bc.beginPath();bc.ellipse(0,0,S*(.56+f*1.25),S*(.085+f*.18),0,0,TAU);bc.lineWidth=Math.max(.6,S*.007*(1-f));bc.strokeStyle='rgba(98,238,211,'+(Math.sin(Math.PI*f)*.54)+')';bc.stroke()}bc.restore();}
    for(let p of motes){let u=(p.seed+time*p.speed)%1,a=p.a+.12*Math.sin(time*.15+p.seed*TAU),life=Math.pow(Math.sin(Math.PI*u),1.6);
     let radius=S*p.r*(.94+.08*Math.sin(u*TAU+p.a)),x=CX+Math.cos(a)*radius,y=CY+Math.sin(a)*radius*.73+(1-u)*S*.40;
     let opacity=life*(.17+.38*resonance);if(Math.hypot((x-CX)/S,(y-CY)/S)<1.17||opacity<.035)continue;let size=Math.max(.55,p.sz*S/220);
