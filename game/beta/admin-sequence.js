@@ -16,54 +16,46 @@
  };
  const catalog=window.algarBetaNativeDialogueCatalog,rows=window.algarBetaNativeDialogueRows;
  window.algarBetaNativeDialogueCatalog=()=>[...catalog(),...Object.entries(blocks).map(([id,b])=>({id,label:b.label}))];
- window.algarBetaNativeDialogueRows=id=>blocks[id]?blocks[id].rows.map((r,i)=>({slot:String(i),sceneId:13,speaker:'irel',text:betaL(...r.slice(0,3)),thought:!blocks[id].narration&&!blocks[id].overheard,...(blocks[id].narration?{rowType:'narration'}:blocks[id].overheard?{rowType:'overheard',voiceId:r[3]}:{}),side:'right',pose:blocks[id].pose||'',hideAfter:false})):rows(id);
+ window.algarBetaNativeDialogueRows=id=>blocks[id]?blocks[id].rows.map((r,i)=>window.algarSilhouetteRow({slot:String(i),sceneId:13,speaker:'irel',text:betaL(...r.slice(0,3)),thought:!blocks[id].narration&&!blocks[id].overheard,...(blocks[id].narration?{rowType:'narration'}:blocks[id].overheard?{rowType:'overheard',voiceId:r[3]}:{}),side:'right',pose:blocks[id].pose||'',hideAfter:false})):rows(id);
  let visited=false,attempted=false,inspected=false,overheard=false,rings=0,ringTime=0;
  const narrationStyle=document.createElement('style');narrationStyle.textContent='#p-dialogue.ae-narration{border:1px solid #c5b18a!important;border-radius:3px!important;background:linear-gradient(105deg,#17191cfa,#30302ce8,#17191cfa)!important;box-shadow:0 0 0 3px #201d16,0 0 0 4px #9c8b66,0 1cqw 3cqw #0008!important;text-align:center!important}#p-dialogue.ae-narration #p-name{display:none!important}#p-dialogue.ae-narration #p-text{font-style:italic;color:#eee3cf}#p-dialogue.ae-narration .dialogue-aura{display:none!important}#p-dialogue.ae-overheard{border-color:#879eae!important;background:#202632f2!important}#algar-inventory-panel[hidden]{display:none!important}#beta-access-door[data-close-art=true][data-lit=true] #beta-door-crystal{background:radial-gradient(ellipse,#d8fff1dc,#48e2bea0 35%,#287abe40 68%,transparent 100%)}#beta-access-door[data-close-art=true][data-lit=true] #beta-door-halo{background:radial-gradient(ellipse,#57e6c982,transparent 65%)}#beta-access-door[data-close-art=true] #beta-door-portal{display:none!important}';document.head.append(narrationStyle);
  const voiceDefs=[
- ['unknown-1','Неизвестный 1','matthew',1,1],
- ['unknown-2','Неизвестный 2','gideon',13,.94],
- ['unknown-f1','Неизвестная 1','mira',1,.88],
- ['unknown-f2','Неизвестная 2','duty',1,.96]
+ ['unknown-1','Неизвестный 1','matthew',1,54],
+ ['unknown-2','Неизвестный 2','gideon',13,86],
+ ['unknown-f1','Неизвестная 1','mira',1,70],
+ ['unknown-f2','Неизвестная 2','duty',1,70]
  ];
- window.algarUnknownVoices=Object.fromEntries(voiceDefs.map(([id,name,character,pose,height])=>[id,{name,character,pose,height}]));
+ window.algarUnknownVoices=Object.fromEntries(voiceDefs.map(([id,name,character,pose,x])=>[id,{name,character,pose,x}]));
+ window.algarSilhouetteLabel=row=>window.algarUnknownVoices[row?.voiceId]?.name||'Неизвестный';
+ // Older cards contained only a voice ID. Preserve their appearance while upgrading
+ // them to normal character/pose cards, without touching already configured cards.
+ window.algarSilhouetteRow=row=>{
+  if(row?.rowType!=='overheard'||row.silhouetteConfigured)return row;
+  const def=window.algarUnknownVoices[row.voiceId]||window.algarUnknownVoices['unknown-1'];
+  return {...row,speaker:def.character,pose:window.algarCast.path(def.character,def.pose),side:'right',actorX:row.actorX??def.x,actorSize:row.actorSize??78,actorOffsetY:row.actorOffsetY??-10,thought:false,silhouetteConfigured:true};
+ };
  const voiceStyle=document.createElement('style');voiceStyle.textContent=`
- .algar-overheard-cast{position:absolute;inset:0;pointer-events:none;z-index:4}
- .algar-overheard-strip{position:absolute;left:45%;right:2%;top:7%;bottom:22%;display:flex;align-items:flex-end;justify-content:center;gap:.2cqw;isolation:isolate}
- .algar-overheard-card{position:relative;min-width:0;flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;opacity:.36;transition:opacity .4s,filter .4s,transform .4s;color:#b5c5ce}
- .algar-overheard-card.active{opacity:1;transform:translateY(-.3cqw);color:#e2e8e8}
- .algar-unknown-figure{position:relative;width:100%;height:calc(var(--voice-height,1)*90%);display:flex;align-items:flex-end;justify-content:center;isolation:isolate;filter:drop-shadow(0 0 .45cqw #7391a47d)}
- .algar-overheard-card.active .algar-unknown-figure{filter:drop-shadow(0 0 .28cqw #bfd7da) drop-shadow(0 0 1.15cqw #698fa999)}
- .algar-unknown-figure img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:brightness(.13) saturate(0) sepia(.35) hue-rotate(135deg) contrast(1.35);opacity:.88}
- .algar-unknown-mask{position:absolute;inset:0;mask-size:contain;mask-repeat:no-repeat;mask-position:center bottom;-webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center bottom;background:linear-gradient(155deg,#55707f90 0%,#19252fe0 20%,#101922dd 53%,#26323a95 75%,#0d141bd9 100%);opacity:.88}
- .algar-unknown-mark{position:absolute;left:50%;top:17%;transform:translate(-50%,-50%);font:500 3.2cqw Georgia,serif;color:#c9dce6;text-shadow:0 0 .55cqw #5f8ba6,0 .15cqw .22cqw #101822;opacity:.72}
- .algar-overheard-card.active .algar-unknown-mark{color:#f2e8ce;opacity:1;text-shadow:0 0 .75cqw #e3c99188,0 .15cqw .22cqw #101822}
- .algar-unknown-name{font:400 1.04cqw Georgia,serif;text-align:center;white-space:nowrap;letter-spacing:.025em;margin-top:.35cqw;text-shadow:0 .12cqw .2cqw #000}
- @media(prefers-reduced-motion:reduce){.algar-overheard-card{transition:none}}
+ .ae-dialogue-person.ae-silhouette-person{overflow:visible}
+ .ae-dialogue-person.ae-silhouette-person .ae-silhouette-mark{position:absolute;left:50%;top:28%;transform:translate(-50%,-50%);pointer-events:none;z-index:3;font:500 3.5cqw Georgia,serif;color:#d9e3ea;text-shadow:0 0 .55cqw #7395aa,0 .12cqw .18cqw #101822;opacity:.95}
+ .ae-dialogue-person.ae-silhouette-person.ae-listening .ae-silhouette-mark{opacity:.55}
+ .ae-dialogue-person.ae-silhouette-person .ae-silhouette-mark[hidden]{display:none!important}
+ .ae-dialogue-person.ae-silhouette-person.ae-listening{opacity:.64}
+ #p-dialogue.ae-overheard{--voice:#9eb8c9!important;--voice-rgb:158,184,201!important;--voice-dark:#202d38!important;--voice-light:#e4edf2!important}
+ #p-dialogue.ae-overheard #p-name{color:#d5e0e9!important}
  `;document.head.append(voiceStyle);
+ // Irel remains a scene-specific listener, not a component of the generic filter.
  let listenView=null;window.algarClearOverheard=()=>{listenView?.remove();listenView=null;};
- window.algarRenderOverheard=id=>{
- if(!listenView){
-  listenView=document.createElement('div');listenView.className='algar-overheard-cast';
+ window.algarRenderOverheard=(session)=>{
+  if(session?.moodScope!=='native:admin:eavesdrop'||session.layout){window.algarClearOverheard();return;}
+  if(listenView)return;
+  listenView=document.createElement('div');listenView.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:3';
   const irel=document.createElement('img');irel.alt='Ирэль прислушивается';listenView.append(irel);
   stageSprite(irel,'irel',36,'left',25);
   const manager=window.algarCharacterManager,custom=manager?.merge([]).find(c=>c.id==='irel')?.poses.find(p=>/подслушивает|подслушивание|eavesdrop/i.test(manager.label('irel',p)));
   if(custom){const frame=manager.dialogueFrame({side:'left',actorX:25},betaRoot.clientWidth,betaRoot.clientHeight);const url=manager.source(custom);if(url){irel.style.setProperty('transform',manager.dialogueTransform('irel',custom,frame.w*betaRoot.clientWidth/100,frame.size*betaRoot.clientHeight/100),'important');irel.src=url;}}
-  const strip=document.createElement('div');strip.className='algar-overheard-strip';
-  const participating=new Set(editorDialogue?.rows.filter(r=>r.rowType==='overheard').map(r=>r.voiceId)||[id]);
-  for(const [key,def] of Object.entries(window.algarUnknownVoices)){
-   if(!participating.has(key))continue;
-   const card=document.createElement('div');card.dataset.voice=key;card.className='algar-overheard-card';card.style.setProperty('--voice-height',String(def.height));
-   const figure=document.createElement('div');figure.className='algar-unknown-figure';
-   const image=document.createElement('img');image.alt='';image.src=window.algarCharacterManager?.source(window.algarCast.path(def.character,def.pose))||window.algarCast.path(def.character,def.pose);
-   const mask=document.createElement('div');mask.className='algar-unknown-mask';mask.style.maskImage='url('+JSON.stringify(image.src)+')';mask.style.webkitMaskImage=mask.style.maskImage;
-   const mark=document.createElement('span');mark.className='algar-unknown-mark';mark.textContent='?';
-   const label=document.createElement('span');label.className='algar-unknown-name';label.textContent=def.name;
-   figure.append(image,mask,mark);card.append(figure,label);strip.append(card);
-  }
-  listenView.append(strip);world.append(listenView);
- }
- for(const card of listenView.querySelectorAll('[data-voice]'))card.classList.toggle('active',card.dataset.voice===id);
+  world.append(listenView);
  };
+
  function playAdminBlock(id,done){const record=window.algarBetaNativeInspectionGroup?.(id),source=window.algarBetaNativeDialogueRows(id),lines=record?.lines??source.flatMap(row=>window.algarBetaNativeDialogueOverride?.(id,row.slot)?.lines??[row]);const t=token;const finish=()=>{if(prologueActive&&t===token){done();window.algarBetaDialogueCompleted?.('native:'+id);}};if(!editorDialogueStart(lines,null,null,{moodScope:'native:'+id,presentation:'classic',onEnd:completed=>{if(completed)finish();}}))finish();}
  window.algarPlayLinkorThought=done=>{if(!prologueActive||busy||editorDialogue)return false;const id='admin:linkor-thought',record=window.algarBetaNativeInspectionGroup?.(id),source=window.algarBetaNativeDialogueRows(id),lines=record?.lines??source.flatMap(row=>window.algarBetaNativeDialogueOverride?.(id,row.slot)?.lines??[row]);if(!lines.length)return false;return editorDialogueStart(lines,null,null,{moodScope:'native:'+id,presentation:'classic',scale:record?.dialogueScale,x:record?.dialogueX,y:record?.dialogueY,onEnd:completed=>{if(completed)window.algarBetaDialogueCompleted?.('native:'+id);done?.();}});};
  function bellNarration(){prepareSound();playHeel(0);const t=token;[1,2,3].forEach(n=>setTimeout(()=>{if(t===token&&prologueActive&&editorDialogue)playHeel(n)},n*440));playAdminBlock('admin:bell-third',openKatrin);}
