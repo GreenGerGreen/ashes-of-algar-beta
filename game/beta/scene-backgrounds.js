@@ -10,11 +10,12 @@ function cover(on){root.toggleAttribute('data-ae-background-cover',on);}
 function hideOverlay(){overlay.hidden=true;overlay.style.display='none';}
 function showOverlay(){overlay.hidden=false;overlay.style.display='block';}
 function invalidateBackground(){generation++;targetUrl='';targetKey='';activeUrl='';renderedKey='';hideOverlay();overlay.removeAttribute('src');}
-function useOriginal(){if(targetUrl||activeUrl)invalidateBackground();cover(false);}
+function useOriginal(){if(targetUrl||activeUrl)invalidateBackground();if(swapSource&&bg.getAttribute('src')===swapSource){let decoded=false;try{decoded=bg.complete&&bg.naturalWidth>0&&new URL(bg.currentSrc,document.baseURI).href===new URL(swapSource,document.baseURI).href;}catch{}cover(!decoded);return;}cover(false);}
 function holdBackground(){cover(true);if(targetUrl){generation++;targetUrl='';targetKey='';}if(activeUrl)showOverlay();else hideOverlay();}
 function syncCamera(image,follow){if(follow){image.style.transform=bg.style.transform;image.style.transformOrigin=bg.style.transformOrigin||getComputedStyle(bg).transformOrigin;}else{image.style.removeProperty('transform');image.style.removeProperty('transform-origin');}}
 // A single decoded image may be handed off by a scene transition. No permanent preload cache.
-let preparedHandoff=null,nativeHandoff='';
+let preparedHandoff=null,nativeHandoff='',swapSource='';
+function beginSceneSwap(src){if(!src)return;if(swapSource===src&&bg.getAttribute('src')===src)return;swapSource=src;nativeHandoff='';cover(true);invalidateBackground();displayFailed='';}
 function releasePrepared(p){if(p?.image){p.image.removeAttribute('src');p.image=null;}}
 async function prepareScene(src){
  await ready;
@@ -102,14 +103,14 @@ function write(database,fn){return new Promise((resolve,reject)=>{const tx=datab
 const fallbackLabel=document.createElement('div');fallbackLabel.id='art-fallback-status';fallbackLabel.hidden=true;document.getElementById('version-stack')?.prepend(fallbackLabel);
 function updateFallback(missingBackground){const missingActor=alternative&&Array.from(root.querySelectorAll('img[src],canvas[data-alt-fallback]')).some(el=>{if(el.closest('[hidden]')||!el.getClientRects().length)return false;if(el.tagName==='CANVAS')return el.dataset.altFallback==='true';const src=el.getAttribute('src')||'';if(window.algarCast?.labels.has(src.split('?')[0]))return el.complete&&!el.naturalWidth;return src.startsWith('assets/characters/')&&!src.startsWith('assets/alternate/')&&!window.algarAlternateAssets?.alternate(src);});const hidden=root.hidden||!alternative||(!missingBackground&&!missingActor),message=[missingBackground?'Фон не заменён':'',missingActor?'Персонаж не заменён':''].filter(Boolean).join(' · ');if(fallbackLabel.hidden!==hidden)fallbackLabel.hidden=hidden;if(fallbackLabel.textContent!==message)fallbackLabel.textContent=message;}
 function refresh(){
- if(root.hidden)refreshMenu();const base=currentKey(),k=editKey(base),normal=backgroundUrl(base),authored=alternative?backgroundUrl(altKey(base)):'',source=bg.getAttribute('src'),status=base&&!base.startsWith('custom:')&&activePack==='alternative'?(window.algarAlternateAssets?.backgroundStatus(source)||{state:'pending',src:''}):{state:'none',src:''},pack=status.state==='ready'?status.src:'';
+ if(root.hidden)refreshMenu();const source=bg.getAttribute('src');if(root.hidden||swapSource&&source!==swapSource)swapSource='';const base=currentKey(),k=editKey(base),normal=backgroundUrl(base),authored=alternative?backgroundUrl(altKey(base)):'',status=base&&!base.startsWith('custom:')&&activePack==='alternative'?(window.algarAlternateAssets?.backgroundStatus(source)||{state:'pending',src:''}):{state:'none',src:''},pack=status.state==='ready'?status.src:'';
  const changed=k!==activeKey;if(changed){activeKey=k;displayFailed='';}
  if(!base){nativeHandoff='';useOriginal();updateFallback(false);return;}
  updateFallback(alternative&&!authored&&status.state==='none');
  if(alternative&&!authored&&(!localSettled||status.state==='pending')){holdBackground();return;}
- const url=authored||pack||normal||inheritedCustomBackground(base);
+ const url=authored||pack||normal||inheritedCustomBackground(base)||(swapSource===source?source:'');
  if(!url){const handoff=k+'|'+source;if(preparedHandoff?.native&&preparedHandoff.key===k&&preparedHandoff.url===source&&preparedHandoff.packId===activePack)nativeHandoff=handoff;if(nativeHandoff===handoff&&source&&displayFailed!==handoff){renderReplacement(k,source,true);return;}nativeHandoff='';useOriginal();if(changed)window.dispatchEvent(new Event('algar:background-rendered'));return;}if(displayFailed===k+'|'+url){nativeHandoff='';useOriginal();if(changed)window.dispatchEvent(new Event('algar:background-rendered'));return;}nativeHandoff='';
- renderReplacement(k,url,!!pack&&!authored);
+ renderReplacement(k,url,(!authored&&!!pack)||(!!swapSource&&url===source));
 }
 const ready=(async()=>{try{const database=await db();for(const r of await all(database))if(r.blob instanceof Blob)remember(r);}catch(e){loadError=e;}finally{localSettled=true;refresh();}})();
 async function ensure(){await ready;if(loadError)throw loadError;return db();}
@@ -125,13 +126,14 @@ function importBackup(done){const input=document.createElement('input');input.ty
 async function listRecords(){await ensure();return Array.from(files.values());}
 async function replaceRecords(records){const database=await ensure();await write(database,s=>{s.clear();for(const r of records)s.put(r);});for(const key of Array.from(files.keys()))forget(key);for(const r of records)remember(r);refresh();syncGraphicsUI();}
 function waitForScene(){refresh();if(!root.hasAttribute('data-ae-background-cover')||(renderedKey===editKey()&&targetKey===renderedKey&&activeUrl===targetUrl&&!!activeUrl))return Promise.resolve(true);return new Promise(resolve=>{let timer;const done=ok=>{clearTimeout(timer);window.removeEventListener('algar:background-rendered',check);resolve(ok);};const check=()=>{if(root.hidden||!root.hasAttribute('data-ae-background-cover')||(renderedKey===editKey()&&targetKey===renderedKey&&activeUrl===targetUrl&&!!activeUrl))done(true);};window.addEventListener('algar:background-rendered',check);timer=setTimeout(()=>done(false),8000);check();});}
-window.algarBetaBackgrounds={waitForScene,prepareScene,stagePrepared,clearPrepared,visibleSource:()=>activeUrl||bg.getAttribute('src')||'',currentKey,editKey,editPreview,preview,refresh,ready,set,reset,pick,backup,importBackup,record:selectedRecord,assetUrl:key=>/^custom:character:[a-z0-9-]{1,80}$/.test(key)?urls.get(key)||'':'',listRecords,replaceRecords,inspect,alternative:()=>alternative,setMode,activePack:()=>activePack,packName:()=>packs.find(p=>p.id===activePack)?.name||'',packs:()=>packs.map(p=>({...p})),restorePacks,setPack,syncGraphicsUI};
+window.algarBetaBackgrounds={waitForScene,prepareScene,stagePrepared,clearPrepared,beginSceneSwap,visibleSource:()=>activeUrl||bg.getAttribute('src')||'',currentKey,editKey,editPreview,preview,refresh,ready,set,reset,pick,backup,importBackup,record:selectedRecord,assetUrl:key=>/^custom:character:[a-z0-9-]{1,80}$/.test(key)?urls.get(key)||'':'',listRecords,replaceRecords,inspect,alternative:()=>alternative,setMode,activePack:()=>activePack,packName:()=>packs.find(p=>p.id===activePack)?.name||'',packs:()=>packs.map(p=>({...p})),restorePacks,setPack,syncGraphicsUI};
 for(const el of document.querySelectorAll('[data-algar-graphics-toggle]'))el.addEventListener('change',()=>setMode(el.checked));
 document.getElementById('alt-menu-upload')?.addEventListener('click',()=>{if(!alternative)return;const key=menuKey();pick(async file=>{try{if(key!==menuKey())throw Error('Комплект изменился. Откройте загрузку снова.');await set(key,file);syncGraphicsUI();}catch(e){alert(e.message);}});});
 document.getElementById('alt-menu-reset')?.addEventListener('click',async()=>{if(!confirm('Убрать альтернативный фон главного меню?'))return;try{if(!alternative)return;await reset(menuKey());syncGraphicsUI();}catch(e){alert(e.message);}});
 document.addEventListener('change',e=>{if(e.target.matches('[data-algar-pack-select]'))setPack(e.target.value);});document.addEventListener('click',e=>{if(e.target.closest('[data-algar-pack-create]'))createPack();if(e.target.closest('[data-algar-pack-rename]'))renamePack();});syncGraphicsUI();refresh();ready.then(()=>{syncGraphicsUI();refresh();});
 let scheduled=false;function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;refresh();});}
 new MutationObserver(schedule).observe(bg,{attributes:true,attributeFilter:['src','hidden','style']});
+bg.addEventListener('load',()=>{if(swapSource&&bg.getAttribute('src')===swapSource)schedule();});
 new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('algar-story-ready',schedule);window.addEventListener('algar:alternate-assets-ready',()=>{refresh();syncGraphicsUI();window.algarSceneNavigator?.redraw();});
