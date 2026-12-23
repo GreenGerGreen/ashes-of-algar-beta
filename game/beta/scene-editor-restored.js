@@ -1051,7 +1051,7 @@ window.algarBetaNativeDialoguePresentation=id=>data[nativePresentationKey]?.elem
 const nativeEditKey=(id,slot)=>'native-edit|'+id+'|'+slot;
 function nativeEditParts(key){if(typeof key!=='string'||!key.startsWith('native-edit|'))return null;const p=key.split('|');return p.length===3?[p[1],p[2]]:null;}
 const nativeStorageKey=()=> '@dialogue:native:'+(window.algarBetaNativeDialogueLanguage?.()||'ru');
-const groupedInspection=id=>id==='inspection:alan'||id==='inspection:crest'||['admin:arrival','admin:locked-handle','admin:lock-inspection','admin:bell-second'].includes(id);
+const groupedInspection=id=>id==='inspection:alan'||id==='inspection:crest'||['admin:arrival','admin:locked-handle','admin:lock-inspection','admin:bell-second','admin:linkor-thought'].includes(id);
 const groupedConversation=id=>['katrin','beta-office','interrogation-story','admin:bell-third','admin:eavesdrop'].includes(id);
 const groupedNative=id=>groupedInspection(id)||groupedConversation(id);
 function inspectionGroupRecord(id,create=false){
@@ -1202,7 +1202,7 @@ function requestSceneDialogues(id,onReady=openSceneDialogues,matchPlace=false){
  return true;
 }
 function nativeDialogueScope(id,row){
- const exact={'katrin':'story:admin','beta-office':'story:beta-office','beta-knock':'story:beta-kelt-door','admin:arrival':'story:admin','admin:bell-second':'story:admin','admin:bell-third':'story:admin','admin:eavesdrop':'story:admin-deputy','admin:locked-handle':'story:admin-deputy','admin:lock-inspection':'story:admin-deputy','note-reaction':'story:guard','beta-after-office':'story:beta-kelt-door','committee-locked:admin':'story:hall','committee-locked:interrogation':'story:guard','seated':'story:room','interrogation-story':'story:room','light':'story:room'};
+ const exact={'katrin':'story:admin','beta-office':'story:beta-office','beta-knock':'story:beta-kelt-door','admin:arrival':'story:admin','admin:bell-second':'story:admin','admin:bell-third':'story:admin','admin:linkor-thought':'story:admin','admin:eavesdrop':'story:admin-deputy','admin:locked-handle':'story:admin-deputy','admin:lock-inspection':'story:admin-deputy','note-reaction':'story:guard','beta-after-office':'story:beta-kelt-door','committee-locked:admin':'story:hall','committee-locked:interrogation':'story:guard','seated':'story:room','interrogation-story':'story:room','light':'story:room'};
  if(exact[id])return exact[id];if(id.startsWith('inspection:'))return 'story:guard';if(id.startsWith('hall:'))return 'story:hall';if(id.startsWith('admin:'))return 'story:admin';const scene={1:'story:arrival',2:'story:guard',3:'story:guard',4:'story:door',5:'story:room',6:'story:room',7:'story:room',8:'story:room',9:'story:room',10:'story:room',11:'story:room',12:'story:room',13:'story:admin',14:'story:admin',15:'story:beta-corridor',16:'story:beta-kelt-door',17:'story:beta-office'};return scene[row?.sceneId]||'Без места';
 }
 function nativeDisplayName(id,slot='all'){const label=window.algarBetaNativeDialogueCatalog?.().find(x=>x.id===id)?.label||id;if(slot!=='all')return nativeEditRecord(id,slot,false)?.dialogueName||label;return inspectionGroupRecord(id,false)?.dialogueName||(window.algarBetaNativeDialogueRows?.(id)||[]).map(row=>nativeEditRecord(id,row.slot,false)?.dialogueName).find(name=>name&&name!==label)||label;}
