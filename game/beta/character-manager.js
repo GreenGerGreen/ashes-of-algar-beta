@@ -234,6 +234,9 @@ const canonicalCards=new Set(["registrar","clerk","duty","bruno","dario","livia"
 const styledCards=new Set(["kelt","gideon","adro","matthew","remi","tom",...canonicalCards]);
 const portraitCards=new Set(["agata", "bruno", "clerk", "dario", "duty", "edgar", "evelin", "felix", "gideon", "greta", "gustav", "kassian", "kelt", "livia", "loran", "mira", "naya", "ofelia", "oswald", "registrar", "runa", "severin", "silas", "timon"]);
 function loadCanon(img,id,view=canonicalCards.has(id)?'sheet':'portrait',link=null,onView=null){
+ if(id==='el'){
+  const path='assets/canon/el.jpeg?v=611';img.onerror=null;if(link)link.href=path;img.src=path;onView?.('source');return;
+ }
  if(id==='loran'){
   const path='assets/canon/cards-v7/loran.png?v=582';
   img.onerror=null;if(link)link.href=path;img.src=path;onView?.('sheet');return;
@@ -270,7 +273,7 @@ function showCanon(current){
     b.style.color=key===active?'#ffedc5':'#302317';
    }
   });
-  if(styledCards.has(id)&&id!=='loran'){
+  if(styledCards.has(id)&&!['loran','el'].includes(id)){
    const bar=el('div');
    bar.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px';
    for(const [key,title] of [['portrait','В полный рост'],['sheet','Ракурсы'],['source','Исходник']]){
