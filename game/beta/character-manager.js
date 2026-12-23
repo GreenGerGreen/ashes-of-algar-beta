@@ -3,7 +3,8 @@
 'use strict';
 const KEY='algar.beta.characterLibrary.v1',PREFIX='custom:character:';
 const cast=window.algarCast;
-const IREL_SET=2,ALAN_SET=1,KELT_SET=1;
+const IREL_SET=2,ALAN_SET=1,KELT_SET=1,EL_SET=1;
+const elIds=Object.freeze(cast.elCurrent.map(p=>p.src));
 const keltIds=Object.freeze(cast.keltCurrent.map(p=>p.src));
 const alanNames=Object.freeze(['говорит №1','говорит №2','говорит №3','говорит №4','серьёзно говорит №1','серьёзно говорит №2','хмурится, скрестив руки']);
 const alanIds=Object.freeze([...([1,2,3,4].map(n=>'alan-talk-'+n+'-v1.webp')),'alan-serious-1-v1.webp','alan-serious-2-v1.webp','alan-crossed-arms-v1.webp'].map(p=>'assets/characters/alan/'+p));
@@ -65,7 +66,7 @@ function clean(raw){
  if(raw?.format!==out.format||!raw.characters||typeof raw.characters!=='object')return out;
  for(const [id,c] of Object.entries(raw.characters).slice(0,500)){
   if(!validID(id)||!c||typeof c!=='object')continue;
-  const r={description:typeof c.description==='string'?c.description.slice(0,16000):'',notes:typeof c.notes==='string'?c.notes.slice(0,16000):'',name:typeof c.name==='string'?c.name.trim().slice(0,100):'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),calibrationPins:Object.create(null),irelReset:c.irelReset===true,irelSet:c.irelSet===IREL_SET?IREL_SET:0,alanSet:c.alanSet===ALAN_SET?ALAN_SET:0,keltSet:c.keltSet===KELT_SET?KELT_SET:0,rigSource:validPose(c.rigSource)&&c.rigSource!==rigId?c.rigSource:''};
+  const r={description:typeof c.description==='string'?c.description.slice(0,16000):'',notes:typeof c.notes==='string'?c.notes.slice(0,16000):'',name:typeof c.name==='string'?c.name.trim().slice(0,100):'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),calibrationPins:Object.create(null),irelReset:c.irelReset===true,irelSet:c.irelSet===IREL_SET?IREL_SET:0,alanSet:c.alanSet===ALAN_SET?ALAN_SET:0,keltSet:c.keltSet===KELT_SET?KELT_SET:0,elSet:c.elSet===EL_SET?EL_SET:0,rigSource:validPose(c.rigSource)&&c.rigSource!==rigId?c.rigSource:''};
   for(const [p,v] of Object.entries(c.calibrationPins||{}))if(validID(p))r.calibrationPins[p]=cleanPins(v);
   for(const [p,src] of Object.entries(c.reference||{}))if(validID(p)&&validPose(src))r.reference[p]=src;
   if(Array.isArray(c.poses))r.poses=[...new Set(c.poses.filter(isCustom))].slice(0,1000);
@@ -80,7 +81,8 @@ let data=empty();try{data=clean(JSON.parse(localStorage.getItem(KEY)||'null'));}
 function resetIrelLibrary(){const r=data.characters.irel;if(!r||r.irelSet===IREL_SET)return false;r.poses=[];r.labels=Object.create(null);r.calibration=Object.create(null);r.reference=Object.create(null);r.irelReset=true;r.irelSet=IREL_SET;r.rigSource='';return true;}
 function resetAlanLibrary(){const r=data.characters.alan;if(!r||r.alanSet===ALAN_SET)return false;r.poses=[];r.labels=Object.create(null);r.calibration=Object.create(null);r.reference=Object.create(null);r.alanSet=ALAN_SET;return true;}
 function resetKeltLibrary(){const r=data.characters.kelt;if(!r||r.keltSet===KELT_SET)return false;r.poses=[];for(const src of keltIds)delete r.labels[src];for(const [p,src] of Object.entries(r.reference||{}))if(!keltIds.includes(src))r.reference[p]=keltIds[0];r.keltSet=KELT_SET;return true;}
-const record=id=>data.characters[id]||(data.characters[id]={name:'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),calibrationPins:Object.create(null),...(id==='irel'?{irelReset:true,irelSet:IREL_SET}:id==='alan'?{alanSet:ALAN_SET}:id==='kelt'?{keltSet:KELT_SET}:{})});
+function resetElLibrary(){const r=data.characters.el;if(!r||r.elSet===EL_SET)return false;r.poses=[];r.labels=Object.create(null);r.calibration=Object.create(null);r.calibrationPins=Object.create(null);for(const p of Object.keys(r.reference||{}))r.reference[p]=elIds[0];r.elSet=EL_SET;return true;}
+const record=id=>data.characters[id]||(data.characters[id]={name:'',poses:[],labels:Object.create(null),calibration:Object.create(null),reference:Object.create(null),calibrationPins:Object.create(null),...(id==='irel'?{irelReset:true,irelSet:IREL_SET}:id==='alan'?{alanSet:ALAN_SET}:id==='kelt'?{keltSet:KELT_SET}:id==='el'?{elSet:EL_SET}:{})});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true;}catch(e){alert('Не удалось сохранить карточку персонажа: '+e.message);return false;}}
 // One-time neutral calibration reset. Keep all pose IDs, labels, images, references and pins.
 function resetAllCalibrations(library){
@@ -95,16 +97,16 @@ if(resetPending){
   if(Object.keys(backup).length&&!localStorage.getItem(KEY+'.calibration-before-276'))localStorage.setItem(KEY+'.calibration-before-276',JSON.stringify(backup));
  }catch(e){console.warn('Calibration backup unavailable:',e);}
 }
-const migrated=[resetIrelLibrary(),resetAlanLibrary(),resetKeltLibrary(),resetAllCalibrations(data),pruneKatrinLibrary(data)].some(Boolean);
+const migrated=[resetIrelLibrary(),resetAlanLibrary(),resetKeltLibrary(),resetElLibrary(),resetAllCalibrations(data),pruneKatrinLibrary(data)].some(Boolean);
 if(migrated){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){console.warn('Character library migration:',e);}}
 function exportData(){return JSON.parse(JSON.stringify(data));}
-function importData(raw){const old=data;data=clean(raw);resetIrelLibrary();resetAlanLibrary();resetKeltLibrary();pruneKatrinLibrary(data);data.calibrationReset=RESET_VERSION;if(!save()){data=old;throw Error('Не удалось сохранить библиотеку персонажей');}window.dispatchEvent(new Event('algar:character-library-change'));}
+function importData(raw){const old=data;data=clean(raw);resetIrelLibrary();resetAlanLibrary();resetKeltLibrary();resetElLibrary();pruneKatrinLibrary(data);data.calibrationReset=RESET_VERSION;if(!save()){data=old;throw Error('Не удалось сохранить библиотеку персонажей');}window.dispatchEvent(new Event('algar:character-library-change'));}
 function merge(base){
  const map=new Map(base.map(c=>[c.id,{...c,poses:[...(c.poses||[])]}]));
  for(const {id,name,poses} of cast.characters){
   const c=map.get(id)||{id,poses:[]};
   c.name=name;
-  c.poses=id==='irel'?irelPoses():id==='alan'?alanPoses():id==='kelt'?[...keltIds]:[...new Set([...poses,...c.poses])];
+  c.poses=id==='irel'?irelPoses():id==='alan'?alanPoses():id==='kelt'?[...keltIds]:id==='el'?[...elIds]:[...new Set([...poses,...c.poses])];
   map.set(id,c);
  }
  for(const [id,r] of Object.entries(data.characters)){
@@ -155,7 +157,7 @@ function standardIrelId(){return irelPoses()[0]||irelIds[0];}
 function effectiveIrelPose(src,available=irelPoses()){if(!src)return '';if(src===rigId)return available.includes(irelIds[0])?irelIds[0]:available[0]||'';if(available.includes(src))return src;const old=/^custom:character:irel-talk-([1-4])-v1$/.exec(src);const replacement=old?irelIds[Number(old[1])-1]:null;return replacement&&available.includes(replacement)?replacement:available[0]||'';}
 function standardIrelSource(){return source(standardIrelId())||'';}
 function showStandardIrel(img){if(!img)return;const url=standardIrelSource();if(url){if(img.getAttribute('src')!==url)img.setAttribute('src',url);}else if(img.hasAttribute('src'))img.removeAttribute('src');}
-function source(src){if(katrinLegacyPose(src))src=effectiveKatrinPose(src);if(cast.labels.has(src))return src+(keltIds.includes(src)?'?v=585':src===cast.path('katrin',17)?'?v=371':src===cast.path('alan',20)?'?v=359':src===cast.path('irel',17)?'?v=345':'?v=293');if(!src)return '';if(alanIds.includes(src))return src+'?v=254';if(/^assets\/(?:alternate\/)?characters\/alan\//.test(src)){const mapped=effectiveAlanPose(src);return alanIds.includes(mapped)?mapped+'?v=254':mapped;}if(src===rigId)return source(irelIds[0]);if(isCustom(src))return irelBuiltins[src]?.src||store()?.assetUrl?.(src)||'';return window.algarAlternateAssets?.preview(src)||src;}
+function source(src){if(katrinLegacyPose(src))src=effectiveKatrinPose(src);if(cast.labels.has(src))return src+(/^assets\/characters\/el\/cast-\d+\.webp$/.test(src)?'?v=617':keltIds.includes(src)?'?v=585':src===cast.path('katrin',17)?'?v=371':src===cast.path('alan',20)?'?v=359':src===cast.path('irel',17)?'?v=345':'?v=293');if(!src)return '';if(alanIds.includes(src))return src+'?v=254';if(/^assets\/(?:alternate\/)?characters\/alan\//.test(src)){const mapped=effectiveAlanPose(src);return alanIds.includes(mapped)?mapped+'?v=254':mapped;}if(src===rigId)return source(irelIds[0]);if(isCustom(src))return irelBuiltins[src]?.src||store()?.assetUrl?.(src)||'';return window.algarAlternateAssets?.preview(src)||src;}
 function preview(img,src){const url=source(src);if(url){img.src=url;if(!isCustom(src)&&url!==src)img.onerror=()=>{img.onerror=null;img.src=src;};}else img.removeAttribute('src');}
 const style=document.createElement('style');style.textContent=`
 #algar-character-manager{display:flex;flex-direction:column;min-height:0;flex:1;gap:7px;overflow:hidden}
