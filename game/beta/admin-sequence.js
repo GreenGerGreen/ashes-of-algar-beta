@@ -23,7 +23,7 @@
  ['unknown-1','Неизвестный 1','matthew',1,1],
  ['unknown-2','Неизвестный 2','gideon',13,.94],
  ['unknown-f1','Неизвестная 1','mira',1,.88],
- ['unknown-f2','Неизвестная 2','runa',1,.96]
+ ['unknown-f2','Неизвестная 2','duty',1,.96]
  ];
  window.algarUnknownVoices=Object.fromEntries(voiceDefs.map(([id,name,character,pose,height])=>[id,{name,character,pose,height}]));
  const voiceStyle=document.createElement('style');voiceStyle.textContent=`
@@ -46,6 +46,8 @@
   listenView=document.createElement('div');listenView.className='algar-overheard-cast';
   const irel=document.createElement('img');irel.alt='Ирэль прислушивается';listenView.append(irel);
   stageSprite(irel,'irel',36,'left',25);
+  const manager=window.algarCharacterManager,custom=manager?.merge([]).find(c=>c.id==='irel')?.poses.find(p=>/подслушивает|подслушивание|eavesdrop/i.test(manager.label('irel',p)));
+  if(custom){const frame=manager.dialogueFrame({side:'left',actorX:25},betaRoot.clientWidth,betaRoot.clientHeight);const url=manager.source(custom);if(url){irel.style.setProperty('transform',manager.dialogueTransform('irel',custom,frame.w*betaRoot.clientWidth/100,frame.size*betaRoot.clientHeight/100),'important');irel.src=url;}}
   const strip=document.createElement('div');strip.className='algar-overheard-strip';
   const participating=new Set(editorDialogue?.rows.filter(r=>r.rowType==='overheard').map(r=>r.voiceId)||[id]);
   for(const [key,def] of Object.entries(window.algarUnknownVoices)){
