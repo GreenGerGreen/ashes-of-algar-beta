@@ -169,7 +169,7 @@ vec3 referenceGlass(vec3 N,vec3 E,vec3 R,out float opacity){
  float stream=.5+.5*sin(uTime*1.25-mid.y*10.+mid.x*5.+stria*2.);
  float vein=pow(stream,6.)*(.30+.70*planeA)*smoothstep(.02,.30,depth);
  float spark=pow(max(0.,sin(uTime*2.35+mineralHash(floor(mid*18.))*31.4)),22.)*fleck;
- colour+=tint*(.055*vein+.055*spark)*trans*(.45+.55*window)*clamp(uPower,0.,1.4);
+ colour+=tint*(.23*vein+.19*spark)*trans*(.48+.52*window)*clamp(uPower,0.,1.4);
  colour+=glassEnvironment(R,.026)*fresnel*.34+vec3(.32,.68,.94)*sheen*.36;
  colour+=vec3(.95,.60,.29)*lanternGlint*.23;
  // Stable, thickness-dependent alpha: never driven by the light pulse.
@@ -187,11 +187,11 @@ void main(){
   float u=localN.x,h=clamp(localN.y,0.,1.);
   float phase=uSeed*31.416;
   float flow=.76+.24*sin(u*37.7-uTime*3.6+phase);
-  float soft=pow(max(0.,sin(h*3.14159265)),1.6);
+  float soft=pow(max(0.,sin(h*3.14159265)),1.05);
   vec3 hue=mix(vec3(.035,.48,1.7),vec3(.025,1.45,.58),.5+.5*sin(u*12.566+phase-uTime*1.6));
-  c=hue*(1.4+1.1*flow)+vec3(.25,.58,.52)*pow(soft,5.);
+  c=hue*(2.2+1.65*flow)+vec3(.50,.90,.85)*pow(soft,4.);
   vec3 pulseTint=uAuraKind<1.5?vec3(.035,.65,1.8):uAuraKind<2.5?vec3(.30,1.55,.18):vec3(1.50,.09,.38);
-  if(uAuraKind>.5)c=mix(c,pulseTint*(1.55+.9*flow),.58);
+  if(uAuraKind>.5)c=mix(c,pulseTint*(2.4+1.5*flow),.76);
   alpha=soft*flow*localN.z*clamp(uPower,0.,1.);
  }else if(m>=24.){
   float collar=step(25.5,m)*(1.-step(26.5,m)),shaft=max(step(24.5,m)*(1.-step(25.5,m)),step(27.5,m)*(1.-step(28.5,m)));
@@ -242,7 +242,7 @@ void main(){
   float worn=.43+.57*smoothstep(.12,.87,fract(uSeed*6.173+.31));
   float fine=sin(local.x*620.+sin(local.y*23.+uSeed*8.)*.8);
   float scratches=pow(max(0.,fine),28.)*smoothstep(.38,.77,mineralHash(floor(vec3(local.xy*38.,uSeed*23.))));
-  float stain=1.+(w.r-.57)*mix(1.45,3.0,worn)+.024*fine+.075*scratches;
+  float stain=1.+(w.r-.57)*mix(1.45,3.0,worn)+.036*fine+.125*scratches;
   float exposed=smoothstep(.24,.57,length(local.xy));
   stain+=worn*exposed*(.09+max(0.,w.r-.58)*.55);
   // Patina and polish use the immutable plate coordinates, never the camera.
@@ -267,7 +267,7 @@ void main(){
   if(!black)c+=metal*vec3(1.42,.99,.59)*sheen*(brass?.55:.26);
   c+=vec3(.012,.065,.074)*rim*(.25+.75*fill)*(black?.20:1.);
   
-  if(!black)c+=metal*scratches*.095*(.28+.72*key);
+  if(!black)c+=metal*scratches*.16*(.28+.72*key);
   if(black)c*=.36;
  }else if(m<4.5){
   // Dark machined reverse face: responds only to workshop light.
@@ -525,12 +525,12 @@ let cache=new Map();function meshes(ss){let key=ss[0].shape||ss.length;if(!cache
   if(perimeterAuras.has(ss))return perimeterAuras.get(ss);
   let b=builder(),c=contour(ss[0].corners),N=c.length;
   for(let layer=0;layer<2;layer++){
-   let weight=layer===0?.73:.24;
+   let weight=layer===0?.94:.54;
    function sample(i,h){
     let u=i/N,q=c[i%N],inset=.002+.068*h;
     let r=.972+.151*h;
-    // Slight outward offset keeps the luminous ribbon off the metal.
-    let p=radial(q,inset,r+(layer===0?.006:.014));
+    // The second ribbon sits over the visible top bevel, not inside it.
+    let p=layer===0?radial(q,inset,r+.012):radial(q,.065+.077*h,1.138+.005*Math.sin(Math.PI*h));
     return {p,uv:v(u,h,weight)};
    }
    for(let i=0;i<N;i++)for(let j=0;j<8;j++){
