@@ -189,14 +189,14 @@ vec3 referenceGlass(vec3 N,vec3 E,vec3 R,out float opacity){
   float shimmer=.66+.34*sin(uTime*39.+q.y*25.+q.z*12.);
   volumeWave+=wavefront*shimmer*exp(-r*r*5.)*.25;
   float angle=atan(q.y,q.x+.0001);
-  float spiral=pow(.5+.5*sin(angle*2.+q.z*12.-uTime*1.35),9.);
+  float spiral=pow(.5+.5*sin(angle*2.+q.z*12.-uTime*mix(1.35,2.7,ignition)),9.);
   vortex+=spiral*exp(-pow((r-.19)*7.,2.))*.25;
-  float channel=abs(sin(q.x*23.+q.z*17.+sin(q.y*21.+uTime*3.)*.8));
+  float channel=abs(sin(q.x*23.+q.z*17.+sin(q.y*21.+uTime*3.)*.8+ignition*sin(r*28.-uTime*14.)*.48));
   filament+=exp(-channel*channel*95.)*pow(.5+.5*sin(uTime*8.+q.y*26.),10.)*exp(-r*r*8.)*.25;
  }
  colour+=tint*volumeWave*internalMask*ignition*(.65+1.45*uCoreTremor);
  colour+=mix(tint,vec3(.04,.77,1.),.45)*vortex*internalMask*(.12+.55*ignition);
- colour+=mix(tint,vec3(.68,.92,1.),.45)*filament*internalMask*ignition*(.36+.65*uCoreTremor);
+ colour+=mix(tint,vec3(.68,.92,1.),.45)*filament*internalMask*ignition*(.38+.88*uCoreTremor);
  colour+=glassEnvironment(R,.026)*fresnel*.34+vec3(.32,.68,.94)*sheen*.36;
  colour+=vec3(.95,.60,.29)*lanternGlint*.23;
  // Stable, thickness-dependent alpha: never driven by the light pulse.
@@ -233,9 +233,9 @@ void main(){
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
  if(m>37.5){
  float t=clamp(local.z,0.,1.);
- float flicker=.74+.26*sin(t*24.-uTime*19.+uSeed*6.);
+ float flicker=.60+.40*sin(t*24.-uTime*19.+uSeed*6.);
  c=mix(vec3(.03,.58,1.9),vec3(.10,1.75,.65),.5+.5*sin(uTime*5.+uSeed*7.))*(1.3+1.6*flicker);
- alpha=sin(t*3.14159265)*clamp(uPower,0.,1.)*.82;
+ alpha=(.48+.52*sin(t*3.14159265))*clamp(uPower,0.,1.)*.94;
  }else if(m>35.5){
   float a=atan(local.y,local.x),charge=clamp(uSidePower,0.,1.35);
   float flow=.5+.5*sin(a*3.1-uTime*3.5+uSeed*6.283);
@@ -253,7 +253,7 @@ void main(){
    vec3 bronze=vec3(.24,.17,.105);
    c=bronze*(vec3(.12)+vec3(.65,.39,.19)*key+vec3(.20,.39,.62)*fill);
    c+=studio(R,.36)*bronze*.42;
-   c+=hue*charge*(.12+.25*travelling)*(.65+.35*rim);
+   c+=hue*charge*(.19+.45*travelling)*(.55+.45*rim);
   }
  }else if(m>30.5&&m<31.5){
   float u=localN.x,h=clamp(localN.y,0.,1.);
@@ -357,7 +357,7 @@ void main(){
   // Secondary light is reflected by real metallic microfacets, not drawn
   // as a luminous mask across the face.
   float bounced=max(0.,dot(N,normalize(E+vec3(-.2,.35,-.65))));
-  c+=vec3(.035,.38,.43)*uContactLight*(.08+.25*pow(bounced,9.)+.14*scratches)*(.35+.65*rim);
+  c+=vec3(.035,.42,.49)*uContactLight*(.08+.44*pow(bounced,7.)+.22*scratches)*(.28+.72*rim);
   if(m>31.5&&uSidePower>.001){
    // Emit directly from the cast side faces; no alpha sheet, no halo
    // over the face. The metal's original microfinish remains visible.
@@ -381,7 +381,7 @@ void main(){
   float patina=.72+.48*w.r;
   c=metal*(vec3(.065)+vec3(.48,.29,.13)*warm+vec3(.18,.34,.58)*cool)*patina;
   c+=studio(reflect(-E,backN),.68)*metal*.26;
-  c+=vec3(.026,.29,.36)*uContactLight*(.19+.45*max(0.,dot(backN,normalize(-p+vec3(.001)))));
+  c+=vec3(.026,.37,.45)*uContactLight*(.22+.62*max(0.,dot(backN,normalize(-p+vec3(.001)))));
  }
  else if(m<5.5){c=vec3(.075,.061,.043)*(vec3(.10)+vec3(.65,.40,.19)*key+vec3(.23,.43,.70)*fill)+studio(R,.63)*vec3(.045,.038,.027);}
  else if(m<6.5){float wave=.50+.50*sin(uTime*3.1+local.y*9.+local.x*7.);vec3 light=mix(vec3(.015,.72,1.8),vec3(.07,1.9,.47),wave);c=light*(.28+3.4*uPower);}
@@ -737,7 +737,7 @@ function linearSupport(radius,material){
  return b.finish()
 }
 const ramShaft=linearSupport(.010,25),ramMid=linearSupport(.014,24),ramBase=linearSupport(.019,24),ramCollar=linearSupport(.023,26),ramMount=linearSupport(.012,3);
-const resonanceTip=linearSupport(.021,6),calibrationGuide=linearSupport(.006,6),contactBridge=linearSupport(.0045,38);
+const resonanceTip=linearSupport(.021,6),calibrationGuide=linearSupport(.006,6),contactBridge=linearSupport(.0032,38);
 const seamLinks=new WeakMap();
 function perimeterLinks(ss){
  if(seamLinks.has(ss))return seamLinks.get(ss);
@@ -927,34 +927,42 @@ function individualFlight(tt,ss,elapsed,start,duration,returning,salt){
   let f=clamp((elapsed-start-delay)/span);
   // Continuous quintic easing: acceleration and braking are gradual;
   // no second alignment stop before the plate reaches its socket.
-  let weighted=returning?f+.07*Math.sin(Math.PI*f)*f*(1-f)*(-1):f;
+  let weighted=returning?f-.26*Math.sin(Math.PI*f)*f*(1-f):f;
   let e=returning?weighted*weighted*weighted*(10+weighted*(-15+6*weighted)):ease(f);
   let flight=returning?1-e:e;
   let travel=1.75*flight;
-  let sway=returning?(.025+.026*seed)*Math.sin(seed*T)*flight*flight:Math.sin(Math.PI*flight)*(.025+.042*seed)*Math.sin(f*5.2+seed*T);
+  let sway=returning?(.035+.026*seed)*Math.sin(seed*T)*flight*flight:Math.sin(Math.PI*flight)*(.025+.042*seed)*Math.sin(f*5.2+seed*T);
   let matrix=[0,3,6].flatMap(j=>rotateVector(t.matrix.slice(j,j+3),t.normal,sway));
   return {...t,matrix,flight,travel,returning,flightRank:rank,arrivedFor:returning?elapsed-start-delay-span:-1,seatPulse:returning&&f>.94&&f<1?Math.sin((f-.94)/.06*Math.PI)*.65:0};
  })
 }
 function contactReactions(tt,ss){
- let map=new Map(tt.map(t=>[t.slot,t])),reaction=new Map();
- for(let edge of perimeterLinks(ss)){
-  let a=map.get(edge.a),b=map.get(edge.b);if(!a||!b)continue;
-  for(let [source,target] of [[a,b],[b,a]]){
-   let age=source.arrivedFor;
-   if(age<0||age>270||!Number.isFinite(age)||target.flight>.025)continue;
-   let f=age/270,impulse=Math.sin(Math.PI*f)*Math.exp(-f*2.7),vibration=impulse*(.5+.5*Math.cos(f*17.));
-   let prev=reaction.get(target.slot)||{lift:0,light:0};
-   reaction.set(target.slot,{lift:Math.max(prev.lift,.009*vibration),light:Math.max(prev.light,impulse*.95)});
+ let map=new Map(tt.map(t=>[t.slot,t])),reaction=new Map(),adj=ss.map(()=>[]);
+ for(let e of perimeterLinks(ss)){adj[e.a].push(e.b);adj[e.b].push(e.a)}
+ for(let source of tt){
+  if(!Number.isFinite(source.arrivedFor)||source.arrivedFor<0||source.arrivedFor>465)continue;
+  let seen=new Set([source.slot]),q=[[source.slot,0]];
+  for(let j=0;j<q.length;j++){
+   let [slot,hop]=q[j],target=map.get(slot),age=source.arrivedFor-hop*57;
+   if(!target||target.flight>.024||hop>2)continue;
+   if(age>=0&&age<310){
+    let f=age/310,env=Math.pow(1-f,2),force=Math.sin(Math.PI*Math.min(1,age/48))*env;
+    let ring=env*Math.pow(Math.sin(age*.037),2),loss=Math.pow(.55,hop);
+    let r=reaction.get(slot)||{lift:0,light:0,impact:0};
+    r.lift=Math.max(r.lift,(.008*force+.014*ring)*loss);
+    r.light=Math.max(r.light,(.92*Math.exp(-age/135)*ease(clamp(age/25))+.18*ring)*loss);
+    r.impact=Math.max(r.impact,ring*loss);reaction.set(slot,r);
+   }
+   if(hop<2)for(let n of adj[slot])if(!seen.has(n)&&map.get(n)?.flight<.024){seen.add(n);q.push([n,hop+1])}
   }
  }
- return tt.map(t=>{let r=reaction.get(t.slot);return r?{...t,lift:(t.lift||0)+r.lift,contactPower:r.light}:t})
+ return tt.map(t=>{let r=reaction.get(t.slot);return r?{...t,lift:(t.lift||0)+r.lift,contactPower:r.light,seatPulse:Math.max(t.seatPulse||0,r.impact*.75)}:t})
 }
 function closingWave(l,ms){
- let tt=closed(l),source=flightOrder(l.slots,19).at(-1),d=l.slots.map(()=>Infinity),q=[source],edges=perimeterLinks(l.slots);
+ let tt=closed(l),order=flightOrder(l.slots,19),source=order.reduce((a,b)=>{let arrival=s=>order.indexOf(s)/Math.max(1,order.length-1)*.21+.65+.13*flightSeed(s,27);return arrival(b)>arrival(a)?b:a},order[0]),d=l.slots.map(()=>Infinity),q=[source],edges=perimeterLinks(l.slots);
  d[source]=0;
  for(let j=0;j<q.length;j++)for(let e of edges){let n=e.a===q[j]?e.b:e.b===q[j]?e.a:-1;if(n>=0&&!Number.isFinite(d[n])){d[n]=d[q[j]]+1;q.push(n)}}
- return tt.map(t=>{let f=clamp((ms-7170-d[t.slot]*95)/460);return {...t,wavePower:.88*Math.sin(Math.PI*f),contactPower:.65*Math.sin(Math.PI*f)}});
+ return tt.map(t=>{let f=clamp((ms-7170-d[t.slot]*95)/460);let pulse=Math.sin(Math.PI*f),tail=ease(clamp((ms-7170-d[t.slot]*95)/460));return {...t,wavePower:1.10*pulse+.30*tail,contactPower:.92*pulse+.20*tail}});
 }
 function coreIgnition(ms){
  let pulse=(center,width)=>Math.exp(-Math.pow((ms-center)/width,2));
@@ -981,10 +989,14 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   const tileAlpha=faceAlpha(t);
   if(tileAlpha<.005)return;
   let alpha=tileAlpha,travel=Number.isFinite(t.travel)?t.travel:radialTravel,p=add(add(offset(t.normal,travel),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;
+  if(o.shadowSamples&&cavity<.15&&alpha>.08){
+   let center=add(p,mul(t.normal,scale*1.06));
+   o.shadowSamples.push({x:dot(center,X)*S/zoomScale,y:dot(center,Y)*S/zoomScale,z:dot(center,F)*S/zoomScale,radius:scale*.32*S/zoomScale,alpha});
+  }
   let plateMesh=m.plates[t.fixed?4:k];
   let wave=Math.max(t.wavePower||0,t.contactPower||0),hold=perimeterPower*(.92+.08*Math.sin(time*.003+seed*T));
   let energy=Math.min(1.35,Math.max(hold*1.15,wave*.92,t.resonant?.24:0,individual&&t.flight>.03?.65*Math.sin(Math.PI*clamp(t.flight)):0));
-  gl.uniform1f(U.uAuraKind,wave>.20?(t.waveKind||0):0);gl.uniform1f(U.uSidePower,energy);gl.uniform1f(U.uContactLight,Math.min(1.3,energy*.45+(t.contactPower||0)*.9+(individual?Math.sin(Math.PI*clamp(t.flight||0))*.42:0))*(1-cavity));
+  gl.uniform1f(U.uAuraKind,wave>.20?(t.waveKind||0):0);gl.uniform1f(U.uSidePower,energy);gl.uniform1f(U.uContactLight,Math.min(1.5,energy*.49+(t.contactPower||0)*1.12+(individual?Math.sin(Math.PI*clamp(t.flight||0))*.54:0))*(1-cavity));
   if(fading||alpha<.999){gl.depthMask(alpha>.995)}
  if(alpha<.995&&(fly>0||individual)){
   gl.colorMask(false,false,false,false);gl.depthMask(true);
@@ -1002,18 +1014,21 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
  // mouths only during the last centimetres of an approaching plate.
  if(individual&&tt.some(t=>t.returning&&t.flight>.001&&t.flight<.10)){
   let activeMap=new Map(tt.map(t=>[t.slot,t]));
+  const channelPoint=(t,edge)=>{let basis=ss[t.slot].matrix,ref=unit(mix(edge,t.normal,.052)),local=v(dot(ref,basis.slice(0,3)),dot(ref,basis.slice(3,6)),dot(ref,basis.slice(6,9)));return add(mul(add(add(mul(t.matrix.slice(0,3),local[0]),mul(t.matrix.slice(3,6),local[1])),mul(t.matrix.slice(6,9),local[2])),1.047),mul(t.normal,(t.travel||0)+(t.lift||0)))};
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   for(let e of perimeterLinks(ss)){
    let a=activeMap.get(e.a),b=activeMap.get(e.b);if(!a||!b||!a.returning||!b.returning)continue;
    let fa=a.flight||0,fb=b.flight||0;if(Math.max(fa,fb)>.10||Math.max(fa,fb)<.003||Math.min(fa,fb)>.035)continue;
-   let pa=add(mul(unit(mix(e.n,a.normal,.052)),1.047),mul(a.normal,(a.travel||0)+(a.lift||0)));
-   let pb=add(mul(unit(mix(e.n,b.normal,.052)),1.047),mul(b.normal,(b.travel||0)+(b.lift||0)));
+   let pa=channelPoint(a,e.n),pb=channelPoint(b,e.n);
    let gap=Math.hypot(...sub(pa,pb));if(gap<.012||gap>.13)continue;
    let strength=clamp((.10-Math.max(fa,fb))/.08)*clamp(Math.max(fa,fb)/.022);
-   let A=mul(pa,scale),B=mul(pb,scale),mid=mul(add(pa,pb),scale*.5);
-   mid=add(mid,mul(e.n,.009*scale*Math.sin(time*.035+e.a)));
-   draw(contactBridge,linkMatrix(A,mid,scale),A,strength,1,e.a*.071,0);
-   draw(contactBridge,linkMatrix(mid,B,scale),mid,strength,1,e.b*.071,0);
+   let lastPoint=mul(pa,scale),side=unit(cross(unit(sub(pb,pa)),e.n));
+   for(let j=1;j<=4;j++){
+    let f=j/4,bend=Math.sin(Math.PI*f)*gap*.085;
+    let pt=add(mul(mix(pa,pb,f),scale),mul(add(mul(e.n,Math.sin(time*.047+j*2.7+e.a)),mul(side,Math.cos(time*.039+j*2.1+e.b))),bend*scale));
+    if(Math.hypot(...sub(pt,lastPoint))>.0001)draw(contactBridge,linkMatrix(lastPoint,pt,scale),lastPoint,strength,1,e.a*.071+j*.11,0);
+    lastPoint=pt
+   }
   }
   blend(false)
  }
@@ -1094,7 +1109,7 @@ if(assembly&&assembly.layers.length===3){
   let activation=ease(clamp((ms-7170)/540));
   if(assembly.settled)activation=1;
   l0.mechanical={travel:0,edgePower:activation*(.38+.09*Math.sin(time*.0024))};
-  shell(l0,closingWave(l0,ms),[],pulse*activation,0,l1);finalRays(ls[0],pulse*activation);return true
+  shell(l0,closingWave(l0,ms),[],pulse*activation,0,l1);finalRays(ls[0],pulse*activation*(1+.35*Math.exp(-Math.pow((ms-7510)/190,2))));return true
  }
  let tt=closed(l2);
  if(ms<2900){
