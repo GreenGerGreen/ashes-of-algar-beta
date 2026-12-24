@@ -9,7 +9,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity,uMist,uFrontFade,uAuraKind;uniform vec4 uAperture;
+varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity,uMist,uFrontFade,uAuraKind,uSidePower;uniform vec4 uAperture;
 // Workshop illumination: near warm lantern at left, broad blue window at right.
 vec3 lampDir(){return normalize(vec3(-2.8,.85,1.65)-p);}
 vec3 windowDir(){return normalize(vec3(3.8,2.1,2.2)-p);}
@@ -204,7 +204,7 @@ void main(){
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=clamp(dot(N,E),0.,1.),rim=pow(1.-nv,3.);
  float key=max(0.,dot(N,lampDir())),fill=max(0.,dot(N,windowDir()));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
- if(m>30.5){
+ if(m>30.5&&m<31.5){
   float u=localN.x,h=clamp(localN.y,0.,1.);
   float phase=uSeed*31.416;
   float flow=.76+.24*sin(u*37.7-uTime*3.6+phase);
@@ -214,7 +214,7 @@ void main(){
   vec3 pulseTint=uAuraKind<1.5?vec3(.035,.65,1.8):uAuraKind<2.5?vec3(.30,1.55,.18):vec3(1.50,.09,.38);
   if(uAuraKind>.5)c=mix(c,pulseTint*(1.0+.55*flow),.55);
   alpha=soft*flow*localN.z*clamp(uPower,0.,1.);
- }else if(m>=24.){
+ }else if(m>=24.&&m<31.5){
   float collar=step(25.5,m)*(1.-step(26.5,m)),shaft=max(step(24.5,m)*(1.-step(25.5,m)),step(27.5,m)*(1.-step(28.5,m)));
   vec3 metal=mix(vec3(.245,.20,.145),vec3(.39,.43,.45),shaft);
   metal=mix(metal,vec3(.66,.46,.24),collar);
@@ -225,7 +225,7 @@ void main(){
   c+=metal*studio(reflect(-E,nn),rough)*(.55+.35*rim);
   // Local z for radial piston components, radius for the central linkage.
   alpha=m>=27.5?smoothstep(.0,.30,local.z):m>26.5?smoothstep(.35,.57,length(local)):1.;
- }else if(m>20.5){
+ }else if(m>20.5&&m<31.5){
   float u=clamp(localN.x,0.,1.),h=clamp(localN.y,0.,1.);
   float arch=pow(max(0.,sin(3.14159265*u)),.72);
   float sweep=.68+.32*sin(u*7.4+uTime*17.+uSeed*6.);
@@ -236,7 +236,7 @@ void main(){
   float root=exp(-h*4.);
   c=hue*(1.8+3.1*root)*strength;
   alpha=arch*arch*pow(1.-h,2.)*sweep*strength*localN.z;
- }else if(m>=19.9){
+ }else if(m>=19.9&&m<31.5){
   // UV-like data in localN: longitudinal coordinate, outward height, sheet weight.
   float u=clamp(localN.x,0.,1.),h=clamp(localN.y,0.,1.);
   float arch=pow(max(0.,sin(3.14159265*u)),.82);
@@ -252,11 +252,11 @@ void main(){
   float power=max(0.,uPower)*globalPulse;
   c=ray*(1.15+2.7*base)*power+vec3(.42,.95,.90)*base*power*.63;
   alpha=arch*arch*tip*tip*drift*localN.z*min(1.,power*.67)*(.36+.50*base);
- }else if(m>=16.){
+ }else if(m>=16.&&m<31.5){
   vec3 marker=m<16.5?vec3(.025,.55,1.):m<17.5?vec3(.31,.97,.12):vec3(1.,.09,.06);
   c=marker*(.42+.75*uPower);
  }else if(m<3.5||m>13.5){
-  float mm=m>13.5?(mod(floor(m+.5),2.)<.5?0.:3.):m;
+  float mm=m>31.5?floor(m+.5)-32.:(m>13.5?(mod(floor(m+.5),2.)<.5?0.:3.):m);
   bool copper=mm<.5,brass=mm>.5&&mm<1.5,black=mm>1.5&&mm<2.5;
   vec3 metal=copper?vec3(.35,.29,.225):brass?vec3(.83,.63,.36):black?vec3(.018,.028,.036):vec3(.25,.18,.12);
   float rough=copper?.49:brass?.28:black?.87:.57;
@@ -303,6 +303,21 @@ void main(){
    c+=metal*glancing*.042*(.3+.7*key);
   }
   if(black)c*=.36;
+  if(m>31.5&&uSidePower>.001){
+   // Emit directly from the cast side faces; no alpha sheet, no halo
+   // over the face. The metal's original microfinish remains visible.
+   float a=atan(local.y,local.x);
+   float band=smoothstep(.983,1.015,length(local))*(1.-smoothstep(1.088,1.116,length(local)));
+   float sweep=.5+.5*sin(a*3.0-uTime*3.1+uSeed*6.283);
+   float shimmer=.5+.5*sin(a*9.0+uTime*4.4+uSeed*18.);
+   float facet=pow(max(0.,dot(N,normalize(E+normalize(vec3(cos(uTime*1.35+uSeed*6.),.55,sin(uTime*1.35+uSeed*6.)))))),7.);
+   vec3 baseHue=mix(vec3(.015,.39,1.7),vec3(.025,1.48,.61),sweep);
+   vec3 pulseTint=uAuraKind<1.5?vec3(.025,.66,1.85):uAuraKind<2.5?vec3(.30,1.60,.15):vec3(1.58,.075,.39);
+   if(uAuraKind>.5)baseHue=mix(baseHue,pulseTint,.66);
+   float strength=clamp(uSidePower,0.,1.35);
+   c+=baseHue*band*strength*(1.55+1.85*pow(shimmer,3.)+1.5*facet);
+   c+=vec3(.30,.75,.70)*band*strength*pow(shimmer,11.)*facet*.8;
+  }
  }else if(m<4.5){
   // Dark machined reverse face: responds only to workshop light.
   vec3 backN=dot(N,E)<0.?-N:N;
@@ -325,7 +340,7 @@ void main(){
   float thickness=mix(clamp((local.z-1.065)/max(.18,-inside.z),.018,.17),clamp(chord,.012,1.02),isCore);
   float approach=smoothstep(.48,.92,uPower),active=smoothstep(.92,1.35,uPower);
   float ignition=clamp((uPower-1.42)*2.1,0.,1.);
-  float resonanceGain=mix(5.,1.,isCore);
+  float resonanceGain=mix(7.5,1.,isCore);
   // Optically clear regions between sparse internal mineral inclusions.
   // All fields are fixed in the glass; only its internal illumination varies.
   vec3 opticalDepth=vec3(0.),emission=vec3(0.),hueSum=vec3(0.);
@@ -422,8 +437,8 @@ void main(){
    // Continuous colour resonance in a seated inlay, no floating glow mask.
    float pulse=.80+.20*sin(uTime*3.2+local.y*8.+local.x*5.);
    c+=hue*resonanceGain*(.22+.43*pulse+.26*ignition)*(1.-.75*pockets);
-   float focus=clamp((uPower-1.87)/.95,0.,1.);
-   c+=hue*(1.0+1.6*pulse)*focus*(1.-.85*pockets);
+   float focus=clamp((uPower-1.55)/1.20,0.,1.);
+   c+=hue*(1.35+2.05*pulse)*focus*(1.-.85*pockets);
   }
   float transmission=dot(through,vec3(.2126,.7152,.0722));
   // Stable alpha: time and power are absent. Core is optically dense at
@@ -458,7 +473,18 @@ void main(){
   float activation=coreFlag>.5?.72:smoothstep(.45,1.35,uPower);
   c=c*(.78+.22*faceTone)+palette*faceTone*(.18+.36*heart)*( .45+.55*activation);
   c+=mix(high,vec3(.87,.96,1.),.72)*glint*(.16+.48*activation);
-  c+=high*heart*activation*(.12+.05*sin(uTime*1.9+q.y*2.));
+  c+=high*heart*activation*(.22+.12*sin(uTime*1.9+q.y*2.));
+  // A moving internal source lights separate actual cut faces at
+  // different moments, giving a glass-like travelling facet sparkle.
+  float charge=smoothstep(1.05,1.85,uPower);
+  float sweepTime=uTime*2.1+uSeed*6.283;
+  vec3 magicDir=normalize(vec3(cos(sweepTime),sin(sweepTime*.73),.52+.28*sin(sweepTime*1.17)));
+  float facetBeam=pow(max(0.,dot(fn,magicDir)),6.);
+  float secondary=pow(max(0.,dot(fn,normalize(vec3(-magicDir.y,magicDir.x,.62)))),12.);
+  float facetPulse=.45+.55*pow(.5+.5*sin(uTime*4.6+facetId*31.4),3.);
+  vec3 gleam=mix(high,vec3(.85,.96,1.),.38);
+  c+=charge*(high*(.65+1.70*facetBeam)+gleam*(1.10*facetBeam+1.55*secondary)*facetPulse)*( .55+.45*heart);
+  c+=gleam*glint*charge*(.48+1.05*facetPulse);
  }
  vec3 colour=pow(max(c,vec3(0.))/(1.+max(c,vec3(0.))),vec3(.50));
  if(m>=9.5&&m<12.5&&uPower>1.0){float peak=max(c.r,max(c.g,c.b));vec3 chromatic=pow(max(vec3(0.),c)/(1.+peak),vec3(.50));colour=mix(colour,chromatic,.69*smoothstep(1.,1.42,uPower));}
@@ -470,7 +496,7 @@ void main(){
  gl_FragColor=vec4(colour,alpha*uAlpha*frontVisibility);
 }`;
 function compile(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,VS));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uCoreArt','uCoreArtReady','uSeed','uTime','uPower','uAlpha','uCavity','uAperture','uMist','uFrontFade','uAuraKind'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
+const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uCoreArt','uCoreArtReady','uSeed','uTime','uPower','uAlpha','uCavity','uAperture','uMist','uFrontFade','uAuraKind','uSidePower'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
 const T=Math.PI*2,I=[1,0,0,0,1,0,0,0,1],Z=[0,0,0],v=(x,y,z)=>[x,y,z],add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,n)=>a.map(x=>x*n),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>v(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]),unit=a=>mul(a,1/(Math.hypot(...a)||1)),mix=(a,b,f)=>add(mul(a,1-f),mul(b,f)),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
 function bake(){const N=512,L=N*N,tone=new Float32Array(L);const grain=atob('YmiAMnpEUJhKPoBQdHRWMsh6DqR6AAI4mKo4CHRKpJhQvD6Abj6Aekp0UJKAaCDImA62hiAIFIbsbgh0XIzgRKRoephQXIBEmFCYklZcjLYmmLwmLABu/qpESmiM/ow4mICeelxcRJJiesI4nmiGMozmOEoAFOD+YiaAUPLaJmikYoZ6PjiSXHS2aKSkJmhc/0p6FACq8qQsVj62+EQ+nm5iej4OkpJiwoZ08hQ4sOCwXHoAPv/mRCBQgPiGFICMdJ5KAFywVtSqaOBKCMLC4FC2CADa/qoIaD7U4BQ+qmKwnhQIznSkmKS8eg6YtryMqmIAaP//Sjhihv5oGoCSaM5WAKqeeqRo2pIsevhc4HS8AAj+/84aaFDm2hQ4tmiqpABW1IBodPKqDnrmhryqnlAAhv//OCBQhv5iAoCYgOYaGtqqSlza5j4atraG4HS2AA7y/pgAUGLO1Ag4tmLItgiq5oAmvPhEJoyqULxWwiAAnrzaGj6YdPh0AJKAmOBuhvK2Dp7sXBp6noZ0enR6ADi8tno4koy85kQstnrOmIDa4CZW7JIIYrxWqoxEtgAA5nTURIykev6qAJKMtqposNRcGtS8FFaqjJK2dIBuAIywvJ5Wnm7C8j4gtpi8YpikkhS2+GgsnrCAyM5iqggy5oD4VpKSdPKwAIC2pG50tpIySuC2MnSqdLbgpGKMANrCkqpisGi2/zgyvMJoSryGpCaqwko+toaA4OBKjAgC8oC2kpKSgP+kAJ7UhjKYtoy2jMiMJpJ0gLbstg7sALy2Vsh0yFzC/xoyzs5KYtR6sJK8tm5igICqzvI4kp4A/5iktqp6bviSAKTUmFa2nqS8VrCAjGJ0zqryyAD/AHTajOySkj6q5hpizsJimLCAvJhEkoxWXLCGyPg+aKoA/4yYsHQ4evh0GrzOknS2Ypi2blyYaDh6sIDUqgD+AHT/brY+VmLa7CZuyKqGnpJ6qqp6mIw+aIx6pM4gStQA/7CkmBSAjP9oILywkrZ0sIyqnoy8aFBimHS8qgD4AET/gLZEVqrsyAJiwozIjIa2gMKGhsIgYlCSmOBKYv8A+PiGhiyqvP9KDrCApMJWwpKYsGiSsAA+enTUyBr+PgD/nqo+aNTyvBR0qnrIaGLCXLaASrCYGm56ev96RP8Anv96qhSw1PJKILaAsLA4npJ0tlxWwoaMkkrg/xryngD/zp4+YuDOqghipIbOVlC8Vp6MRICwaKpubv+qIP8ARP90gAjCtuZEIKR0vJgmeoxopGJQqoCGbiyq/wC8mAD/wnQyaJK2vABWmHrIRCaSOJKSMpJ0gIw4FNSGAP8AAv9EbiB6es4+AIB6vJgOSmI4mFBEgHSGOA==');let seed=7911;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};for(let y=0;y<N;y++)for(let x=0;x<N;x++){let gx=(x+Math.floor(y*.39))%64,gy=y%64;gx=gx>31?63-gx:gx;gy=gy>31?63-gy:gy;let detail=(grain.charCodeAt(gy*32+gx)-128)/255;tone[y*N+x]=.57+(rand()-.5)*.03+detail*.18+Math.sin(y*.82+Math.sin(x*.035)*.6)*.014};function stamp(x,y,r,z){let k=Math.ceil(r);for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){let q=(a*a+b*b)/(r*r);if(q<1)tone[((Math.round(y)+b+N)%N)*N+(Math.round(x)+a+N)%N]+=z*(1-q)*(1-q)}}for(let k=0;k<110;k++){let x=rand()*N,y=rand()*N,l=5+rand()*65,a=(rand()-.5)*1.3;for(let j=0;j<l;j++){let f=Math.sin(Math.PI*j/l);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j,1.3,-.26*f);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j+1.5,1.0,.15*f)}}for(let k=0;k<25;k++){let x=rand()*N,y=rand()*N,r=3+rand()*10;stamp(x,y,r,-.14);stamp(x-r*.4,y-r*.4,r*.5,.17)}for(let k=0;k<34;k++){let x=rand()*N,y=rand()*N,r=6+rand()*19;stamp(x,y,r,-.035-rand()*.035);stamp(x-r*.28,y-r*.18,r*.53,.045)}let bytes=new Uint8Array(L*4);for(let i=0;i<L;i++){bytes[i*4]=Math.round(clamp(tone[i])*255);let x=i%N,y=Math.floor(i/N),dx=tone[y*N+(x+1)%N]-tone[y*N+(x+N-1)%N],dy=tone[((y+1)%N)*N+x]-tone[((y+N-1)%N)*N+x];bytes[i*4+1]=Math.round(clamp(.5-dx*1.6)*255);bytes[i*4+2]=Math.round(clamp(.5-dy*1.6)*255);bytes[i*4+3]=Math.round(clamp(.7+(tone[i]-.57)*.8)*255)}let t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D);return t}const tex=bake();gl.uniform1i(U.uWear,0);
 // Load the embedded reference-derived texture independently of the metal atlas.
@@ -524,7 +550,7 @@ function inlayFace(b,c,m){
  }}
 }
 function plate(c,kind,fixed){let b=builder(),m=fixed?3:0;
- profile(b,c,[[.003,.952,4],[.003,.986,2],[.018,1.022,m],[.032,1.067,3],[.044,1.093,1],[.060,1.112,1],[.076,1.126,1],[.090,1.126,3],[.105,1.126,m]]);
+ profile(b,c,[[.003,.952,4],[.003,.986,34],[.018,1.022,fixed?35:32],[.032,1.067,35],[.044,1.093,33],[.060,1.112,1],[.076,1.126,1],[.090,1.126,3],[.105,1.126,m]]);
  if(kind)inlayFace(b,c,14);else castFace(b,c,fixed?15:14);face(b,c,.003,.952,4);
  // The entire face is one uninterrupted cast piece. Only its centre is recessed.
  for(let i=0;i<c.length;i+=Math.max(1,Math.floor(c.length/3))){let q=c[i],a=Math.atan2(q[1],q[0]),r=Math.acos(q[2]);pin(b,a,r*.73,1.126)}
@@ -813,9 +839,8 @@ function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,
 function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,persistent=false,mechanical=null,pass='all',parent=null){
  alpha*=1-ease(clamp((fly-.60)/.38));
  if(alpha<.005)return;
- let perimeterPower=(mechanical?.edgePower||0)*alpha;
- let hasWave=tt.some(t=>(t.wavePower||0)>.012);
- gl.uniform1f(U.uMist,0);gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uAuraKind,0);
+ let perimeterPower=(mechanical?.edgePower||0);
+ gl.uniform1f(U.uMist,0);gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uAuraKind,0);gl.uniform1f(U.uSidePower,0);
  let fixedTiles=tt.filter(t=>t.fixed),fixedSet=new Set(fixedTiles.map(t=>t.slot)),m=meshes(ss),M=a=>a.map(x=>x*scale),map=new Map(tt.filter(t=>!t.sliding).map(t=>[t.slot,t])),glass=[],flashes=[],fading=persistent||alpha<.999;
  last=null;let radialTravel=mechanical?.travel??(compact?.70:1.22)*ease(fly),aperture=mechanical?.aperture??1,apertureSlot=mechanical?.hole??-1;
  function included(n){return true} // Per-fragment clipping preserves rear portions of edge sectors.
@@ -829,30 +854,18 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   if(tileAlpha<.005)return;
   let alpha=tileAlpha,travel=radialTravel,p=add(add(offset(t.normal,travel),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;
   let plateMesh=m.plates[t.fixed?4:k];
+  let wave=(t.wavePower||0),hold=perimeterPower*(.92+.08*Math.sin(time*.003+seed*T));
+  let energy=Math.min(1.35,Math.max(hold*1.15,wave*.92,t.resonant?.24:0));
+  gl.uniform1f(U.uAuraKind,wave>.20?(t.waveKind||0):0);gl.uniform1f(U.uSidePower,energy);
   if(fading||alpha<.999){gl.depthMask(alpha>.995)}
  if(alpha<.995&&fly>0){
   gl.colorMask(false,false,false,false);gl.depthMask(true);
   draw(plateMesh,mat,p,power,1,seed,cavity);
   gl.colorMask(true,true,true,true);gl.depthMask(false);
  }
- draw(plateMesh,mat,p,power,alpha,seed,cavity);if(t.fixed)draw(pistons.head,mat,p,0,alpha,seed,cavity);if(k){let g=gems[k],light=Math.max(t.resonant?1.42+.45*(1-(t.runeFresh??1))+.95*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){let t=map.get(i);if(t)tile(t)}for(let t of tt.filter(t=>t.sliding))tile(t)}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}}blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}
- // Glow is attached to each plate, and fades exactly with that plate.
- // No long transparent sheets, dark tails or detached effects.
- if(perimeterPower>.005||hasWave){
-  let aura=perimeterAura(ss);
-  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
-  for(let t of tt){
-   let p=add(add(offset(t.normal),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale));
-   let seed=((t.slot+1)*.61803398875+ss.length*.071)%1;
-   let wave=(t.wavePower||0)*alpha*(fly>0?.48:1);
-   let holding=perimeterPower*(.86+.14*Math.sin(time*.003+seed*T));
-   let energy=Math.min(fly>0?.57:.76,Math.max(holding,wave));
-   if(energy<.008)continue;
-   gl.uniform1f(U.uAuraKind,wave>.02?(t.waveKind||0):0);
-   draw(aura,M(t.matrix),p,energy,1,seed,cavity);
-  }
-  gl.uniform1f(U.uAuraKind,0);blend(false);
- }
+ draw(plateMesh,mat,p,power,alpha,seed,cavity);gl.uniform1f(U.uSidePower,0);gl.uniform1f(U.uAuraKind,0);if(t.fixed)draw(pistons.head,mat,p,0,alpha,seed,cavity);if(k){let g=gems[k],light=Math.max(t.resonant?2.16+.50*(1-(t.runeFresh??1))+1.16*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)-dot(b.s.normal,F));for(let {s,i} of entries){let t=map.get(i);if(t)tile(t)}for(let t of tt.filter(t=>t.sliding))tile(t)}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}}blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}
+ // The actual side wall carries the emission. No separate light mesh.
+ gl.uniform1f(U.uSidePower,0);gl.uniform1f(U.uAuraKind,0);
 }
 // Closing plate arrives from outside; all tiles lift and rotate about their
 // own normal, then settle without changing the solved board or orientation.
@@ -918,12 +931,12 @@ if(assembly&&assembly.layers.length===3){
  let done=assembly.settled||p>=.999;
  let fly0=done?0:1-ease(clamp((p-.76)/.22)),fly1=done?0:1-ease(clamp((p-.57)/.19)),fly2=done?0:ease(p/.075)*(1-ease((p-.36)/.15));
  let l0=physical(ls[0],0,fly0),l1=physical(ls[1],1,fly1),l2=physical(ls[2],2,fly2);
- if(done){l0.mechanical={travel:0,edgePower:.22+.07*Math.sin(time*.0024)};shell(l0,closed(l0),[],pulse,0,l1);finalRays(ls[0],pulse);return true}
+ if(done){l0.mechanical={travel:0,edgePower:.38+.09*Math.sin(time*.0024)};shell(l0,closed(l0),[],pulse,0,l1);finalRays(ls[0],pulse);return true}
  let tt=closed(l2),settle=1-ease(clamp(p/.075));
  if(ls[2].reserve&&settle>.0001){
   let c=calibration(ls[2].slots,ls[2].tiles,ls[2].hole,1,true,ls[2].reserve,.28,.28,.30);tt=c.tiles;l2.travel+=c.travel*settle;l2.mechanical={travel:l2.travel,aperture:1};
  }
- l2.mechanical={...(l2.mechanical||{}),travel:l2.travel,edgePower:.72*ease(clamp((p-.34)/.17))};
+ l2.mechanical={...(l2.mechanical||{}),travel:l2.travel,edgePower:Math.max(.82*(1-ease(clamp((p-.18)/.19))),.92*ease(clamp((p-.34)/.17)))};
  l1.mechanical={travel:l1.travel,edgePower:.83*ease(clamp((p-.63)/.13))};
  l0.mechanical={travel:l0.travel,edgePower:.95*ease(clamp((p-.81)/.16))};
  shell(l2,tt,[],0,0,null,null,fly2>.05,'all',l1);
