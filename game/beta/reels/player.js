@@ -12,7 +12,7 @@
  const art={};
  let loaded,ready=false,frame,hide,session=0;
  function load(){
-   return loaded ||= Promise.all(['friends','place','solo','taren','arm','end','hall'].map(name=>{
+   return loaded ||= Promise.all(['salon','solo','cheer','wine','aria','bow','crowd','near'].map(name=>{
      const im=art[name]=new Image();
      im.src='reels/'+name+'.webp';
      return im.decode();
@@ -21,23 +21,23 @@
  // 24 fps exposure sheet. Time in seconds, drawing held for the specified
  // number of frames. A cut can continue a gesture interrupted by a reaction.
  const shots=[
-   [0,'friends',[0,1],[9],1.09,1,.48,.32],
-   [.98,'place',[3],[],1.05,1.19,.53,.61],
-   [1.86,'solo',[0,1,2,3,4,3,4],[5,3,3,3,6,3],1,1.075,.24,.31],
-   [3.19,'friends',[2,3,4,5,6,7],[3,3,4,3,3],1,1.05,.43,.33],
-   [4.85,'place',[0],[],1.17,1.01,.26,.42],
-   [6.22,'place',[1],[],1.035,1.135,.91,.35],
-   [7.03,'place',[2],[],1.03,1.13,.72,.26],
-   [7.78,'taren',[0,1,2,3,4],[5,3,3,3],1.01,1.09,.69,.32],
-   [8.86,'arm',[0,1,2,3,4,5,6],[5,4,4,4,5,4],1.14,1,.29,.47],
-   [10.47,'solo',[4,5,6,7,6,5],[3,3,3,9,3],1.08,1.16,.22,.07],
-   [11.63,'taren',[4,5], [6],1.32,1.39,.65,.25],
-   [12.49,'end',[0,1,2,3,4,5,6,7],[5,3,4,3,4,3,3],1,1.07,.38,.38],
-   [14.27,'hall',[0,1,2,3,4,5,6,7],[3,3,3,3,3,3,3],1.07,1,.33,.31],
-   [15.48,'taren',[5,6,7],[5,3],1.07,1,.64,.34],
+   [0,'salon',[0],[],1.02,1.14,.55,.42],
+   [1.01,'salon',[3],[],1.03,1.22,.5,.5],
+   [1.86,'solo',[0,1,2,3,4,3,4],[5,4,3,3,7,4],1,1.09,.24,.31],
+   [3.19,'cheer',[0,1,2,3,4,5,6,7],[5,3,3,4,7,7,4],1,1.095,.61,.41],
+   [4.85,'solo',[4,5,6,7],[3,4,4],1.22,1.09,.26,.38],
+   [5.67,'salon',[1],[],1.13,1.01,.92,.44],
+   [6.65,'wine',[0,1,2,3,4,5,6,7],[5,6,4,4,5,5,4],1,1.11,.34,.31],
+   [8.44,'salon',[3],[],1.41,1.17,.54,.52],
+   [8.86,'aria',[0,1,2,3,4,5,6,7],[5,4,4,4,4,5,5],1.18,1,.62,.4],
+   [10.47,'solo',[4,5,6,7,6,5],[3,3,3,9,3],1.11,1.22,.22,.07],
+   [11.63,'salon',[0],[],1.22,1.07,.58,.41],
+   [12.49,'bow',[0,1,2,3,4,5,6,7],[6,4,4,5,4,4,5],1,1.07,.48,.38],
+   [14.27,'crowd',[0,1,2,3,4,5,6,7],[3,3,3,4,3,4,3],1.085,1,.33,.31],
+   [15.48,'salon',[2],[],1.08,1,.64,.34],
    [17.12]
  ];
- const {sin,cos,PI}=Math;
+ const {sin,cos}=Math;
  function light(x,y,r,color,amount){
    c.save();
    c.globalCompositeOperation='lighter';
@@ -53,14 +53,6 @@
    c.save();c.translate(x,y);c.rotate(-.43);
    c.scale(1,.033);light(0,0,4*r,'#77ccff',f*.52);c.restore();
  }
- function river(x,y,t){
-   c.save();c.translate(x,y);c.scale(1,.065);
-   for(let j=0;j<24;j++){
-     const a=j*47+1.6*t;
-     light(33*sin(j*77.39)+7*cos(a),j*61,12+8*sin(a),'#8fbaf2',.12+.09*cos(a));
-   }
-   c.restore();
- }
  function draw(t){
    if(!ready)return;
    let i=0;
@@ -69,47 +61,37 @@
    const u=Math.min(1,(t-start)/(shots[i+1][0]-start));
    let exposure=Math.floor((t-start)*24),n=0;
    while(n<holds.length && exposure>=holds[n])exposure-=holds[n++];
-   const cel=cels[n],wide=key==='place',img=art[key];
+   const cel=cels[n],wide=key==='salon',img=art[key];
    const w=img.width/2,h=img.height/(wide?2:4);
    const sx=(cel%2)*w+4,sy=(cel>>1)*h+4;
    const z=z0+(z1-z0)*u*(1.3-.3*u);
    c.save();
    c.translate((1-z)*1280*ax,(1-z)*640*ay);
    c.scale(z,z);
-   if(wide&&cel===2){c.translate(1280,0);c.scale(-1,1)}
    c.drawImage(img,sx,sy,w-8,h-8,0,0,1280,640);
-   if(wide&&cel===0){
-     river(1117,255,t);
-     for(const [x,y] of [[255,483],[433,378],[487,420],[645,319],[918,291],[559,571],[1127,360]]){
-       light(x,y,78,'#ff852c',.16+.047*sin(t*16+x)+.04*cos(y+22*t));
-     }
-   }
-   if(wide&&cel===1){
-     light(732,550,162,'#ff942c',.15+.05*sin(17*t));
-     river(1073,180,t);
-   }
-   if(wide&&cel===2)river(1218,321,t);
    if(wide&&cel===3){
-     crystal(656,392,67,t);
+     crystal(621,466,80,t);
      const phase=(u-.51)*5;
-     light(657+phase*14,386+phase*25,22,'#d3faff',Math.exp(-phase*phase));
+     light(612+phase*14,466+phase*25,22,'#d3faff',Math.exp(-phase*phase));
    }
-   if(key==='arm'){
-     const x=[498,505,508,510,516,532,537][cel];
-     const y=[432,449,448,457,454,449,447][cel];
-     crystal(x,y,cel?24:9,t);
+   if(wide&&cel===0)crystal(650,175,15,t);
+   if(key==="aria"){
+     const x=[879,884,901,978,1005,1023,1039,1047][cel];
+     const y=[558,529,519,518,519,520,521,524][cel];
+     crystal(x,y,25,t);
+     light(260,315,495,"#fb935e",.09*sin(u*3));
    }
-   if(key==='taren'){
-     light(298,377,182,"#647eb5",.03+.018*cos(4*t));
-     light(540,93,562,'#ff8e4a',.046+.05*u);
-   }
-   if(key==='friends'&&cel>3){
-     light(358+u*61,171,45,'#ffd392',.29*Math.exp(-80*(u-.57)**2));
+   if(key==="bow")crystal(734,568+cel*5,18,t);
+   if(key==='wine'&&cel>3){
+     light(365+u*77,134,45,'#ffd392',.29*Math.exp(-80*(u-.57)**2));
    }
    c.restore();
-   // Scattered candlelight, with the brightest reflections kept below faces.
-   const cool=key==='taren';
-   light(cool?35:1240,651,430,cool?'#608bcd':'#ff7431',.105+.022*sin(10*t));
+   if(wide&&cel===0){
+     const x=100*(u-.5);
+     c.drawImage(art.near,-85+x,60+12*sin(t*3),1450,640);
+   }
+   const cool=wide&&cel===2;
+   light(cool?35:1240,651,430,cool?'#608bcd':'#ff7431',.085+.022*sin(10*t));
    for(let j=0;j<23;j++){
      const size=1+(j%4);
      light((j*373+t*size*7)%1320,670-(j*73+t*size*8)%695,size,'#ffd7a1',.12+.09*sin(t*3+j));
