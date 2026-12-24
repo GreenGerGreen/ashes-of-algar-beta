@@ -9,7 +9,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity,uMist,uFrontFade,uAuraKind,uSidePower;uniform vec4 uAperture;
+varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity,uMist,uFrontFade,uAuraKind,uSidePower,uCoreTremor;uniform vec4 uAperture;
 // Workshop illumination: near warm lantern at left, broad blue window at right.
 vec3 lampDir(){return normalize(vec3(-2.8,.85,1.65)-p);}
 vec3 windowDir(){return normalize(vec3(3.8,2.1,2.2)-p);}
@@ -120,6 +120,10 @@ vec3 referenceGlass(vec3 N,vec3 E,vec3 R,out float opacity){
  float stria=mineralNoise(mid*13.2+vec3(3.2,8.1,1.7))-.5;
  float wave=mineralNoise(mid*6.8+vec3(1.1,3.8,7.2))-.5;
  vec3 shift=vec3(stria*.035,wave*.041,-stria*.023)*smoothstep(.06,.50,depth);
+ // A refracted vibration along the internal ray, never a displaced vertex.
+ float internalMask=smoothstep(.04,.25,depth);
+ vec3 tremor=vec3(sin(uTime*43.+mid.y*18.),sin(uTime*57.+mid.z*15.+1.3),sin(uTime*37.+mid.x*19.+2.4));
+ shift+=tremor*.015*internalMask*uCoreTremor;
  vec3 interior=artAt(rear+shift+rearN*.013),deeper=artAt(mid+shift*.6);
  // Color-selective transmission, not a transparent image overlay.
  vec3 absorb=vec3(0.);
@@ -173,7 +177,19 @@ vec3 referenceGlass(vec3 N,vec3 E,vec3 R,out float opacity){
  float ignition=smoothstep(1.25,4.0,uPower);
  // Keep the reference mineral visible while its interior ignites.
  colour+=tint*ignition*(.24+.80*window+.75*vein+.30*spark)*( .45+.55*dot(trans,vec3(.2126,.7152,.0722)));
- colour+=mix(tint,vec3(.75,.95,1.),.38)*ignition*(planeA*.19+planeB*.13+sheen*.31);
+ colour+=mix(tint,vec3(.75,.95,1.),.38)*ignition*(planeA*.19+planeB*.13);
+ // Nested waves sampled at several points of the refracted optical path.
+ // Bright centre and dark fissures remain distinct as the wave travels.
+ float volumeWave=0.;
+ for(int j=0;j<4;j++){
+  float f=(float(j)+.5)*.25;
+  vec3 q=local+inside*depth*f;
+  float r=length(q+vec3(.015,-.025,.01));
+  float wavefront=pow(.5+.5*sin(r*28.-uTime*14.+mineralNoise(q*9.)*1.6),7.);
+  float shimmer=.66+.34*sin(uTime*39.+q.y*25.+q.z*12.);
+  volumeWave+=wavefront*shimmer*exp(-r*r*5.)*.25;
+ }
+ colour+=tint*volumeWave*internalMask*ignition*(.65+1.45*uCoreTremor);
  colour+=glassEnvironment(R,.026)*fresnel*.34+vec3(.32,.68,.94)*sheen*.36;
  colour+=vec3(.95,.60,.29)*lanternGlint*.23;
  // Stable, thickness-dependent alpha: never driven by the light pulse.
@@ -449,7 +465,7 @@ void main(){
    float sheetA=cleavage(local,inside,thickness,normalize(vec3(.65,-.48,.57)),-.045,.39);
    float sheetB=cleavage(local,inside,thickness,normalize(vec3(-.37,.78,.51)),.095,.32);
    float sheetC=cleavage(local,inside,thickness,normalize(vec3(.24,.35,-.91)),-.12,.26);
-   float flow=.67+.33*sin(uTime*1.8+local.y*6.+local.x*4.+thickness*4.);
+   float flow=.67+.33*sin(uTime*1.8+local.y*6.+local.x*4.+thickness*4.+uCoreTremor*.45*sin(uTime*43.+thickness*24.));
    vec3 caustic=mix(vec3(.025,1.35,.72),vec3(.025,.56,1.72),smoothstep(-.25,.25,local.x));
    // Coloured light sheets brighten along the interior rather than changing
    // the material's optical density or opacity.
@@ -526,7 +542,7 @@ void main(){
  gl_FragColor=vec4(colour,alpha*uAlpha*frontVisibility);
 }`;
 function compile(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,VS));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uCoreArt','uCoreArtReady','uSeed','uTime','uPower','uAlpha','uCavity','uAperture','uMist','uFrontFade','uAuraKind','uSidePower'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
+const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uCoreArt','uCoreArtReady','uSeed','uTime','uPower','uAlpha','uCavity','uAperture','uMist','uFrontFade','uAuraKind','uSidePower','uCoreTremor'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
 const T=Math.PI*2,I=[1,0,0,0,1,0,0,0,1],Z=[0,0,0],v=(x,y,z)=>[x,y,z],add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,n)=>a.map(x=>x*n),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>v(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]),unit=a=>mul(a,1/(Math.hypot(...a)||1)),mix=(a,b,f)=>add(mul(a,1-f),mul(b,f)),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
 function bake(){const N=512,L=N*N,tone=new Float32Array(L);const grain=atob('YmiAMnpEUJhKPoBQdHRWMsh6DqR6AAI4mKo4CHRKpJhQvD6Abj6Aekp0UJKAaCDImA62hiAIFIbsbgh0XIzgRKRoephQXIBEmFCYklZcjLYmmLwmLABu/qpESmiM/ow4mICeelxcRJJiesI4nmiGMozmOEoAFOD+YiaAUPLaJmikYoZ6PjiSXHS2aKSkJmhc/0p6FACq8qQsVj62+EQ+nm5iej4OkpJiwoZ08hQ4sOCwXHoAPv/mRCBQgPiGFICMdJ5KAFywVtSqaOBKCMLC4FC2CADa/qoIaD7U4BQ+qmKwnhQIznSkmKS8eg6YtryMqmIAaP//Sjhihv5oGoCSaM5WAKqeeqRo2pIsevhc4HS8AAj+/84aaFDm2hQ4tmiqpABW1IBodPKqDnrmhryqnlAAhv//OCBQhv5iAoCYgOYaGtqqSlza5j4atraG4HS2AA7y/pgAUGLO1Ag4tmLItgiq5oAmvPhEJoyqULxWwiAAnrzaGj6YdPh0AJKAmOBuhvK2Dp7sXBp6noZ0enR6ADi8tno4koy85kQstnrOmIDa4CZW7JIIYrxWqoxEtgAA5nTURIykev6qAJKMtqposNRcGtS8FFaqjJK2dIBuAIywvJ5Wnm7C8j4gtpi8YpikkhS2+GgsnrCAyM5iqggy5oD4VpKSdPKwAIC2pG50tpIySuC2MnSqdLbgpGKMANrCkqpisGi2/zgyvMJoSryGpCaqwko+toaA4OBKjAgC8oC2kpKSgP+kAJ7UhjKYtoy2jMiMJpJ0gLbstg7sALy2Vsh0yFzC/xoyzs5KYtR6sJK8tm5igICqzvI4kp4A/5iktqp6bviSAKTUmFa2nqS8VrCAjGJ0zqryyAD/AHTajOySkj6q5hpizsJimLCAvJhEkoxWXLCGyPg+aKoA/4yYsHQ4evh0GrzOknS2Ypi2blyYaDh6sIDUqgD+AHT/brY+VmLa7CZuyKqGnpJ6qqp6mIw+aIx6pM4gStQA/7CkmBSAjP9oILywkrZ0sIyqnoy8aFBimHS8qgD4AET/gLZEVqrsyAJiwozIjIa2gMKGhsIgYlCSmOBKYv8A+PiGhiyqvP9KDrCApMJWwpKYsGiSsAA+enTUyBr+PgD/nqo+aNTyvBR0qnrIaGLCXLaASrCYGm56ev96RP8Anv96qhSw1PJKILaAsLA4npJ0tlxWwoaMkkrg/xryngD/zp4+YuDOqghipIbOVlC8Vp6MRICwaKpubv+qIP8ARP90gAjCtuZEIKR0vJgmeoxopGJQqoCGbiyq/wC8mAD/wnQyaJK2vABWmHrIRCaSOJKSMpJ0gIw4FNSGAP8AAv9EbiB6es4+AIB6vJgOSmI4mFBEgHSGOA==');let seed=7911;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};for(let y=0;y<N;y++)for(let x=0;x<N;x++){let gx=(x+Math.floor(y*.39))%64,gy=y%64;gx=gx>31?63-gx:gx;gy=gy>31?63-gy:gy;let detail=(grain.charCodeAt(gy*32+gx)-128)/255;tone[y*N+x]=.57+(rand()-.5)*.03+detail*.18+Math.sin(y*.82+Math.sin(x*.035)*.6)*.014};function stamp(x,y,r,z){let k=Math.ceil(r);for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){let q=(a*a+b*b)/(r*r);if(q<1)tone[((Math.round(y)+b+N)%N)*N+(Math.round(x)+a+N)%N]+=z*(1-q)*(1-q)}}for(let k=0;k<110;k++){let x=rand()*N,y=rand()*N,l=5+rand()*65,a=(rand()-.5)*1.3;for(let j=0;j<l;j++){let f=Math.sin(Math.PI*j/l);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j,1.3,-.26*f);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j+1.5,1.0,.15*f)}}for(let k=0;k<25;k++){let x=rand()*N,y=rand()*N,r=3+rand()*10;stamp(x,y,r,-.14);stamp(x-r*.4,y-r*.4,r*.5,.17)}for(let k=0;k<34;k++){let x=rand()*N,y=rand()*N,r=6+rand()*19;stamp(x,y,r,-.035-rand()*.035);stamp(x-r*.28,y-r*.18,r*.53,.045)}let bytes=new Uint8Array(L*4);for(let i=0;i<L;i++){bytes[i*4]=Math.round(clamp(tone[i])*255);let x=i%N,y=Math.floor(i/N),dx=tone[y*N+(x+1)%N]-tone[y*N+(x+N-1)%N],dy=tone[((y+1)%N)*N+x]-tone[((y+N-1)%N)*N+x];bytes[i*4+1]=Math.round(clamp(.5-dx*1.6)*255);bytes[i*4+2]=Math.round(clamp(.5-dy*1.6)*255);bytes[i*4+3]=Math.round(clamp(.7+(tone[i]-.57)*.8)*255)}let t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D);return t}const tex=bake();gl.uniform1i(U.uWear,0);
 // Load the embedded reference-derived texture independently of the metal atlas.
@@ -752,7 +768,7 @@ function reserveRails(ss,route){
 }
 function rotateVector(p,n,a){let c=Math.cos(a),s=Math.sin(a);return add(add(mul(p,c),mul(cross(n,p),s)),mul(n,dot(n,p)*(1-c)))}
 function reservePose(route,f){
- let p=clamp(f),slide=ease(clamp(p/.72)),rise=ease(clamp((p-.72)/.28)),leg=route.legs[0];
+ let p=clamp(f),slide=1-Math.pow(1-ease(p),1.45),rise=ease(clamp((p-.50)/.50)),leg=route.legs[0];
  let n=rotateVector(leg.sourceMatrix.slice(6,9),leg.axis,leg.angle*slide);
  let mat=[0,3,6].flatMap(j=>rotateVector(leg.sourceMatrix.slice(j,j+3),leg.axis,leg.angle*slide));
  mat=[0,3,6].flatMap(j=>rotateVector(mat.slice(j,j+3),n,leg.twist*slide));
@@ -890,15 +906,16 @@ function individualFlight(tt,ss,elapsed,start,duration,returning,salt){
  let order=flightOrder(ss,salt),count=ss.length;
  return tt.map(t=>{
   let rank=order.indexOf(t.slot)/Math.max(1,count-1),seed=flightSeed(t.slot,salt+8);
-  let delay=rank*duration*.43,span=duration*(.37+.17*seed);
-  let f=clamp((elapsed-start-delay)/span),e=returning?Math.pow(f,1.8):ease(f);
-  // Return accelerates then eases into the last few percent of travel.
-  if(returning)e=1-Math.pow(1-Math.pow(f,1.55),1.65);
+  let delay=rank*duration*(returning?.21:.43),span=duration*(returning?(.65+.13*seed):(.37+.17*seed));
+  let f=clamp((elapsed-start-delay)/span);
+  // Continuous quintic easing: acceleration and braking are gradual;
+  // no second alignment stop before the plate reaches its socket.
+  let e=returning?f*f*f*(10+f*(-15+6*f)):ease(f);
   let flight=returning?1-e:e;
   let travel=1.75*flight;
-  let sway=Math.sin(Math.PI*flight)*(.025+.042*seed)*Math.sin(f*5.2+seed*T);
+  let sway=returning?(.025+.026*seed)*Math.sin(seed*T)*flight*flight:Math.sin(Math.PI*flight)*(.025+.042*seed)*Math.sin(f*5.2+seed*T);
   let matrix=[0,3,6].flatMap(j=>rotateVector(t.matrix.slice(j,j+3),t.normal,sway));
-  return {...t,matrix,flight,travel,flightRank:rank,seatPulse:returning&&f>.94&&f<1?Math.sin((f-.94)/.06*Math.PI)*.65:0};
+  return {...t,matrix,flight,travel,returning,flightRank:rank,seatPulse:returning&&f>.94&&f<1?Math.sin((f-.94)/.06*Math.PI)*.65:0};
  })
 }
 function coreIgnition(ms){
@@ -918,7 +935,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
  last=null;let radialTravel=mechanical?.travel??(compact?.70:1.22)*ease(fly),aperture=mechanical?.aperture??1,apertureSlot=mechanical?.hole??-1;
  function included(n){return true} // Per-fragment clipping preserves rear portions of edge sectors.
  function offset(n,travel=radialTravel){return mul(n,travel*scale)}
- function faceAlpha(t){return alpha*(Number.isFinite(t.flight)?1-ease(clamp((t.flight-.60)/.38)):1)}
+ function faceAlpha(t){return alpha*(Number.isFinite(t.flight)?1-ease(clamp((t.flight-(t.returning?.86:.60))/(t.returning?.135:.38))):1)}
  // Natural seams are defined solely by the cast plate profiles.
  // No extra wire-frame lips or rails are drawn through the open gaps.
  function tile(t){
@@ -969,7 +986,7 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
 }
 
 function finalRays(l,power){gl.uniform1f(U.uMist,0);if(power<.01)return;let curtains=seamCurtains(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let ray of curtains)draw(ray.mesh,I,Z,power,1,ray.seed,0);blend(false)}
-function coreDraw(scale,lit,shake=0){if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let a=.32*Math.sin((time-coreStart)*.00044),c=Math.cos(a),s=Math.sin(a),B=coreBasis,mat=[B[0]*c-B[6]*s,B[1]*c-B[7]*s,B[2]*c-B[8]*s,B[3],B[4],B[5],B[0]*s+B[6]*c,B[1]*s+B[7]*c,B[2]*s+B[8]*c].map(x=>x*scale);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);let shiver=mul(v(Math.sin(time*.049),Math.sin(time*.071+1.1),Math.sin(time*.041+2.2)),scale*.020*shake);draw(core,mat,shiver,lit);gl.disable(gl.CULL_FACE);blend(false)}
+function coreDraw(scale,lit,shake=0){if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let a=.32*Math.sin((time-coreStart)*.00044),c=Math.cos(a),s=Math.sin(a),B=coreBasis,mat=[B[0]*c-B[6]*s,B[1]*c-B[7]*s,B[2]*c-B[8]*s,B[3],B[4],B[5],B[0]*s+B[6]*c,B[1]*s+B[7]*c,B[2]*s+B[8]*c].map(x=>x*scale);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.uniform1f(U.uCoreTremor,shake);draw(core,mat,Z,lit);gl.uniform1f(U.uCoreTremor,0);gl.disable(gl.CULL_FACE);blend(false)}
 // Describe every shell in the same world coordinates. The current layer's
 // camera zoom is independent of its physical size. This avoids scale jumps
 // in the previous shells and preserves their actuator attachment points.
