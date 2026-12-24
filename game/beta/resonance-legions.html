@@ -12,7 +12,9 @@ const units=[
 ['ska','Скалорез',5,13,5,'Прорыв','Атакует слабейшего врага.'],
 ['nok','Ноктиль',4,9,5,'Полёт','Атакует задний ряд.'],
 ['ice','Морозвей',7,15,7,'Мороз','Первый удар снижает атаку цели.'],
-['om','Омрак',6,14,5,'Паутина','Цель пропускает каждый третий ход.']
+['om','Омрак',6,14,5,'Паутина','Цель пропускает каждый третий ход.'],
+['ser','Шквалозмей',8,20,7,'Морской ферзь','Тяжёлая атакующая фигура.'],
+['ven','Глубинный венец',10,25,9,'Глубинный король','Мощная редкая фигура.']
 ].map(([id,name,cost,hp,atk,ability,desc])=>({id,name,cost,hp,atk,ability,desc}));
 const U=Object.fromEntries(units.map(u=>[u.id,u]));
 // Original procedural relief silhouettes, inspired by the supplied bestiary; replaceable with final art.
@@ -60,8 +62,8 @@ const canvas=document.createElement('canvas');canvas.id='tabletop3d';canvas.setA
 const field=$('field');field.before(canvas);const ctx=canvas.getContext('2d');if(!ctx){canvas.remove();return}
 field.classList.add('legacy-field');let W=1200,H=680,faces=[],labels=[],hits=[],frame=0,last=0,animations=new Map(),attackFX=new Map(),landCache=null;
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,n)=>a.map(v=>v*n),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>mul(a,1/(Math.hypot(...a)||1)),avg=a=>mul(a.reduce(add,[0,0,0]),1/a.length);
-const cam=[1.05,17.8,19.5],look=[0,.05,.22],F=unit(sub(look,cam)),R=unit(cross(F,[0,1,0])),V=cross(R,F);
-function project(p){let q=sub(p,cam),d=dot(q,F),scale=Math.min(W*1.47,H*2.36)/Math.max(.5,d);return[W*.5+dot(q,R)*scale,H*.465-dot(q,V)*scale,d,scale]}
+const cam=[.9,19.6,20.0],look=[0,.12,.17],F=unit(sub(look,cam)),R=unit(cross(F,[0,1,0])),V=cross(R,F);
+function project(p){let q=sub(p,cam),d=dot(q,F),scale=Math.min(W*1.95,H*2.60)/Math.max(.5,d);return[W*.5+dot(q,R)*scale,H*.465-dot(q,V)*scale,d,scale]}
 function hue(c,k){return 'rgb('+c.map(v=>Math.max(0,Math.min(255,Math.round(v*k)))).join(',')+')'}
 const light=unit([-4,8,5]);let layer=0;
 function face(p,c,edge=false,num=null,flat=false){let n=unit(cross(sub(p[1],p[0]),sub(p[2],p[0]))),center=avg(p);if(!flat&&dot(n,sub(cam,center))<=0)return;let k=flat?1:.46+.50*Math.max(0,dot(n,light))+.08*Math.max(0,dot(n,unit([5,3,-4])));let basis=null;if(num!==null){let u=unit(cross([0,0,1],n));if(Math.hypot(...u)<.1)u=unit(cross([0,1,0],n));if(dot(u,R)<0)u=mul(u,-1);let v=unit(cross(u,n));let c2=project(center),a=project(add(center,mul(u,.12))),b=project(add(center,mul(v,.12)));if(b[1]<c2[1]){v=mul(v,-1);b=project(add(center,mul(v,.12)))}basis=[(a[0]-c2[0])/.12,(a[1]-c2[1])/.12,(b[0]-c2[0])/.12,(b[1]-c2[1])/.12,c2[0],c2[1]]}faces.push({p:p.map(project),d:project(center)[2],fill:hue(c,k),edge,num,center:project(center),n,basis,layer})}
@@ -131,40 +133,30 @@ layer=0;
 }
 function animal(p,t){
 if(p.hp<=0)return;let [x,z]=loc(p.pos),dir=p.side==='p'?-1:1,fx=attackFX.get(p.pos),elapsed=fx?(t-fx.start)/430:2,hop=elapsed<1?Math.sin(elapsed*Math.PI):0;
-if(fx?.cls==='attack'){let q=fx.target!==undefined?loc(fx.target):[x,z+dir],dx=q[0]-x,dz=q[1]-z,len=Math.hypot(dx,dz)||1;x+=hop*.65*dx/len;z+=hop*.65*dz/len}
-let y=.405+(fx?.cls==='hit'?hop*.1:0),c=p.side==='p'?[83,153,145]:[174,98,77],body=({arvek:[120,94,66],kel:[164,137,97],mor:[172,169,150],dor:[68,73,79],sai:[154,143,117],kos:[130,115,93],ska:[100,116,100],nok:[110,100,124],ice:[153,182,193],om:[64,72,76]})[p.id],flash=fx?.cls==='hit'&&hop>.3;if(flash)body=body.map(v=>Math.min(255,v*1.28+18));
-layer=-.5;circle(x+.11,.175,z+.12,.54,.49,[64,65,58]);circle(x+.04,.176,z+.045,.46,.41,[48,50,45]);layer=0;
-round([x,.174,z],[x,.21,z],.48,.48,[46,47,45],18);round([x,.21,z],[x,.28,z],.48,.42,[75,76,68],18);round([x,.28,z],[x,.32,z],.42,.43,[156,134,92],18);round([x,.32,z],[x,.375,z],.43,.40,c,18);round([x,.375,z],[x,.40,z],.40,.38,[100,98,80],18);
-let sc=1+(p.lv-1)*.07;const P=(a,b,d)=>[x+d*sc,y+b*sc,z+a*dir*sc], B=(a,b,d,rx,ry,rz,col=body)=>{let q=P(a,b,d);ball(...q,rz*sc,ry*sc,rx*sc,col,10,6)}, L=(a,b,r1,r2,col=body)=>round(P(...a),P(...b),r1*sc,r2*sc,col,7), T=(points,col)=>{let ps=points.map(a=>P(...a));face(ps,col,false,null,true)}, dark=mul(body,.67), pale=mul(body,1.19), bone=[198,185,148];
-function tail(a,b,c,d,r=.075){L(a,b,r,r*.75);L(b,c,r*.75,r*.46);L(c,d,r*.46,.013)}
-function legs(h,thick=.09,spread=.14,length=.26){for(let a of [-length,length*.76])for(let s of [-1,1]){let a2=a+(a>0?.035:-.055),b=[a2,h*.45,s*(spread+.025)];B(a,h*.8,s*spread,thick*1.12,h*.31,thick);L([a,h*.72,s*spread],b,thick*.85,thick*.57);L(b,[a2+.035,.035,s*(spread+.045)],thick*.58,thick*.45,dark);B(a2+.065,.035,s*(spread+.045),thick*.95,.045,thick*.67,dark)}}
-function eyes(a,b,d){for(let s of [-1,1]){B(a,b,s*d,.018,.018,.016,[216,180,94]);}}
-function ears(a,b,d,r=.05){for(let s of [-1,1])L([a,b,s*d],[a-.02,b+.12,s*(d+.035)],r,.012,dark)}
-function scales(count,h,col){for(let j=0;j<count;j++){let a=.25-j*.1;for(let k=-1;k<=1;k++){let d=k*.105,yy=h-.04*Math.abs(k);B(a,yy,d,.095,.047,.083,col);L([a,yy+.012,d],[a-.09,yy+.09,d],.047,.005,col)}}}
-if(p.id==='om'){
-B(-.17,.30,0,.32,.23,.24);B(.10,.25,0,.19,.16,.17,dark);B(.25,.23,0,.12,.12,.125);for(let j=0;j<4;j++)for(let sign of [-1,1]){let a=.16-j*.13,b=[a+.04,.45,sign*.29],c=[a-.08,.30,sign*.45];L([a,.25,sign*.12],b,.057,.042);L(b,c,.041,.028);L(c,[a-.12,.015,sign*.56],.03,.011,dark);B(...b,.051,.041,.041,pale)}for(let j=0;j<4;j++)B(-.32+j*.09,.50,0,.075,.025,.11,pale);for(let s of [-1,1]){L([.29,.19,s*.05],[.43,.10,s*.09],.037,.005,bone);B(.33,.27,s*.07,.021,.018,.02,[213,173,84])}
-}else if(p.id==='nok'){
-let h=.48;L([0,0,0],[0,h-.06,0],.025,.025,[107,121,118]);B(0,h,0,.28,.14,.12);B(.23,h+.09,0,.115,.12,.10);eyes(.30,h+.10,.081);ears(.19,h+.17,.075,.045);L([.30,h+.05,0],[.47,h+.005,0],.05,.006,bone);tail([-.22,h,0],[-.35,h-.06,0],[-.47,h-.09,0],[-.62,h-.055,0],.065);
-for(let sign of [-1,1]){let a=[.12,h,sign*.10],b=[-.05,h+.27,sign*.38],c=[-.21,h+.37,sign*.64],d=[-.44,h+.12,sign*.73],e=[-.34,h+.03,sign*.48],f=[-.24,h-.01,sign*.32],g=[-.17,h-.04,sign*.10];T([a,b,c,e],mul(body,.92));T([b,c,d,e],mul(body,.78));T([a,e,f,g],mul(body,.85));L(a,b,.055,.036);L(b,c,.036,.012);L(c,e,.018,.009,dark);L(b,f,.016,.009,dark);L(e,d,.016,.008,dark)}
-}else if(p.id==='ice'){
-let h=.46;L([0,0,0],[0,h-.09,0],.022,.022,[104,124,127]);B(0,h,0,.29,.145,.12);B(.22,h+.055,0,.14,.10,.10);L([.28,h+.06,0],[.47,h+.03,0],.075,0,[186,209,211]);eyes(.27,h+.08,.086);tail([-.22,h,0],[-.39,h-.03,0],[-.53,h+.02,0],[-.65,h+.10,0],.085);
-for(let sign of [-1,1])for(let j=0;j<7;j++){let a=.08-j*.073,len=.42-j*.037,b=[a-.24,h+.16+(j%2)*.028,sign*len],c=[a-.44,h+.09,sign*(len+.13)];T([[a,h,sign*.06],b,c,[a-.08,h-.035,sign*.09]],j%2?mul(body,.82):[178,204,209]);L([a,h+.02,sign*.08],b,.045,.02,pale);L(b,c,.021,0,[202,219,218])}for(let j=0;j<4;j++)L([.03-j*.10,h+.11,0],[-.10-j*.10,h+.31,0],.058,0,[201,219,219]);
-}else if(p.id==='mor'){
-let h=.39;B(-.11,h,0,.39,.27,.25);B(.15,h+.07,0,.28,.28,.25);B(.35,h+.015,0,.24,.17,.17);B(.51,h-.035,0,.13,.09,.13,dark);legs(h,.116,.17,.25);ears(.30,h+.20,.13,.06);eyes(.46,h+.06,.14);L([.49,h+.04,0],[.65,h+.24,0],.10,.049,bone);L([.65,h+.24,0],[.71,h+.39,0],.049,0,bone);L([.36,h+.13,0],[.41,h+.28,0],.063,0,bone);tail([-.44,h,0],[-.53,h-.05,0],[-.55,h-.11,0],[-.59,h-.13,0],.046);for(let s of [-1,1])for(let j=0;j<5;j++)L([.05-j*.10,h+.10,s*.18],[.0-j*.11,h-.03,s*.29],.047,.009,pale);
-}else if(p.id==='arvek'){
-let h=.40;B(-.10,h,0,.37,.22,.21);B(.13,h+.09,0,.28,.30,.23);B(.35,h+.02,0,.20,.18,.16,dark);B(.49,h-.055,0,.13,.09,.11,dark);legs(h,.105,.15,.25);ears(.28,h+.13,.13,.06);eyes(.42,h+.055,.125);
-for(let s of [-1,1]){L([.47,h-.05,s*.075],[.58,h-.035,s*.14],.053,.035,bone);L([.58,h-.035,s*.14],[.60,h+.09,s*.16],.035,0,bone);L([.28,h+.15,s*.11],[.37,h+.33,s*.18],.062,0,bone);for(let j=0;j<6;j++)L([.20-j*.06,h+.22,s*.12],[.08-j*.06,h+.37,s*.19],.06,.006,dark)}tail([-.43,h,0],[-.51,h+.05,0],[-.58,h+.03,0],[-.61,h-.02,0],.045);
-}else if(p.id==='kos'){
-let h=.34;B(-.08,h,0,.39,.24,.25);B(.28,h+.03,0,.24,.16,.18);B(.46,h-.015,0,.14,.09,.13,dark);legs(h,.10,.17,.25);eyes(.40,h+.075,.16);scales(6,h+.23,[155,142,116]);for(let s of [-1,1]){L([.35,h+.12,s*.13],[.48,h+.31,s*.23],.072,0,bone);L([.45,h-.06,s*.11],[.60,h+.02,s*.16],.048,0,bone)}tail([-.42,h,0],[-.54,h-.07,0],[-.64,h-.05,0],[-.75,h+.04,0],.095);
-}else if(p.id==='ska'){
-let h=.26;B(-.12,h,0,.37,.15,.15);B(.21,h+.035,0,.19,.12,.12);B(.40,h+.03,0,.19,.075,.10);eyes(.34,h+.09,.105);legs(h,.068,.14,.25);scales(7,h+.13,[131,143,120]);tail([-.43,h,0],[-.57,h+.03,0],[-.69,h+.14,.02],[-.78,h+.12,.07],.09);for(let s of [-1,1])L([.35,h-.03,s*.07],[.48,h-.10,s*.09],.027,0,bone)
-}else if(p.id==='sai'){
-let h=.22;B(-.03,h,0,.25,.135,.13);B(.20,h+.045,0,.13,.12,.10);B(.29,h-.005,0,.11,.07,.07);legs(h,.058,.095,.15);eyes(.27,h+.065,.088);ears(.17,h+.12,.075,.05);let pts=[[-.23,h+.02,0],[-.39,h+.12,0],[-.42,h+.31,0],[-.35,h+.44,0],[-.20,h+.46,0],[-.14,h+.38,0]];for(let j=0;j<pts.length-1;j++)L(pts[j],pts[j+1],.067-j*.005,.062-j*.005,j%2?dark:pale);
-}else{
-let kel=p.id==='kel',h=kel?.34:.32;B(-.10,h,0,.34,.15,.14);B(.13,h+.025,0,.24,.19,.155);B(.32,h+.065,0,.145,.13,.115);B(.43,h+.01,0,.12,.075,.085,dark);legs(h,kel?.065:.083,.13,.23);eyes(.39,h+.092,.103);ears(.28,h+.17,.075,.055);tail([-.39,h,0],[-.54,h+.055,0],[-.65,h+.18,.025],[-.74,h+.18,.055],.06);if(kel){for(let j=0;j<7;j++)for(let s of [-1,1])B(.15-j*.07,h+.07+(j%2)*.04,s*.131,.025,.035,.009,[96,76,58]);for(let s of [-1,1])L([.43,h-.04,s*.062],[.47,h-.15,s*.075],.025,0,bone)}else for(let s of [-1,1])B(.10,h+.04,s*.13,.09,.075,.035,mul(body,.90));
-}
-for(let j=1;j<p.lv;j++)ball(x+(j-1.5)*.14,.42,z+.31,.052,.045,.052,[133,203,177],7,4);
-labels.push({p:project([x,.23,z+.47]),text:U[p.id].name,health:p.hp/p.max,enemy:p.side==='e'});if(fx?.number!==undefined&&elapsed<1)labels.push({p:project([x,y+.95+elapsed*.45,z]),text:'−'+fx.number,damage:true,alpha:1-elapsed});
+if(fx?.cls==='attack'){let q=fx.target!==undefined?loc(fx.target):[x,z+dir],dx=q[0]-x,dz=q[1]-z,len=Math.hypot(dx,dz)||1;x+=hop*.58*dx/len;z+=hop*.58*dz/len}
+const type=({arvek:'knight',kel:'pawn',mor:'rook',dor:'pawn',sai:'pawn',kos:'rook',ska:'knight',nok:'bishop',ice:'bishop',om:'rook',ser:'queen',ven:'king'})[p.id],side=p.side==='p',ivory=side?[192,183,158]:[91,96,98],dark=side?[111,106,91]:[51,57,61],metal=side?[139,116,77]:[140,116,91],edge=side?[107,159,148]:[177,102,77],accent=({arvek:[140,115,82],kel:[151,133,98],mor:[183,180,158],dor:[82,94,98],sai:[166,152,116],kos:[147,130,104],ska:[109,139,125],nok:[110,110,133],ice:[153,191,202],om:[84,99,104],ser:[82,139,148],ven:[112,150,178]})[p.id],flash=fx?.cls==='hit'&&hop>.3,shade=c=>flash?c.map(v=>Math.min(255,v*1.2+20)):c;
+layer=-.5;circle(x+.075,.175,z+.10,.52,.45,[62,62,54]);circle(x+.03,.176,z+.04,.45,.40,[42,44,40]);layer=0;
+const y=.176+(fx?.cls==='hit'?hop*.08:0),sc=1+(p.lv-1)*.055;
+const P=(a,b,d)=>[x+d*sc,y+b*sc,z+a*dir*sc], B=(a,b,d,rx,ry,rz,col=ivory)=>{let q=P(a,b,d);ball(...q,rz*sc,ry*sc,rx*sc,shade(col),10,6)}, L=(a,b,r1,r2,col=ivory,N=9)=>round(P(...a),P(...b),r1*sc,r2*sc,shade(col),N), T=(points,col)=>{let ps=points.map(a=>P(...a));face(ps,shade(col),false,null,true)}, ring=(h1,h2,r1,r2,col=ivory,N=20)=>L([0,h1,0],[0,h2,0],r1,r2,col,N), profile=(rows)=>{for(let i=1;i<rows.length;i++)ring(rows[i-1][0],rows[i][0],rows[i-1][1],rows[i][1],rows[i][2]||ivory,20)};
+profile([[0,.47],[.055,.47,dark],[.11,.425,ivory],[.145,.44,metal],[.17,.40,edge],[.205,.36,ivory],[.25,.29,ivory],[.30,.25,metal]]);
+let height=({pawn:.86,knight:1.04,rook:1.03,bishop:1.13,queen:1.34,king:1.47})[type];
+profile([[.30,.25],[.35,.245,ivory],[.43,.17,ivory],[height-.36,.125,ivory],[height-.27,.16,ivory],[height-.23,.22,metal],[height-.18,.23,ivory]]);
+for(let j=0;j<8;j++){let a=j*Math.PI/4;L([Math.cos(a)*.26,.205,Math.sin(a)*.26],[Math.cos(a)*.16,.41,Math.sin(a)*.16],.015,.009,metal,5)}
+function eyes(a,b,d){for(let k of [-1,1])B(a,b,k*d,.021,.018,.018,[209,183,110])}
+function horn(a,b,r=.06,col=metal){L(a,b,r,0,col,7)}
+function mane(h,len,col){for(let j=0;j<6;j++){let a=-.05-j*.028;horn([a,h-j*.033,0],[a-.13,h+.06-j*.036,0],.065,col)}}
+function crown(h,n,r){ring(h-.06,h,r*.82,r,ivory);ring(h,h+.045,r,r,metal);for(let j=0;j<n;j++){let a=j*2*Math.PI/n,b=a+.13;L([Math.cos(a)*r*.82,h+.03,Math.sin(a)*r*.82],[Math.cos(b)*r*.68,h+.17+(j%2)*.025,Math.sin(b)*r*.68],.043,0,ivory,7)}}
+function wolf(h,kind){let small=kind==='sai',cat=kind==='kel',col=accent;B(-.035,h-.09,0,.18,.22,.155,col);B(.10,h+.02,0,.17,.14,.13,col);B(.25,h-.035,0,.145,.077,.09,dark);B(.34,h-.03,0,.045,.045,.07,metal);for(let k of [-1,1]){horn([.025,h+.095,k*.10],[-.015,h+.28,k*.13],small?.072:.055,col);horn([.06,h-.13,k*.095],[-.13,h-.24,k*.18],.065,col)}eyes(.19,h+.055,.115);if(cat){for(let k of [-1,1])horn([.27,h-.074,k*.052],[.28,h-.18,k*.055],.026,metal);for(let j=0;j<4;j++)B(-.08+j*.06,h-.03,.132,.022,.035,.01,dark)}else if(small){for(let j=0;j<5;j++){let a=j*.75;L([-.18+Math.sin(a)*.10,h-.26+j*.055,-.15+Math.cos(a)*.09],[-.18+Math.sin(a+.75)*.10,h-.205+j*.055,-.15+Math.cos(a+.75)*.09],.045,.04,j%2?dark:col)}}else mane(h+.05,.3,dark)}
+if(type==='pawn'){ring(height-.19,height-.15,.19,.16,metal);wolf(height-.04,p.id);}
+else if(type==='knight'){let h=height-.10;B(-.10,h-.16,0,.18,.27,.15,accent);B(.06,h+.07,0,.17,.17,.135,accent);B(.24,h-.01,0,.18,.09,.11,dark);eyes(.17,h+.10,.12);mane(h+.16,.32,accent);for(let k of [-1,1]){horn([.06,h+.16,k*.10],[.01,h+.34,k*.14],.065,metal);if(p.id==='arvek'){horn([.22,h-.06,k*.09],[.39,h+.045,k*.13],.05,ivory)}else for(let j=0;j<3;j++)horn([-.03-j*.075,h-.01-j*.08,k*.12],[-.17-j*.065,h+.08-j*.08,k*.19],.05,accent)}}
+else if(type==='rook'){let h=height-.14;ring(h-.16,h-.04,.24,.25,ivory);ring(h-.04,h+.02,.25,.25,metal);for(let j=0;j<6;j++){let a=j*Math.PI/3,px=Math.cos(a)*.20,pz=Math.sin(a)*.20;L([px,h+.015,pz],[px,h+.125,pz],.065,.055,ivory,6)}if(p.id==='mor'){B(.10,h-.05,0,.20,.14,.16,accent);B(.27,h-.08,0,.14,.07,.10,accent);horn([.31,h-.04,0],[.44,h+.16,0],.07,metal);horn([.21,h+.03,0],[.27,h+.145,0],.045,ivory);eyes(.21,h-.01,.125)}else if(p.id==='kos'){for(let j=0;j<7;j++){let a=j*2*Math.PI/7;horn([Math.cos(a)*.20,h-.18,Math.sin(a)*.20],[Math.cos(a)*.34,h+.045,Math.sin(a)*.34],.066,accent)}}else{B(0,h+.16,0,.18,.12,.17,accent);B(.16,h+.11,0,.105,.09,.105,dark);for(let j=0;j<4;j++)for(let k of [-1,1]){let a=.16-j*.105,b=[a,h+.06,k*.29];L([a,h+.13,k*.12],b,.037,.026,accent);L(b,[a-.055,h-.22,k*.36],.026,.007,accent)}}}
+else if(type==='bishop'){let h=height-.10;B(0,h,0,.16,.23,.15,ivory);horn([0,h+.12,0],[0,h+.28,0],.08,metal);for(let k of [-1,1]){let a=[.015,h-.13,k*.11],b=[-.05,h+.22,k*.29],c=[-.21,h+.40,k*.51],d=[-.32,h+.02,k*.48],e=[-.15,h-.14,k*.15];T([a,b,c,d,e],accent);T([a,e,d,c,b],mul(accent,.85));L(a,b,.035,.024,metal);L(b,c,.025,.006,accent);L(b,d,.015,.007,metal);if(p.id==='ice')for(let j=0;j<4;j++)horn([-.13-j*.025,h+.07-j*.04,k*(.22+j*.045)],[-.28-j*.04,h+.21-j*.055,k*(.33+j*.045)],.035,accent)}}
+else {let queen=type==='queen',h=height-.20;crown(h,queen?7:5,queen?.225:.25);if(!queen){ring(h+.18,h+.25,.07,.07,metal);B(0,h+.28,0,.10,.10,.10,accent);horn([0,h+.34,0],[0,h+.47,0],.048,metal)}
+// Continuous sea serpent spiralling around the chess stem; alternating facets and fin ridges.
+const points=[],count=36,loops=queen?1.75:2.05;for(let j=0;j<=count;j++){let u=j/count,a=u*Math.PI*2*loops+(.5+(queen?0:1.0)),rad=.24+.055*Math.sin(u*Math.PI);points.push([rad*Math.cos(a),.31+u*(h-.25),rad*Math.sin(a)])}
+for(let j=0;j<count;j++){let u=j/count,r=.027+.055*Math.sin(Math.PI*(.13+.84*u));L(points[j],points[j+1],r,r*.98,j%3?accent:mul(accent,1.12),8);if(j%3===0&&j>4&&j<34){let q=points[j];horn([q[0],q[1]+.025,q[2]],[q[0]*1.18,q[1]+.115,q[2]*1.18],.041,metal)}}
+let q=points[count];B(q[0]+.065,q[1]+.045,q[2],.145,.085,.09,accent);B(q[0]+.17,q[1]+.017,q[2],.10,.047,.07,dark);for(let k of [-1,1]){B(q[0]+.095,q[1]+.087,q[2]+k*.061,.021,.019,.016,[218,194,111]);horn([q[0]-.02,q[1]+.085,q[2]+k*.06],[q[0]-.13,q[1]+.19,q[2]+k*.11],.042,metal)}}
+for(let j=1;j<p.lv;j++)B(-.19,.18,(j-1.5)*.12,.042,.034,.042,[137,215,179]);labels.push({p:project([x,.23,z+.47]),text:U[p.id].name,health:p.hp/p.max,enemy:!side});if(fx?.number!==undefined&&elapsed<1)labels.push({p:project([x,y+height+.33+elapsed*.45,z]),text:'−'+fx.number,damage:true,alpha:1-elapsed});
 }
 const phi=(1+Math.sqrt(5))/2;
 function polyhedron(v){let fs=[],seen=new Set();for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++)for(let k=j+1;k<v.length;k++){let n=unit(cross(sub(v[j],v[i]),sub(v[k],v[i])));if(Math.hypot(...n)<.1)continue;let ds=v.map(p=>dot(n,sub(p,v[i])));if(ds.some(d=>d>.0001)&&ds.some(d=>d<-.0001))continue;if(ds.some(d=>d>.0001))n=mul(n,-1);let ids=ds.map((d,i)=>Math.abs(d)<.0001?i:-1).filter(i=>i>=0),key=ids.join(',');if(seen.has(key))continue;seen.add(key);let c=avg(ids.map(i=>v[i])),u=unit(sub(v[ids[0]],c)),w=cross(n,u);ids.sort((a,b)=>Math.atan2(dot(sub(v[a],c),w),dot(sub(v[a],c),u))-Math.atan2(dot(sub(v[b],c),w),dot(sub(v[b],c),u)));fs.push({ids,n})}return{v,f:fs}}
