@@ -204,7 +204,26 @@ void main(){
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=clamp(dot(N,E),0.,1.),rim=pow(1.-nv,3.);
  float key=max(0.,dot(N,lampDir())),fill=max(0.,dot(N,windowDir()));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
- if(m>30.5&&m<31.5){
+ if(m>35.5){
+  float a=atan(local.y,local.x),charge=clamp(uSidePower,0.,1.35);
+  float flow=.5+.5*sin(a*3.1-uTime*3.5+uSeed*6.283);
+  float travelling=pow(.5+.5*sin(a*7.-uTime*4.8+uSeed*17.),5.);
+  vec3 hue=mix(vec3(.015,.42,1.85),vec3(.025,1.65,.50),flow);
+  vec3 crystalTint=uAuraKind<1.5?vec3(.025,.68,1.9):uAuraKind<2.5?vec3(.32,1.65,.13):vec3(1.7,.045,.42);
+  if(uAuraKind>.5)hue=mix(hue,crystalTint,.65);
+  if(m<36.5){
+   // Shadowed mineral/conductive inset, a readable dark channel when idle.
+   c=vec3(.012,.020,.023)*(.7+.5*w.r)+studio(R,.47)*vec3(.014,.019,.020);
+   c+=hue*charge*(1.9+2.6*travelling);
+   c+=vec3(.24,.68,.67)*charge*pow(travelling,2.)*.65;
+  }else{
+   // Actual cut metal catches reflections from the glowing floor.
+   vec3 bronze=vec3(.24,.17,.105);
+   c=bronze*(vec3(.12)+vec3(.65,.39,.19)*key+vec3(.20,.39,.62)*fill);
+   c+=studio(R,.36)*bronze*.42;
+   c+=hue*charge*(.12+.25*travelling)*(.65+.35*rim);
+  }
+ }else if(m>30.5&&m<31.5){
   float u=localN.x,h=clamp(localN.y,0.,1.);
   float phase=uSeed*31.416;
   float flow=.76+.24*sin(u*37.7-uTime*3.6+phase);
@@ -337,7 +356,7 @@ void main(){
   vec3 inside=refract(-localView,surface,.625);
   float chord=1.5;vec3 rearN=vec3(0.,0.,-1.);
   if(isCore>.5)coreExit(local+inside*.0004,inside,chord,rearN);
-  float thickness=mix(clamp((local.z-1.065)/max(.18,-inside.z),.018,.17),clamp(chord,.012,1.02),isCore);
+  float thickness=mix(clamp((local.z-1.065)/max(.25,-inside.z),.018,.16),clamp(chord,.012,1.02),isCore);
   float approach=smoothstep(.48,.92,uPower),active=smoothstep(.92,1.35,uPower);
   float ignition=clamp((uPower-1.42)*2.1,0.,1.);
   float resonanceGain=mix(7.5,1.,isCore);
@@ -365,14 +384,14 @@ void main(){
    vec3 hue=isCore>.5?coreHue:(k<.5?blue:k<1.5?green:red);
    // Sparse dark pockets and thin irregular cleavage planes instead of
    // many overlapping cloudy bands. A clear path retains sharp reflections.
-   float pocket=smoothstep(.54,.80,broad*.87+fine*.13);
+   float pocket=smoothstep(.60,.88,broad*.87+fine*.13);
    if(isCore<.5&&uCoreArtReady>.5){
     vec2 uv=vec2(.5+sp.x*3.75,.5-sp.y*2.15);
     uv+=vec2(.014*(broad-.5),.016*(fine-.5))+vec2(inside.x,-inside.y)*f*.072;
     if(k>1.5)uv.x=1.-uv.x;
     vec3 crystalArt=texture2D(uCoreArt,clamp(uv,.035,.965)).rgb;
     float textureLum=dot(crystalArt,vec3(.2126,.7152,.0722));
-    pocket=mix(pocket,(1.-smoothstep(.12,.53,textureLum)),.42);
+    pocket=mix(pocket,(1.-smoothstep(.08,.47,textureLum)),.26);
     artDetail+=textureLum*.2;
    }
    float plane=dot(q,vec3(1.3,-1.7,.85))+.28*(fine-.5);
@@ -383,7 +402,7 @@ void main(){
    float wave=.74+.26*sin(uTime*2.4+q.y*2.5+q.z*3.1);
    float colourVibration=.88+.12*sin(uTime*7.4+q.x*4.+q.z*3.);
    vec3 pigment=hue;
-   vec3 absorb=(vec3(1.)-pigment)*mix(1.05,1.92,isCore)+vec3(.025)+pocket*2.50;
+   vec3 absorb=(vec3(1.)-pigment)*mix(1.05,1.92,isCore)+vec3(.025)+pocket*1.85;
    float path=mix(clamp(thickness/.10,.20,1.5),clamp(thickness/.65,.025,1.6),isCore)*.2;
    vec3 through=exp(-opticalDepth);
    float glint=pow(abs(dot(inside,normalize(vec3(.74,-.45,.51)))),4.);
@@ -414,10 +433,10 @@ void main(){
    if(length(secondExit)>.001)bounce=mix(bounce,glassEnvironment(normalize(uView*uModel*secondExit),.03),.72);
   }
   vec3 filter=mix(vec3(.045),hue,.955);
-  vec3 transmitted=(vec3(.12,.17,.21)+env*1.15)*through*filter;
+  vec3 transmitted=(vec3(.085,.12,.17)+env*1.38)*through*filter;
   vec3 reflected=bounce*filter*(.20+1.05*internalFresnel)*(1.-.72*pockets);
-  float gloss=pow(max(0.,dot(N,normalize(E+lampDir()))),115.);
-  float coldGloss=pow(max(0.,dot(N,normalize(E+windowDir()))),95.);
+  float gloss=pow(max(0.,dot(N,normalize(E+lampDir()))),88.);
+  float coldGloss=pow(max(0.,dot(N,normalize(E+windowDir()))),76.);
   vec3 surfaceReflection=glassEnvironment(R,.038)*fresnel*1.13+vec3(.94,.97,1.)*gloss*1.48+vec3(.32,.68,.94)*coldGloss*.89;
   c=transmitted+reflected+emission*(.83+.65*active)+surfaceReflection;
   if(isCore<.5&&uCoreArtReady>.5){float detail=smoothstep(.16,.76,artDetail);c=mix(c,c*(.70+.48*detail),.45);c+=hue*pow(detail,3.)*(.20+.14*active);}
@@ -444,7 +463,7 @@ void main(){
   // Stable alpha: time and power are absent. Core is optically dense at
   // its boundary while its internal transmitted/reflected light remains live.
   alpha=isCore>.5?clamp(.89+(1.-transmission)*.08+fresnel*.03,.89,.995):
-    clamp(.43+(1.-transmission)*.37+pockets*.18+fresnel*.14,.43,.965);
+    clamp(.46+(1.-transmission)*.31+pockets*.15+fresnel*.17,.46,.96);
  }
  // Painted crystal reference: deep saturated base, distinct facets,
  // sharp internal white/cyan fracture highlights and luminous center.
@@ -463,7 +482,7 @@ void main(){
    high=mix(vec3(.08,1.05,.48),vec3(.035,.65,1.25),smoothstep(-.5,.5,q.x));
   }
   vec3 palette=mix(low,high,gradient);
-  float faceTone=.62+.68*facetId;
+  float faceTone=.48+.89*facetId;
   float heart=exp(-2.2*dot(q.xy,q.xy));
   float lineA=abs(dot(q,vec3(.77,-.44,.63))-.12);
   float lineB=abs(dot(q,vec3(-.69,.55,.72))+.19);
@@ -485,6 +504,13 @@ void main(){
   vec3 gleam=mix(high,vec3(.85,.96,1.),.38);
   c+=charge*(high*(.65+1.70*facetBeam)+gleam*(1.10*facetBeam+1.55*secondary)*facetPulse)*( .55+.45*heart);
   c+=gleam*glint*charge*(.48+1.05*facetPulse);
+  // Thin colour-separated reflections from the real cut facets, with a
+  // sharp light streak instead of uniform milky emission.
+  float spectral=pow(max(0.,dot(fn,normalize(magicDir+vec3(.025,-.03,.10)))),23.);
+  float clarity=pow(max(0.,dot(fn,normalize(vec3(-magicDir.y,magicDir.x,.8)))),16.);
+  vec3 clearHighlight=mix(gleam,vec3(.88,.97,1.),.43);
+  c+=clearHighlight*(.17+.95*charge)*spectral+high*clarity*(.28+.55*charge);
+  c*=.93+.07*smoothstep(.01,.08,length(local.xy));
  }
  vec3 colour=pow(max(c,vec3(0.))/(1.+max(c,vec3(0.))),vec3(.50));
  if(m>=9.5&&m<12.5&&uPower>1.0){float peak=max(c.r,max(c.g,c.b));vec3 chromatic=pow(max(vec3(0.),c)/(1.+peak),vec3(.50));colour=mix(colour,chromatic,.69*smoothstep(1.,1.42,uPower));}
@@ -550,7 +576,16 @@ function inlayFace(b,c,m){
  }}
 }
 function plate(c,kind,fixed){let b=builder(),m=fixed?3:0;
- profile(b,c,[[.003,.952,4],[.003,.986,34],[.018,1.022,fixed?35:32],[.032,1.067,35],[.044,1.093,33],[.060,1.112,1],[.076,1.126,1],[.090,1.126,3],[.105,1.126,m]]);
+ profile(b,c,[
+  [.003,.952,4],[.003,.986,2],[.018,1.022,m],
+  [.021,1.030,1], // lower rounded lip
+  [.024,1.034,37], // lower recessed wall
+  [.056,1.040,36], // continuous luminous channel floor
+  [.063,1.058,37], // upper recessed wall
+  [.032,1.066,1], // upper lip
+  [.035,1.073,3],[.044,1.093,1],[.060,1.112,1],
+  [.076,1.126,1],[.090,1.126,3],[.105,1.126,m]
+ ]);
  if(kind)inlayFace(b,c,14);else castFace(b,c,fixed?15:14);face(b,c,.003,.952,4);
  // The entire face is one uninterrupted cast piece. Only its centre is recessed.
  for(let i=0;i<c.length;i+=Math.max(1,Math.floor(c.length/3))){let q=c[i],a=Math.atan2(q[1],q[0]),r=Math.acos(q[2]);pin(b,a,r*.73,1.126)}
@@ -567,11 +602,20 @@ function jewel(k){
   let a=i*T/N+angle,d=(i+1)*T/N+angle;
   for(let j=0;j<pr.length-1;j++){let p=pr[j],r=pr[j+1];b.quad(q(a,p[0],p[1]),q(d,p[0],p[1]),q(d,r[0],r[1]),q(a,r[0],r[1]),p[2])}
   b.tri(q(a,.126,1.079),q(d,.126,1.079),v(0,0,1.079),2,[v(0,0,1),v(0,0,1),v(0,0,1)]);
-  let edge=j=>.002*Math.sin((j%N)*2.7+k*.9),A=q(a,.134,1.111+edge(i)),D=q(d,.134,1.111+edge((i+1)%N)),
-      B=q(a+.045*Math.sin(i*2.2+k),.102+.009*Math.sin(i*2.3+k),1.131+.003*Math.cos(i*2.1+k)),C=q(d+.045*Math.sin(((i+1)%N)*2.2+k),.102+.009*Math.sin(((i+1)%N)*2.3+k),1.131+.003*Math.cos(((i+1)%N)*2.1+k)),
-      L=q(a,.114,1.087),R=q(d,.114,1.087);
-  glass.quad(L,R,D,A,gm);glass.quad(A,D,C,B,gm);
-  glass.tri(B,C,v(.013*Math.sin(k*1.7),-.026,1.134),gm);
+  // Precisely joined crown facets. Small variation is cut into the
+  // girdle only; the central table remains genuinely planar.
+  let edge=j=>.0008*Math.sin((j%N)*2.7+k*.9);
+  let girdle=j=>q(j*T/N+angle,.134,1.111+edge(j));
+  let star=j=>q((j+.5)*T/N+angle,.106,1.130);
+  let table=j=>q(j*T/N+angle,.071,1.140);
+  let A=girdle(i),D=girdle(i+1),B=table(i),C=table(i+1),J=star(i);
+  let L=q(a,.114,1.087),R=q(d,.114,1.087);
+  glass.quad(L,R,D,A,gm);
+  glass.tri(A,D,J,gm);
+  glass.tri(A,J,B,gm);
+  glass.tri(J,D,C,gm);
+  glass.tri(B,J,C,gm);
+  glass.tri(B,C,v(0,0,1.140),gm,[v(0,0,1),v(0,0,1),v(0,0,1)]);
  }
  // Small flush gold claws, with no large raised tabs.
  for(let i=0;i<4;i++){let a=i*T/4+Math.PI/4;b.tube([q(a,.167,1.108),q(a,.147,1.120),q(a,.128,1.123)],.0037,1)}
