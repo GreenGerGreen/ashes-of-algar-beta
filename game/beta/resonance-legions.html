@@ -70,8 +70,8 @@ const canvas=document.createElement('canvas');canvas.id='tabletop3d';canvas.setA
 const field=$('field');field.before(canvas);const ctx=canvas.getContext('2d');if(!ctx){canvas.remove();return}
 field.classList.add('legacy-field');let W=1200,H=680,faces=[],labels=[],hits=[],frame=0,last=0,animations=new Map(),attackFX=new Map(),landCache=null;
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,n)=>a.map(v=>v*n),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>mul(a,1/(Math.hypot(...a)||1)),avg=a=>mul(a.reduce(add,[0,0,0]),1/a.length);
-const cam=[.9,19.6,20.0],look=[0,.12,.17],F=unit(sub(look,cam)),R=unit(cross(F,[0,1,0])),V=cross(R,F);
-function project(p){let q=sub(p,cam),d=dot(q,F),scale=(H>W?Math.min(W*2.43,H*2.48):Math.min(W*1.76,H*2.54))/Math.max(.5,d);return[W*.5+dot(q,R)*scale,H*.48-dot(q,V)*scale,d,scale]}
+const cam=[.16,22.0,15.2],look=[0,.12,.18],F=unit(sub(look,cam)),R=unit(cross(F,[0,1,0])),V=cross(R,F);
+function project(p){let q=sub(p,cam),d=dot(q,F),scale=(H>W?Math.min(W*2.04,H*2.50):Math.min(W*1.94,H*2.50))/Math.max(.5,d);return[W*.5+dot(q,R)*scale,H*.49-dot(q,V)*scale,d,scale]}
 function hue(c,k){return 'rgb('+c.map(v=>Math.max(0,Math.min(255,Math.round(v*k)))).join(',')+')'}
 const light=unit([-4,8,5]);let layer=0;
 function face(p,c,edge=false,num=null,flat=false){let n=unit(cross(sub(p[1],p[0]),sub(p[2],p[0]))),center=avg(p);if(!flat&&dot(n,sub(cam,center))<=0)return;let k=flat?1:.46+.50*Math.max(0,dot(n,light))+.08*Math.max(0,dot(n,unit([5,3,-4])));let basis=null;if(num!==null){let u=unit(cross([0,0,1],n));if(Math.hypot(...u)<.1)u=unit(cross([0,1,0],n));if(dot(u,R)<0)u=mul(u,-1);let v=unit(cross(u,n));let c2=project(center),a=project(add(center,mul(u,.12))),b=project(add(center,mul(v,.12)));if(b[1]<c2[1]){v=mul(v,-1);b=project(add(center,mul(v,.12)))}basis=[(a[0]-c2[0])/.12,(a[1]-c2[1])/.12,(b[0]-c2[0])/.12,(b[1]-c2[1])/.12,c2[0],c2[1]]}faces.push({p:p.map(project),d:project(center)[2],fill:hue(c,k),edge,num,center:project(center),n,basis,layer})}
@@ -85,58 +85,42 @@ function circle(x,y,z,rx,rz,c){let v=Array.from({length:24},(_,i)=>[x+rx*Math.co
 function rnd(i){let n=Math.sin(i*78.233+13.19)*43758.5453;return n-Math.floor(n)}
 const loc=i=>[(Math.floor(i/6)-1)*2.55,(2.5-i%6)*1.10+(i%6<3?.28:-.28)-.2];
 function landscape(){
-layer=-5;
-box(0,-.52,.35,13.4,.74,10.9,[74,53,43]);
-box(0,-.22,.35,13.65,.18,11.05,[125,97,68]);
-box(0,-.09,.35,13.48,.10,10.94,[55,48,42]);
-// Broad old walnut boards, distinct from the carved stone surround.
-layer=-4;
-for(let j=0;j<20;j++){let z=-4.85+j*.535;box(0,-.012,z,12.95,.055,.526,[94+rnd(j)*22,79+rnd(j)*17,65+rnd(j)*12]);for(let i=0;i<5;i++){let x=-5.85+rnd(j*17+i)*10.8;let dz=(rnd(j*41+i)-.5)*.4;ground(x,z+dz,.45+rnd(j*7+i)*1.9,.009,.017,[68+rnd(j+i)*23,57+rnd(j+i)*20,47+rnd(j+i)*14]);}}
+const wood=[142,116,82],iron=[57,65,66],brass=[137,115,78];
+function slab(points,y,c){oriented(points.map(([x,z])=>[x,y,z]),c)}
+function line(a,b,w,y,c){let dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,n=[-dz*w/(2*l),dx*w/(2*l)];slab([[a[0]+n[0],a[1]+n[1]],[b[0]+n[0],b[1]+n[1]],[b[0]-n[0],b[1]-n[1]],[a[0]-n[0],a[1]-n[1]]],y,c)}
+function path(points,w,y,c){for(let i=1;i<points.length;i++)line(points[i-1],points[i],w,y,c)}
+function bevel(points,low,high,c){for(let i=0;i<points.length;i++){let j=(i+1)%points.length,a=points[i],b=points[j];face([[a[0],low,a[1]],[b[0],low,b[1]],[b[0],high,b[1]],[a[0],high,a[1]]],mul(c,.72),false,null,true)}slab(points,high,c)}
+function oct(x,z,rx,rz,q=.20){return [[x-rx+q,z-rz],[x+rx-q,z-rz],[x+rx,z-rz+q],[x+rx,z+rz-q],[x+rx-q,z+rz],[x-rx+q,z+rz],[x-rx,z+rz-q],[x-rx,z-rz+q]]}
+layer=-7;bevel(oct(0,.35,7.1,5.55,.55),-.66,-.16,[73,53,43]);bevel(oct(0,.35,6.99,5.43,.48),-.16,-.02,[113,86,60]);
+layer=-6;bevel(oct(0,.35,6.77,5.22,.55),-.02,.055,[53,52,47]);
+for(let side of [-1,1]){let z=side===1?4.85:-4.2;let color=side===1?[48,117,112]:[123,63,45];let glow=side===1?[84,177,163]:[191,91,57];let pts=[[-6.3,z],[-5.65,z-.26*side],[-4.8,z+.08*side],[-3.4,z-.28*side],[-2.2,z+.02*side],[-1.3,z-.13*side],[0,z],[1.3,z-.15*side],[2.5,z+.02*side],[4.2,z-.16*side],[5.3,z+.11*side],[6.3,z]];path(pts,.77,.063,[37,44,43]);path(pts,.58,.066,color);path(pts,.16,.069,glow);for(let i=0;i<18;i++){let x=-6.1+i*.7,z0=z+(rnd(i+side*7)-.5)*.51;let q=[x,z0];path([q,[x+.22,z0+.16*side],[x+.48,z0+.09*side]],.033,.073,mul(glow,.76+rnd(i)*.27))}}
+layer=-5;bevel(oct(0,-.24,5.91,4.05,.72),.04,.103,[42,48,49]);bevel(oct(0,-.24,5.77,3.94,.67),.103,.126,[115,105,82]);bevel(oct(0,-.24,5.64,3.83,.64),.126,.144,[49,55,55]);
+// Wide, irregular oak boards. Grain follows each plank in world space.
+layer=-4;let planks=[[-4.07,-3.14],[-3.14,-1.98],[-1.98,-.21],[-.21,1.02],[1.02,2.38],[2.38,3.59]];
+function bounds(z){return 5.51-Math.max(0,Math.abs(z+.24)-3.18)*.9}
+for(let j=0;j<planks.length;j++){let [z0,z1]=planks[j],x0=bounds(z0),x1=bounds(z1),c=wood.map((v,k)=>v+(rnd(j*32+k)-.5)*21);slab([[-x0,z0+.013],[x0,z0+.013],[x1,z1-.013],[-x1,z1-.013]],.15,c);
+for(let k=0;k<34;k++){let zz=z0+.035+(z1-z0-.07)*rnd(j*95+k*19),len=1.2+rnd(j*81+k*7)*7.0,xx=-5.3+rnd(j*63+k*31)*(10.6-len),pts=[];for(let m=0;m<=16;m++){let u=m/16,x=xx+len*u,z=zz+Math.sin(u*7.0+k*.7)*.026+Math.sin(u*16+k)*.009;if(Math.abs(x)<bounds(z)-.045&&z>z0+.025&&z<z1-.025)pts.push([x,z]);}if(pts.length>1)path(pts,.008+rnd(k+j)*.012,.151,mul(c,.72+rnd(k*11+j)*.47));}
+let xx=-3.3+rnd(j*71)*6.6,zz=(z0+z1)/2;for(let k=1;k<=5;k++){let pts=[];for(let m=0;m<=32;m++){let t=m*Math.PI/16;pts.push([xx+Math.cos(t)*(.10+k*.115),zz+Math.sin(t)*(.035+k*.042)])}path(pts,.012,.152,mul(c,.72+k*.027))}
+path([[-x0+.2,z0+.024],[x0-.2,z0+.024]],.025,.153,mul(c,.66));}
 layer=-3;
-// Playing arena: carved slate rails, timber centre and a slim luminous fissure.
-box(0,.034,-.32,10.15,.10,8.35,[49,48,44]);
-layer=-2;
-(function pave(){
-const y=.15,bronze=[125,113,87];
-function strip(a,b,w,c,h=y+.003){let d=[b[0]-a[0],b[1]-a[1]],l=Math.hypot(...d)||1,n=[-d[1]/l*w/2,d[0]/l*w/2];oriented([[a[0]+n[0],h,a[1]+n[1]],[b[0]+n[0],h,b[1]+n[1]],[b[0]-n[0],h,b[1]-n[1]],[a[0]-n[0],h,a[1]-n[1]]],c)}
-for(let j=0;j<9;j++)for(let i=0;i<8;i++){
-let x=-4.22+i*1.205,z=-4.04+j*.925,w=1.19,d=.906,q=.045+rnd(i*13+j*7)*.055,k=i*29+j*17;
-let shade=96+rnd(k)*22,c=[shade+3,shade+4,shade-2],edge=mul(c,.68),top=[[x-w/2+q,z-d/2],[x+w/2-q,z-d/2],[x+w/2,z-d/2+q],[x+w/2,z+d/2-q],[x+w/2-q,z+d/2],[x-w/2+q,z+d/2],[x-w/2,z+d/2-q],[x-w/2,z-d/2+q]];
-let bottom=top.map(([a,b])=>[a,.075,b]),upper=top.map(([a,b])=>[a,y,b]);for(let m=0;m<8;m++){let n=(m+1)%8;face([bottom[m],bottom[n],upper[n],upper[m]],edge,false,null,true)}oriented(upper.slice().reverse(),c);
-for(let m=0;m<6;m++){let xx=x+(rnd(k+m*43)-.5)*.98,zz=z+(rnd(k+m*61+5)-.5)*.71,rr=.026+rnd(k+m*7)*.05;oriented([[xx-rr,y+.001,zz],[xx,y+.001,zz-rr*.5],[xx+rr,y+.001,zz+rr*.2],[xx,y+.001,zz+rr*.6]],mul(c,.88+rnd(k+m*3)*.17))}
-if(rnd(k+7)>.49){let a=[x-w/2+.03,z+(rnd(k+8)-.5)*.58],b=[x-.24,z+(rnd(k+9)-.5)*.32],d=[x+.08,z+(rnd(k+11)-.5)*.52];strip(a,b,.012,mul(c,.62));strip(b,d,.009,mul(c,.69));}
-}
-for(let sign of [-1,1]){
-let z=sign*3.55-.2;strip([-4.69,z],[4.69,z],.025,bronze);
-for(let x of [-4.6,4.6]){let z0=sign*3.44-.2;strip([x,z0],[x-sign*.28,z0-sign*.18],.035,bronze);strip([x,z0],[x+sign*.28,z0-sign*.18],.035,bronze)}
-}
-for(let x of [-4.72,4.72]){strip([x,-3.85],[x,3.55],.024,bronze);for(let z=-3.6;z<3.6;z+=.53){let a=[x,z-.085],b=[x-.075,z],c=[x,z+.085],d=[x+.075,z];strip(a,b,.015,bronze);strip(b,c,.015,bronze);strip(c,d,.015,bronze);strip(d,a,.015,bronze)}}
-for(let x of [-2.55,0,2.55])for(let sign of [-1,1]){let z=sign*1.98-.2;for(let j=0;j<8;j++){let a=j*Math.PI/4,b=a+Math.PI/8,rr=.43;strip([x+rr*Math.cos(a),z+rr*Math.sin(a)],[x+.34*Math.cos(b),z+.34*Math.sin(b)],.014,[141,132,108]);strip([x+.34*Math.cos(b),z+.34*Math.sin(b)],[x+rr*Math.cos(a+Math.PI/4),z+rr*Math.sin(a+Math.PI/4)],.014,[141,132,108])}}
-})();
-for(let sign of [-1,1]){for(let j=0;j<16;j++){let z=-4.12+j*.49;let c=[72+rnd(j+sign*7)*16,78+rnd(j+sign*3)*13,76+rnd(j+sign)*10];box(sign*5.04,.16,z,.28,.22,.48,c,true);box(sign*5.22,.12,z,.10,.12,.48,[125,101,70]);}}
-for(let sign of [-1,1]){
-let z=sign*3.93;
-box(0,.16,z,10.38,.22,.26,[71,75,72],true);
-box(0,.28,z,10.20,.06,.12,sign===1?[64,137,135]:[159,83,60],true);
-for(let x of [-4.6,-3.6,3.6,4.6])box(x,.32,z,.32,.13,.32,[123,102,73],true);
-}
-for(let j=0;j<30;j++){let x=-4.82+j*.33,z=Math.sin(j*.73)*.055-.2;ground(x,z,.34,.15,.153,[54,65,66]);ground(x,z+.015,.32,.045,.155,[101+rnd(j)*25,130+rnd(j)*25,132+rnd(j)*20]);}
-for(let x of [-2.7,0,2.7]){box(x,.18,-.2,.73,.11,.44,[103,100,86],true);box(x,.24,-.2,.60,.025,.32,[141,128,100],true)}
-// Outer decorative frame: stone relief blocks with restrained brass trim.
-layer=0;
-for(let sign of [-1,1]){for(let j=0;j<15;j++){let z=-4.75+j*.68;box(sign*6.37,.11,z,.55,.31,.64,[60+rnd(j)*18,65+rnd(j)*14,65+rnd(j)*12],true);box(sign*6.48,.28,z,.12,.055,.57,[132,109,76]);if(j%3===0)ball(sign*6.35,.31,z,.07,.035,.07,[170,145,98],7,3)}}
-for(let z of [-4.95,5.55]){box(0,.1,z,13.25,.25,.42,[73,72,65],true);box(0,.25,z,12.95,.055,.16,[130,105,73]);}
-for(let x of [-6.13,6.13])for(let z of [-4.55,5.25]){box(x,.27,z,.73,.48,.72,[69,73,71],true);box(x,.53,z,.54,.07,.52,[139,113,77],true);ball(x,.58,z,.09,.04,.09,[197,168,113],8,3)}
-// Small rocky scenery outside the actual playable slots.
-for(let i=0;i<18;i++){let sign=i%2?1:-1,x=sign*(5.48+rnd(i+5)*.47),z=-3.9+rnd(i+64)*7.5,h=.18+rnd(i+88)*.32;ball(x,.16+h*.35,z,.12+rnd(i)*.16,h*.55,.17,[83+rnd(i)*18,91+rnd(i+4)*16,87+rnd(i+2)*13],7,4);if(i%3===0){round([x,.17,z],[x,.17+h+.16,z],.05,.03,[77,69,53],7);round([x,.26+h*.25,z],[x,.47+h*1.4,z],.17,0,[62,92,77],8)}}
-// Two faction resonance monuments, placed away from unit footprints.
-for(let sign of [-1,1]){let x=sign===1?5.35:-5.35,z=sign*2.95,c=sign===1?[89,181,173]:[202,111,75];round([x,.05,z],[x,.22,z],.54,.48,[54,55,53],12);round([x,.22,z],[x,.30,z],.47,.40,[139,113,79],12);round([x,.30,z],[x,.50,z],.39,.31,[79,87,83],12);let center=[x,.86,z],rad=.27,verts=[[x,.51,z],[x,1.32,z]];for(let j=0;j<6;j++){let a=j*Math.PI/3;verts.push([x+Math.cos(a)*rad,.88,z+Math.sin(a)*rad])}for(let j=0;j<6;j++){let a=2+j,b=2+(j+1)%6;for(let ids of [[0,b,a],[1,a,b]]){let ps=ids.map(k=>verts[k]);if(dot(cross(sub(ps[1],ps[0]),sub(ps[2],ps[0])),sub(avg(ps),center))<0)ps.reverse();face(ps,c,true)}}}
+// A natural fracture splits the two camps, rather than a perfectly straight divider.
+let crack=[];for(let j=0;j<=32;j++){let x=-5.57+j*11.14/32,z=-.23+Math.sin(j*.83)*.045+(rnd(j*11)-.5)*.10;crack.push([x,z])}path(crack,.22,.155,[66,63,54]);path(crack,.15,.157,[57,75,73]);path(crack,.044,.159,[112,147,139]);for(let i of [3,8,19,25,30]){let q=crack[i],sg=i%2?1:-1;path([q,[q[0]+.31,q[1]+sg*.16],[q[0]+.56,q[1]+sg*.24],[q[0]+.89,q[1]+sg*.49]],.027,.158,[83,72,57])}
+for(let i=0;i<12;i++){let sg=i%2?1:-1,x=(rnd(i*17)-.5)*10.2,z=sg*(1.1+rnd(i*23)*2.1)-.24;path([[x,z],[x+.24,z+.08],[x+.36,z+.23]],.014,.158,[91,77,59])}
+layer=-2;for(let side of [-1,1]){for(let j=0;j<10;j++){let z=-3.9+j*.77,x=side*(5.78+Math.max(0,Math.abs(z+.24)-3.15)*.35);bevel(oct(x,z,.22,.375,.055),.13,.26,iron.map((v,k)=>v+(rnd(j*31+k)-.5)*15));box(x+side*.12,.275,z,.08,.035,.61,brass)}}
+// Corner sculptural terrain, kept outside the playable surface.
+layer=0;for(let side of [-1,1])for(let sign of [-1,1]){let x=side*6.23,z=sign===1?4.5:-3.94;for(let j=0;j<7;j++){let xx=x+(rnd(j*17+side)-.5)*.75,zz=z+(rnd(j*41+sign)-.5)*.78,rad=.18+rnd(j*29)*.19;ball(xx,.14+rad*.35,zz,rad,rad*.66,rad*.82,[80+rnd(j)*22,83+rnd(j)*18,75+rnd(j)*17],7,4)}if(sign===1){for(let j=0;j<9;j++){let xx=x+(rnd(j*19)-.5)*.8,zz=z+(rnd(j*11+9)-.5)*.65;round([xx,.18,zz],[xx,.35+rnd(j)*.25,zz],.045,.012,[87,111,72],5)}}else for(let j=0;j<3;j++){let xx=x+(j-1)*.18;round([xx,.20,z],[xx,.48+rnd(j)*.19,z-.08],.08,0,[136,76,53],6)}}
+// Resonance medallions set into the centre of both rails.
+for(let side of [-1,1]){let z=side===1?4.17:-4.37,c=side===1?[75,171,161]:[190,83,56],dark=side===1?[39,85,83]:[98,45,34];let p=oct(0,z,1.03,.55,.24);bevel(p,.07,.26,[65,67,61]);bevel(oct(0,z,.92,.46,.18),.26,.32,brass);round([0,.31,z],[0,.38,z],.41,.38,[47,54,51],20);round([0,.38,z],[0,.44,z],.38,.29,c,16);ball(0,.49,z,.24,.15,.24,dark,12,6);for(let k=0;k<6;k++){let a=k*Math.PI/3,xx=Math.cos(a),zz=Math.sin(a);round([xx*.18,.49,z+zz*.18],[xx*.30,.61,z+zz*.30],.065,0,c,6)}ball(0,.57,z,.10,.10,.10,mul(c,1.15),10,5)}
 layer=-1;
-for(let i=0;i<18;i++){let [x,z]=loc(i),own=i%6<3,occupied=[...S.p,...S.e].find(v=>v.pos===i);circle(x,.161,z,.61,.54,[65,67,62]);circle(x,.165,z,.58,.51,[138,125,94]);circle(x,.169,z,.55,.48,own?[78,112,107]:[121,83,70]);circle(x,.171,z,.515,.445,[103,105,95]);if(!occupied&&own&&selectedUnit&&available())circle(x,.173,z,.48,.42,[105,169,143]);for(let j=0;j<8;j++){let a=j*Math.PI/4;circle(x+.562*Math.cos(a),.174,z+.49*Math.sin(a),.021,.021,[182,159,113]);}let p=project([x,.55,z]);hits.push({kind:'slot',i,p,r:p[3]*.66});}
-// Dice throw tray recessed into the near edge.
-layer=-1;box(0,.015,4.61,6.95,.13,1.48,[47,40,34]);ground(0,4.61,6.72,1.28,.092,[44,65,64]);
-layer=0;for(let x of [-3.45,3.45])box(x,.18,4.61,.14,.27,1.5,[119,96,68],true);for(let z of [3.91,5.31])box(0,.18,z,7.0,.27,.12,[119,96,68],true);
-for(let x of [-4.55,4.55]){box(x,.1,4.65,1.38,.16,1.21,[62,61,55],true);box(x,.205,4.65,1.14,.055,.96,[106,94,72],true);for(let j=0;j<3;j++)box(x,.24,4.34+j*.29,.83,.035,.10,[72,76,68]);}
+for(let i=0;i<18;i++){let [x,z]=loc(i),own=i%6<3,occupied=[...S.p,...S.e].find(v=>v.pos===i),active=!occupied&&own&&selectedUnit&&available();
+if(active){circle(x,.162,z,.61,.53,[70,103,87]);circle(x,.164,z,.56,.48,[116,184,158]);circle(x,.166,z,.49,.42,[121,138,101]);}
+else if(!occupied){for(let k=0;k<4;k++){let a=k*Math.PI/2+.4,b=a+.33;path([[x+.47*Math.cos(a),z+.42*Math.sin(a)],[x+.49*Math.cos(a+.16),z+.44*Math.sin(a+.16)],[x+.47*Math.cos(b),z+.42*Math.sin(b)]],.018,.162,own?[108,117,97]:[127,95,75]);}}
+let p=project([x,.55,z]);hits.push({kind:'slot',i,p,r:p[3]*.66});}
+// Dice sit in the player's lower right corner, in a recessed bronze-lined well.
+layer=-1;bevel(oct(3.43,4.56,2.50,.69,.22),.055,.112,[51,58,53]);slab(oct(3.43,4.56,2.38,.58,.18),.114,[48,75,69]);
+layer=0;for(let x of [.96,5.90])box(x,.18,4.56,.10,.16,1.20,brass);for(let z of [3.91,5.21])box(3.43,.18,z,4.95,.16,.10,brass);
+// Collection holder with stacked engraved plates, to the left of the player.
+bevel(oct(-4.45,4.53,1.0,.62,.16),.08,.22,[60,62,56]);for(let j=0;j<5;j++)bevel(oct(-4.45+j*.012,4.53-j*.012,.82,.48,.12),.22+j*.045,.257+j*.045,[85+j*5,78+j*5,64+j*3]);slab([[-4.88,4.53],[-4.45,4.12],[-4.02,4.53],[-4.45,4.94]],.445,[139,122,87]);slab([[-4.70,4.53],[-4.45,4.28],[-4.20,4.53],[-4.45,4.78]],.447,[74,83,73]);
 layer=0;
 }
 function animal(p,t){
@@ -172,8 +156,8 @@ let cube=[],dod=[];for(let a of [-1,1])for(let b of [-1,1])for(let c of [-1,1]){
 const diceModels=[polyhedron(cube),polyhedron([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]),polyhedron(dod)];
 function rotate(p,axis,a){let c=Math.cos(a),s=Math.sin(a);return add(add(mul(p,c),mul(cross(axis,p),s)),mul(axis,dot(axis,p)*(1-c)))}
 function toUp(p,n){let y=[0,1,0],a=cross(n,y),d=Math.max(-1,Math.min(1,dot(n,y)));return Math.hypot(...a)<1e-6?(d>0?p:rotate(p,[1,0,0],Math.PI)):rotate(p,unit(a),Math.acos(d))}
-function die(i,t){let d=S.dice[i],value=d?.v||1,m=diceModels[i],a=animations.get(i),u=a?Math.min(1,(t-a.start)/a.duration):1;let rolling=a&&u<1;if(!d&&!rolling)return;let target=m.f[value-1]||m.f[0],x=(i-1)*1.9,z=4.60;let rad=[.33,.53,.32][i],yaw=a?.yaw??i*.7;let transform=p=>rotate(toUp(p,target.n),[0,1,0],yaw);if(rolling){let fall=1-u,angle=fall*fall*12*Math.PI;transform=p=>rotate(rotate(rotate(toUp(p,target.n),[0,1,0],yaw),unit([.8,.3,.6]),angle),[0,0,1],fall*fall*5*Math.PI);x+=Math.sin(u*Math.PI)*(.5-i*.45);z-=fall*.44}
-let verts=m.v.map(p=>mul(transform(p),rad)),floor=Math.min(...verts.map(p=>p[1])),bounce=rolling?Math.abs(Math.sin(u*Math.PI*3.1))*(1-u)*1.25:0,y=.10-floor+bounce;let color=[[80,135,111],[86,128,154],[166,130,82]][i];if(d?.used)color=mul(color,.48);layer=-1;circle(x,.101,z,.37,.31,[29,42,42]);if(selectedDie===i&&!rolling&&!d?.used)circle(x,.104,z,.46,.39,[97,171,153]);layer=0;let vv=verts.map(p=>add(p,[x,y,z]));m.f.forEach((f,j)=>face(f.ids.map(k=>vv[k]),color,true,j+1));let q=project([x,y+.3,z]);hits.push({kind:'die',i,p:q,r:Math.max(26,q[3]*.55)});labels.push({p:project([x,.12,z+.47]),text:'D'+sides[i]+(d?.used?' · потрачена':''),enemy:false})}
+function die(i,t){let d=S.dice[i],value=d?.v||1,m=diceModels[i],a=animations.get(i),u=a?Math.min(1,(t-a.start)/a.duration):1;let rolling=a&&u<1;if(!d&&!rolling)return;let target=m.f[value-1]||m.f[0],x=3.43+(i-1)*1.42,z=4.56;let rad=[.29,.43,.27][i],yaw=a?.yaw??i*.7;let transform=p=>rotate(toUp(p,target.n),[0,1,0],yaw);if(rolling){let fall=1-u,angle=fall*fall*12*Math.PI;transform=p=>rotate(rotate(rotate(toUp(p,target.n),[0,1,0],yaw),unit([.8,.3,.6]),angle),[0,0,1],fall*fall*5*Math.PI);x+=Math.sin(u*Math.PI)*(.5-i*.45);z-=fall*.30}
+let verts=m.v.map(p=>mul(transform(p),rad)),floor=Math.min(...verts.map(p=>p[1])),bounce=rolling?Math.abs(Math.sin(u*Math.PI*3.1))*(1-u)*1.25:0,y=.115-floor+bounce;let color=[[80,135,111],[86,128,154],[166,130,82]][i];if(d?.used)color=mul(color,.48);layer=-1;circle(x,.101,z,.37,.31,[29,42,42]);if(selectedDie===i&&!rolling&&!d?.used)circle(x,.104,z,.46,.39,[97,171,153]);layer=0;let vv=verts.map(p=>add(p,[x,y,z]));m.f.forEach((f,j)=>face(f.ids.map(k=>vv[k]),color,true,j+1));let q=project([x,y+.3,z]);hits.push({kind:'die',i,p:q,r:Math.max(26,q[3]*.55)});labels.push({p:project([x,.12,z+.47]),text:'D'+sides[i]+(d?.used?' · потрачена':''),enemy:false})}
 function drawFace(g,f){
 g.beginPath();f.p.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=f.fill;g.fill();g.strokeStyle=f.edge?'#c2b9a16b':f.fill;g.lineWidth=f.edge?.65:.42;g.stroke();if(f.num!==null){g.save();g.transform(...f.basis);g.font='bold .25px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#f6e8cd';g.strokeStyle='#24342b';g.lineWidth=.014;g.strokeText(f.num,0,0);g.fillText(f.num,0,0);g.restore()}
 }
@@ -184,7 +168,7 @@ function makeStatic(key,D){
 let raster=document.createElement('canvas');raster.width=Math.round(W*D);raster.height=Math.round(H*D);let g=raster.getContext('2d');if(!g)return null;g.setTransform(D,0,0,D,0,0);background(g);
 landscape();faces.sort((a,b)=>a.layer-b.layer||b.d-a.d);for(let f of faces)drawFace(g,f);
 // Soft coloured reflection near the two crystals, not a uniform neon outline.
-for(let sign of [-1,1]){let p=project([sign===1?5.35:-5.35,.86,sign*2.95]),r=p[3]*.70,glow=g.createRadialGradient(p[0],p[1],0,p[0],p[1],r);glow.addColorStop(0,sign===1?'#96e7d52b':'#f6ae7828');glow.addColorStop(.36,sign===1?'#79cbb41a':'#d6846417');glow.addColorStop(1,'#ffffff00');g.fillStyle=glow;g.fillRect(p[0]-r,p[1]-r,r*2,r*2)}
+for(let sign of [-1,1]){let p=project([0,.57,sign===1?4.17:-4.37]),r=p[3]*.94,glow=g.createRadialGradient(p[0],p[1],0,p[0],p[1],r);glow.addColorStop(0,sign===1?'#96e7d52b':'#f6ae7828');glow.addColorStop(.36,sign===1?'#79cbb41a':'#d6846417');glow.addColorStop(1,'#ffffff00');g.fillStyle=glow;g.fillRect(p[0]-r,p[1]-r,r*2,r*2)}
 return{key,raster,hits:hits.slice()};
 }
 function draw(t){
