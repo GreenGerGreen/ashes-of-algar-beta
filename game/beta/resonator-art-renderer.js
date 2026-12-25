@@ -315,10 +315,11 @@ void main(){
   vec3 metal=copper?vec3(.35,.29,.225):brass?vec3(.83,.63,.36):black?vec3(.018,.028,.036):vec3(.25,.18,.12);
   float rough=copper?.49:brass?.28:black?.87:.57;
   float worn=.43+.57*smoothstep(.12,.87,fract(uSeed*6.173+.31));
-  float fine=sin(local.x*620.+sin(local.y*23.+uSeed*8.)*.8);
-  float scratches=pow(max(0.,fine),28.)*smoothstep(.38,.77,mineralHash(floor(vec3(local.xy*38.,uSeed*23.))));
-  float stain=1.+(w.r-.57)*mix(1.45,3.0,worn)+.036*fine+.125*scratches;
-  float pits=smoothstep(.86,.99,mineralHash(floor(vec3(local.xy*121.,uSeed*19.))))*smoothstep(.26,.55,length(local.xy));
+  float abrasionScale=pow(.62,uShellTone);
+  float fine=sin(local.x*620.*abrasionScale+sin(local.y*23.*abrasionScale+uSeed*8.)*.8);
+  float scratches=pow(max(0.,fine),mix(28.,15.,uShellTone*.5))*smoothstep(.52,.85,mineralHash(floor(vec3(local.xy*38.*abrasionScale,uSeed*23.))));
+  float stain=1.+(w.r-.57)*mix(1.45,3.0,worn)+.025*fine+(.125+.035*uShellTone)*scratches;
+  float pits=smoothstep(.89,.995,mineralHash(floor(vec3(local.xy*121.*abrasionScale,uSeed*19.))))*smoothstep(.26,.55,length(local.xy));
   stain-=.12*pits*worn;
   float exposed=smoothstep(.24,.57,length(local.xy));
   stain+=worn*exposed*(.09+max(0.,w.r-.58)*.55);
@@ -344,7 +345,7 @@ void main(){
   if(!black)c+=metal*vec3(1.42,.99,.59)*sheen*(brass?.55:.26);
   c+=vec3(.012,.065,.074)*rim*(.25+.75*fill)*(black?.20:1.);
   
-  if(!black)c+=metal*scratches*.16*(.28+.72*key);
+  if(!black)c+=metal*scratches*(.16+.025*uShellTone)*(.28+.72*key);
   // Only a subset of faces carries the old workshop's maker marks.
   if(m>=13.5&&m<15.5&&fract(uSeed*6.173+.31)>.44){
    float side=fract(uSeed*19.7)>.5?1.:-1.;
