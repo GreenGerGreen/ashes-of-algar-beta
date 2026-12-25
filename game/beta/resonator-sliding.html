@@ -128,7 +128,7 @@ body.resonator-complete #guide,body.resonator-complete #legend,body.resonator-co
 <audio id="resonatorMusic" src="assets/music/hall.mp3" preload="auto" loop></audio><header><button id="close" aria-label="Закрыть">←</button><div class="heading"><h1><i class="title-gem"></i>РЕЗОНАТОР<i class="title-gem"></i></h1><small>Сферический магико-механический замок</small></div><button id="sound" aria-label="Звук" aria-pressed="true">♪</button></header>
 <main id="scene"><div id="depthAtmosphere" aria-hidden="true"><div class="depth-cloud a"></div><div class="depth-cloud b"></div><div class="depth-cloud c"></div><div class="depth-shafts"></div><div class="ritual-lights"></div></div><canvas id="mistBack" class="air-mist air-mist-back" aria-hidden="true"></canvas><svg id="mistArt" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="softFog" x="-35%" y="-70%" width="170%" height="240%"><feGaussianBlur stdDeviation="17"/></filter><linearGradient id="fogColor"><stop stop-color="#0b5967" stop-opacity="0"/><stop offset=".42" stop-color="#287d83" stop-opacity=".65"/><stop offset=".8" stop-color="#0e424e" stop-opacity=".35"/><stop offset="1" stop-color="#0a3038" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#fogColor)" filter="url(#softFog)"><path d="M-70 390Q95 260 195 405T405 452" stroke-width="31"/><path d="M620 457Q820 515 914 342T1090 380" stroke-width="28"/><path d="M-80 530Q190 465 355 552T680 550T1100 477" stroke-width="33"/></g></svg><svg id="atmosphere" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="halo"><stop offset="0" stop-color="#66dace" stop-opacity=".13"/><stop offset=".68" stop-color="#52aebc" stop-opacity=".05"/><stop offset="1" stop-color="#52aebc" stop-opacity="0"/></radialGradient><radialGradient id="ground"><stop offset="0" stop-color="#62e7d0" stop-opacity=".28"/><stop offset=".45" stop-color="#218c87" stop-opacity=".12"/><stop offset="1" stop-color="#62e7d0" stop-opacity="0"/></radialGradient></defs><circle cx="500" cy="325" r="290" fill="url(#halo)"/><circle class="orbit" cx="500" cy="325" r="257"/><circle class="cold" cx="500" cy="325" r="270" stroke-dasharray="2 12"/><circle class="orbit" cx="500" cy="325" r="279" stroke-dasharray="60 15 2 15"/><path class="orbit" d="M500 40V67M500 583V610M215 325H242M758 325H785"/><g class="node"><path d="M500 60l4 5-4 5-4-5z"/><path d="M500 580l4 5-4 5-4-5z"/><path d="M238 325l5-4 5 4-5 4z"/><path d="M752 325l5-4 5 4-5 4z"/></g><ellipse cx="500" cy="566" rx="300" ry="55" fill="url(#ground)"/><ellipse class="orbit" cx="500" cy="566" rx="253" ry="37"/><ellipse cx="500" cy="566" rx="229" ry="33" fill="none" stroke="#52d8d2" stroke-opacity=".72" stroke-width="1.4"/><ellipse cx="500" cy="566" rx="188" ry="24" fill="none" stroke="#80ece0" stroke-opacity=".28"/><ellipse cx="500" cy="566" rx="280" ry="46" fill="none" stroke="#d6b070" stroke-opacity=".25"/><path d="M500 530V600M251 566H749M315 542L685 590M315 590L685 542" fill="none" stroke="#ae9668" stroke-opacity=".18" stroke-width=".8"/><ellipse class="cold" cx="500" cy="566" rx="210" ry="29"/><ellipse class="orbit" cx="500" cy="566" rx="273" ry="44" stroke-dasharray="12 6 2 6"/></svg><canvas id="orb" aria-label="Вращайте сферу перетаскиванием, нажмите на соседнюю с пустым гнездом пластину, чтобы сдвинуть её."></canvas><canvas id="mistFront" class="air-mist air-mist-front" aria-hidden="true"></canvas><div id="guide"><svg class="guide-ornament" viewBox="0 0 180 16" aria-hidden="true"><path d="M5 8H69L79 2 90 8 101 2 111 8H175M69 8L79 14 90 8 101 14 111 8" fill="none" stroke="#ad8955" stroke-width=".75"/><path d="M90 3l5 5-5 5-5-5z" fill="#6ba6a2" stroke="#d3b47a" stroke-width=".6"/></svg><div id="phase"></div><div id="hint"></div></div><div id="legend"><span><i class="swatch"></i> Кристалл</span><span><i class="swatch goal"></i> Целевое гнездо</span><span><i class="swatch hole"></i> Свободная ячейка</span><span id="greenLegend" hidden><i class="swatch green"></i> Второй кристалл</span><span id="amberLegend" hidden><i class="swatch amber"></i> Последний кристалл</span><span id="fixedLegend" hidden><i class="swatch fixed"></i> Закреплено</span></div><div id="thought" role="status" hidden></div><div id="status" role="status" aria-live="polite"></div></main>
 <footer><span id="moves">Ходы: 0</span><button id="undo">↶ Отменить ход</button><button id="view">Повернуть к цели</button><button id="reset">↻ Сброс</button><button id="next" hidden>Раскрыть оболочку</button><div id="devPreview" hidden role="group" aria-label="Тестирование анимаций"><span class="dev-label">ТЕСТ АНИМАЦИЙ</span><button id="devStage1" type="button" aria-pressed="false">Собрать I</button><button id="devStage2" type="button" aria-pressed="false">Собрать II</button><button id="devStage3" type="button" aria-pressed="false">Собрать III · ядро</button><span id="devState" hidden>Без сохранения прогресса</span></div></footer><div id="toast" hidden><article><h2>Резонатор запущен</h2><p>Три оболочки соединены. Магический поток восстановлен.</p><button id="again">Начать заново</button><button id="done">Завершить</button></article></div>
-<svg id="frameArt" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true"><defs><g id="orn"><path d="M8 47V8H58M12 38Q13 13 40 12M8 20Q24 20 24 8M15 15L33 33M13 46Q22 26 44 14M15 15L21 8M15 15L8 21" fill="none" stroke="currentColor" stroke-width=".8" opacity=".8"/><path d="M13 13l4-3 3 3-3 4z" fill="#6ba6a2" stroke="currentColor" stroke-width=".6"/></g></defs><use href="#orn"/><use href="#orn" transform="translate(1000 0) scale(-1 1)"/><use href="#orn" transform="translate(0 650) scale(1 -1)"/><use href="#orn" transform="translate(1000 650) scale(-1 -1)"/></svg><script src="resonator-sliding-renderer.js?v=514"></script><script>window.createAlgarSlidingFallback=window.createAlgarSlidingRenderer;</script><script src="resonator-art-renderer.js?v=636"></script>
+<svg id="frameArt" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true"><defs><g id="orn"><path d="M8 47V8H58M12 38Q13 13 40 12M8 20Q24 20 24 8M15 15L33 33M13 46Q22 26 44 14M15 15L21 8M15 15L8 21" fill="none" stroke="currentColor" stroke-width=".8" opacity=".8"/><path d="M13 13l4-3 3 3-3 4z" fill="#6ba6a2" stroke="currentColor" stroke-width=".6"/></g></defs><use href="#orn"/><use href="#orn" transform="translate(1000 0) scale(-1 1)"/><use href="#orn" transform="translate(0 650) scale(1 -1)"/><use href="#orn" transform="translate(1000 650) scale(-1 -1)"/></svg><script src="resonator-sliding-renderer.js?v=514"></script><script>window.createAlgarSlidingFallback=window.createAlgarSlidingRenderer;</script><script src="resonator-art-renderer.js?v=639"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('orb'),ctx=canvas.getContext('2d'),TAU=Math.PI*2,PHI=(1+Math.sqrt(5))/2;
@@ -423,37 +423,109 @@ CX=clamp((vw-artW)*.5+artW*.503-(r.left||0),W*.20,W*.80);
 workshopGround=clamp(vh-artH*(1-.762)-(r.top||0),H*.48,H*.98);
 let gap=Math.max(3,H*.013);workshopBase=Math.max(24,Math.min(W*.31,H*.362,(workshopGround-H*.045-gap)/2.36));
 CY=workshopGround-1.17*workshopBase-gap;workshopCX=CX;workshopCY=CY;S=workshopBase/(1+opening*.28)}
-let audioBus=null,noiseBuffer=null,rotateSoundAt=-Infinity,sequenceCues=new Set(),musicLevel=.27,movePan=null;
+let audioBus=null,roomSend=null,roomVerb=null,roomReturn=null,drone=null,rotateSoundAt=-Infinity,sequenceCues=new Set(),musicLevel=.21,movePan=null,fxSerial=0;
 const music=$('resonatorMusic');let musicPending=false,soundClosed=false;
+const soundBank=new Map();
+// Type, duration, body modes, friction, impact strength, pattern of contacts.
+// Frequencies are intentionally inharmonic; these are resonating mechanisms,
+// not little melodies. A separate low register belongs to the field.
+const soundDesign={
+ move:{len:.64,body:[73,147,291,503,817],noise:.82,hit:.23,events:[0,.16,.34,.49],mode:'slide'},
+ seat:{len:1.04,body:[63,126,287,493,961],noise:.32,hit:1,events:[0,.039],mode:'hit'},
+ heavySeat:{len:1.27,body:[48,101,223,419,773],noise:.39,hit:1,events:[0,.054],mode:'hit'},
+ fixed:{len:.67,body:[83,173,369,671,1087],noise:.55,hit:.83,events:[0,.092,.183],mode:'hit'},
+ repel:{len:.78,body:[92,197,433,781,1219],noise:.53,hit:.75,events:[0,.113,.23],mode:'field'},
+ lock:{len:1.45,body:[69,157,327,589,1009],noise:.28,hit:.85,events:[0,.057,.16],mode:'lock'},
+ calibrate:{len:1.40,body:[48,119,251,487,839],noise:.48,hit:.38,events:[0,.14,.29,.45,.63,.82],mode:'field'},
+ seal:{len:1.28,body:[51,113,237,467,823],noise:.46,hit:1,events:[0,.035,.13],mode:'hit'},
+ disperse:{len:1.73,body:[53,121,243,469,853],noise:.63,hit:.45,events:[0,.13,.31,.52,.76],mode:'field'},
+ reveal:{len:1.65,body:[57,137,281,509,947],noise:.42,hit:.43,events:[0,.19,.41],mode:'field'},
+ coreBeat:{len:1.13,body:[44,93,207,397,701],noise:.14,hit:.65,events:[0,.047],mode:'core'},
+ assemble:{len:1.55,body:[47,107,239,449,817],noise:.38,hit:.53,events:[0,.18,.37,.59],mode:'field'},
+ win:{len:2.08,body:[42,97,197,379,691],noise:.19,hit:.78,events:[0,.075,.22],mode:'core'},
+ rotate:{len:.38,body:[91,213,433,883,1331],noise:.49,hit:.21,events:[0,.10,.21],mode:'slide'},
+ click:{len:.30,body:[137,317,613,1181,1823],noise:.22,hit:.48,events:[0,.025],mode:'hit'}
+};
+function synthMechanical(ctx,type,layer,kind,variant){
+ let spec=soundDesign[type]||soundDesign.click;
+ let sr=Math.min(24000,ctx.sampleRate||24000),n=Math.ceil(spec.len*sr),buffer=ctx.createBuffer(1,n,sr),out=buffer.getChannelData(0);
+ let state=(1337+layer*2917+kind*419+variant*173+type.length*101)>>>0;
+ const rand=()=>{state=(1664525*state+1013904223)>>>0;return state/4294967296*2-1};
+ let pitch=(1+layer*.095)*(type==='lock'?(1+(kind-1)*.075):type==='coreBeat'?(1+kind*.075):1)*(1+variant*.017);
+ let baseScale=type==='heavySeat'?(.91+layer*.09):pitch;
+ for(let j=0;j<spec.events.length;j++){
+  let offset=Math.floor(spec.events[j]*sr),strength=spec.hit*(j===0?1:.52+rand()*.10);
+  for(let k=0;k<spec.body.length;k++){
+   let f=spec.body[k]*baseScale*(1+rand()*.018),w=2*Math.PI*f/sr;
+   let damp=Math.exp(-(3.3+k*3.1+(spec.mode==='slide'?6:0))/sr);
+   let amp=strength*(.66/(1+k*.66))*(k===0?1.18:1);
+   let phase=rand()*.22,x=Math.sin(phase),y=Math.cos(phase),cs=Math.cos(w),sn=Math.sin(w);
+   for(let i=offset,age=0;i<n;i++,age++){let e=Math.min(1,age/(sr*.004));out[i]+=amp*x*e;let z=(x*cs+y*sn)*damp;y=(y*cs-x*sn)*damp;x=z;}
+  }
+ }
+ let low=0,mid=0,prev=0;
+ for(let i=0;i<n;i++){
+  let t=i/sr,f=t/spec.len,white=rand();low+=.041*(white-low);mid+=.29*(white-mid);
+  let grain=(mid-low)*.75+(white-prev)*.075,attack= Math.min(1,t/.011),tail=Math.pow(Math.max(0,1-f),2.3);
+  let clicks=0;for(let at of spec.events){let dt=t-at;if(dt>=0&&dt<.13)clicks+=Math.exp(-dt*38)}
+  let rasp=spec.mode==='slide'?(.42+.30*Math.sin(t*89)+.14*Math.sin(t*211))*tail:
+     spec.mode==='field'?(.36+.24*Math.sin(t*37))*Math.sin(Math.PI*f):0;
+  let field=(spec.mode==='field'||spec.mode==='core'||spec.mode==='lock')?(Math.sin(2*Math.PI*(43+layer*7)*t+1.6*Math.sin(t*8))*.28+Math.sin(2*Math.PI*(91+layer*13)*t)*.09)*Math.sin(Math.PI*f)*tail:0;
+  out[i]=(out[i]+spec.noise*grain*(clicks*.86+rasp)+field)*attack*Math.min(1,(1-f)*30);prev=white;
+ }
+ let peak=0;for(let v of out)peak=Math.max(peak,Math.abs(v));let level=(type==='click'||type==='rotate')?.25:type==='heavySeat'?.76:.64;
+ for(let i=0;i<n;i++)out[i]=Math.tanh(out[i]*(level/Math.max(.15,peak))*1.12);
+ return buffer
+}
+function initMechanicalAudio(){
+ audioBus=audio.createGain();audioBus.gain.value=.78;
+ let master=audio.createDynamicsCompressor?audio.createDynamicsCompressor():audio.createGain();
+ if(master.threshold){master.threshold.value=-16;master.knee.value=19;master.ratio.value=3.2;master.attack.value=.008;master.release.value=.28}
+ audioBus.connect(master);master.connect(audio.destination);
+ // Short, stereo workshop impulse response: discrete early wall reflections
+ // followed by a dark diffuse stone-room decay.
+ roomSend=audio.createGain();roomSend.gain.value=.38;
+ if(audio.createConvolver){
+  roomVerb=audio.createConvolver();let sr=audio.sampleRate,len=Math.floor(sr*1.65),ir=audio.createBuffer(2,len,sr);
+  let seed=38127;
+  for(let c=0;c<2;c++){let a=ir.getChannelData(c),smooth=0;for(let i=0;i<len;i++){seed=(1664525*seed+1013904223)>>>0;let x=seed/4294967296*2-1;smooth+=.27*(x-smooth);let t=i/sr;a[i]=t<.025?0:smooth*Math.exp(-t*3.8)*.16;}
+   for(let [delay,amp] of [[.047,.54],[.083,.36],[.139,.25],[.226,.16]]){let i=Math.floor((delay+c*.008)*sr);if(i<len)a[i]+=amp}
+  }
+  roomVerb.buffer=ir;roomReturn=audio.createGain();roomReturn.gain.value=.52;roomSend.connect(roomVerb);roomVerb.connect(roomReturn);roomReturn.connect(master);
+ }else roomSend.connect(master);
+ // Continuous, restrained resonance of the actual mechanism.
+ let g=audio.createGain();g.gain.value=0;g.connect(audioBus);g.connect(roomSend);
+ let voices=[47,96.7,161.3].map((f,i)=>{let o=audio.createOscillator(),v=audio.createGain();o.type='sine';o.frequency.value=f;v.gain.value=[.66,.25,.09][i];o.connect(v);v.connect(g);o.start();return o});
+ drone={g,voices};
+}
 function startSound(){
  if(!sound||soundClosed||document.hidden)return;
  try{if(music){music.volume=musicLevel;if(music.paused&&!musicPending){musicPending=true;Promise.resolve(music.play()).catch(()=>{}).finally(()=>{musicPending=false;if(soundClosed||!sound||document.hidden)music.pause()})}}}catch{musicPending=false}
- try{if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)();audioBus=audio.createGain();audioBus.gain.value=.62;audioBus.connect(audio.destination)}if(audio.state==='suspended')audio.resume()?.catch(()=>{})}catch{}
+ try{if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)();initMechanicalAudio()}if(audio.state==='suspended')audio.resume()?.catch(()=>{})}catch(e){console.warn('Mechanical audio unavailable',e)}
 }
-function stopSound(){try{music?.pause()}catch{}try{audio?.suspend()?.catch(()=>{})}catch{}}
+function stopSound(){try{music?.pause()}catch{}try{if(drone)drone.g.gain.setTargetAtTime(0,audio.currentTime,.025);audio?.suspend()?.catch(()=>{})}catch{}}
+function updateMechanicalField(t){
+ if(!audio||!drone||audio.state!=='running'||!sound||soundClosed||document.hidden)return;
+ let charge=assembled?1:assemblyAt?(.35+.65*slideProgress(clamp((assemblyElapsed(t)-1500)/1800,0,1))):transitionStart?.61:.10+phase*.10;
+ let pulse=assemblyAt&&!assembled?.67+.33*Math.sin(t*.012):.85+.15*Math.sin(t*.002);
+ let now=audio.currentTime,base=43+phase*5+(assembled?6:0);
+ drone.g.gain.setTargetAtTime((.011+.063*charge)*pulse,now,.095);
+ drone.voices.forEach((v,i)=>v.frequency.setTargetAtTime(base*[1,2.067,3.43][i]*(1+.016*charge*Math.sin(t*.003+i)),now,.18));
+}
 function beep(type,normal=null,crystalKind=0){
- if(!sound)return;startSound();if(!audio||!audioBus)return;
+ if(!sound||soundClosed||document.hidden)return;startSound();if(!audio||!audioBus)return;
  try{
-  let t=audio.currentTime,out=audioBus;
-  if(normal&&audio.createStereoPanner){
-   let pan=audio.createStereoPanner();pan.pan.value=clamp(apply(view,normal)[0]*.78,-.85,.85);pan.connect(audioBus);out=pan;
-   if(type==='move')movePan=pan;
-  }
-  function tone(f,gain,length,delay=0,end=f,shape='sine'){let o=audio.createOscillator(),g=audio.createGain(),a=t+delay;o.type=shape;o.frequency.setValueAtTime(f,a);o.frequency.exponentialRampToValueAtTime(Math.max(20,end),a+length);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(gain,a+Math.min(.045,length*.22));g.gain.exponentialRampToValueAtTime(.0001,a+length);o.connect(g);g.connect(out);o.start(a);o.stop(a+length+.025)}
-  function scrape(gain,length,low,high){if(!noiseBuffer){noiseBuffer=audio.createBuffer(1,Math.floor(audio.sampleRate*.8),audio.sampleRate);let v=noiseBuffer.getChannelData(0),last=0;for(let i=0;i<v.length;i++){last=.65*last+.35*(Math.random()*2-1);v[i]=last}}let n=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();n.buffer=noiseBuffer;f.type='bandpass';f.frequency.setValueAtTime(low,t);f.frequency.exponentialRampToValueAtTime(high,t+length);f.Q.value=1.2;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+length);n.connect(f);f.connect(g);g.connect(out);n.start(t);n.stop(t+length)}
-  if(type==='move'){scrape(.14,.36,440,185);tone(116,.055,.23,0,72,'triangle')}
-  else if(type==='seat'){tone(104,.10,.20,0,47,'triangle');tone(360,.045,.12,.015,240);scrape(.07,.15,850,240)}
-  else if(type==='heavySeat'){let mass=1-.12*crystalKind;tone(95*mass,.11,.20,0,43,'triangle');tone(245*mass,.038,.15,.014,150);scrape(.075,.17,650,210)}
-  else if(type==='lock'){let notes=crystalKind===2?[330,495,660,990]:crystalKind===3?[294,441,588,882]:[392,587,784,1174];notes.forEach((f,i)=>tone(f,.10/(1+i*.36),.85+i*.13,i*.042,f*.998,crystalKind===3&&i===0?'triangle':'sine'));tone(crystalKind===3?74:98,.06,.36,0,72)}
-  else if(type==='fixed'||type==='repel'){tone(94,.11,.20,0,54,'triangle');tone(263,.055,.15,.035,115);scrape(.06,.17,650,250)}
-  else if(type==='calibrate'){[120,180,270].forEach((f,i)=>tone(f,.06,.72,i*.18,f*1.35,'triangle'));scrape(.08,.63,190,680)}
-  else if(type==='seal'){tone(87,.12,.43,0,45,'triangle');tone(630,.055,.29,0,420);scrape(.11,.23,420,150)}
-  else if(type==='disperse'||type==='reveal'){scrape(.12,.75,240,1350);[165,247,370,554].forEach((f,i)=>tone(f,.062,.95,i*.12,f*1.50))}
-  else if(type==='coreBeat'){tone(76+crystalKind*16,.075+crystalKind*.018,.30,0,105+crystalKind*22,'sine');tone(330+crystalKind*110,.032+crystalKind*.008,.25,.04,490+crystalKind*120);}
-  else if(type==='win'||type==='assemble'){[110,165,220,330,440,660].forEach((f,i)=>tone(f,.085/(1+i*.20),1.2+i*.12,i*.08,f));tone(55,.10,1.3,0,48)}
-  else if(type==='rotate'){tone(92,.020,.18,0,76,'triangle')}
-  else{tone(530,.045,.105,0,380)}
- }catch{}
+  let layer=type==='heavySeat'?crystalKind:phase,kind=type==='lock'||type==='coreBeat'?crystalKind:0,variant=(fxSerial++)%3;
+  let key=[type,layer,kind,variant].join(':'),buf=soundBank.get(key);
+  if(!buf){buf=synthMechanical(audio,type,layer,kind,variant);soundBank.set(key,buf);if(soundBank.size>48)soundBank.delete(soundBank.keys().next().value)}
+  let source=audio.createBufferSource(),g=audio.createGain();source.buffer=buf;source.playbackRate.value=.965+variant*.035;
+  g.gain.value=type==='heavySeat'?.38:type==='rotate'?.20:type==='click'?.26:type==='move'?.66:.63;
+  source.connect(g);let output=g,pan=null;
+  if(normal&&audio.createStereoPanner){pan=audio.createStereoPanner();pan.pan.value=clamp(apply(view,normal)[0]*.82,-.90,.90);g.connect(pan);output=pan;if(type==='move')movePan=pan}
+  output.connect(audioBus);if(roomSend)output.connect(roomSend);
+  source.onended=()=>{try{source.disconnect();g.disconnect();pan?.disconnect();if(movePan===pan)movePan=null}catch{}};
+  source.start();
+ }catch(e){console.warn('Resonator sound',e)}
 }
 function sequenceSound(key,type){if(sequenceCues.has(key))return;sequenceCues.add(key);beep(type)}
 // Safari may require a gesture inside the frame; retry on every direct action.
@@ -540,7 +612,8 @@ function frame(t){let dt=previousFrame?t-previousFrame:16.7;previousFrame=t;if(d
  if(assembled&&!gesture&&!cam){view=mm(axisRotation(V(0,1,0),Math.min(50,Math.max(0,dt))*TAU/32000),view);renderDirty=true}
  if(conflict&&t-conflict.start>=680)conflict=null;
  if(move&&movePan&&audio){let q=raisedPose(move,clamp((t-move.start)/move.duration,0,1)).matrix.slice(6,9);movePan.pan.setTargetAtTime(clamp(apply(view,q)[0]*.78,-.85,.85),audio.currentTime,.045)}
- let desiredMusic=assembled?.35:assemblyAt?.38:transitionStart?.23:[.27,.30,.33][phase];musicLevel+=(desiredMusic-musicLevel)*(1-Math.exp(-Math.min(50,Math.max(0,dt))/950));if(music)try{music.volume=musicLevel}catch{}
+ updateMechanicalField(t);
+ let desiredMusic=assembled?.23:assemblyAt?.18:transitionStart?.16:[.21,.23,.25][phase];musicLevel+=(desiredMusic-musicLevel)*(1-Math.exp(-Math.min(50,Math.max(0,dt))/950));if(music)try{music.volume=musicLevel}catch{}
  if(pendingAwaken&&!cam&&!move&&!win){pendingAwaken=false;awakenFinal()}
  if(win&&transitionStart){let elapsed=(t-transitionStart)*calibrationSpeed();if(elapsed>=FOCUS_MS)sequenceSound('cal','calibrate');if(elapsed>=FOCUS_MS+TUNE_MS)sequenceSound('feed','move');if(elapsed>=FOCUS_MS+TUNE_MS+SEAL_MS-45)sequenceSound('seal','seal');if(elapsed>=CALIBRATION_MS)sequenceSound('disperse',phase<2?'disperse':'reveal');if(phase<2)opening=slideProgress(clamp((elapsed-CALIBRATION_MS)/DISPERSAL_MS,0,1));else if(elapsed>=CALIBRATION_MS){assemblyAt=t;assemblyArrivals=returnArrivals();lastHeavySeat=-Infinity;transitionStart=0;opening=0;celebrateAt=t+ASSEMBLY_MS;cam=null;beep('lock')}}
  if(assemblyAt){let ms=assemblyElapsed(t);for(let i=0;i<3;i++){let at=[1770,2290,2780][i];if(ms>=at&&!sequenceCues.has('coreBeat'+i)){sequenceCues.add('coreBeat'+i);beep('coreBeat',null,i+1)}}

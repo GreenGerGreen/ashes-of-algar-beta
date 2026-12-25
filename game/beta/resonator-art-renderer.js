@@ -9,7 +9,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity,uMist,uFrontFade,uAuraKind,uSidePower,uCoreTremor,uContactLight;uniform vec4 uAperture;
+varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity,uMist,uFrontFade,uAuraKind,uSidePower,uCoreTremor,uContactLight,uInnerLight,uShellTone;uniform vec4 uAperture;
 // Workshop illumination: near warm lantern at left, broad blue window at right.
 vec3 lampDir(){return normalize(vec3(-2.8,.85,1.65)-p);}
 vec3 windowDir(){return normalize(vec3(3.8,2.1,2.2)-p);}
@@ -239,14 +239,17 @@ void main(){
  }else if(m>35.5){
   float a=atan(local.y,local.x),charge=clamp(uSidePower,0.,1.35);
   float flow=.5+.5*sin(a*3.1-uTime*3.5+uSeed*6.283);
-  float travelling=pow(.5+.5*sin(a*7.-uTime*4.8+uSeed*17.),5.);
+  float direction=uShellTone<.5?1.:-1.;
+  float moving=a*(5.+uShellTone)-uTime*(3.3+uShellTone*.8)*direction+uSeed*17.;
+  float travelling=pow(.5+.5*sin(moving),5.);
+  float pool=pow(.5+.5*sin(moving*.47+sin(a*3.+uTime*.8)),8.);
   vec3 hue=mix(vec3(.015,.42,1.85),vec3(.025,1.65,.50),flow);
   vec3 crystalTint=uAuraKind<1.5?vec3(.025,.68,1.9):uAuraKind<2.5?vec3(.32,1.65,.13):vec3(1.7,.045,.42);
   if(uAuraKind>.5)hue=mix(hue,crystalTint,.65);
   if(m<36.5){
    // Shadowed mineral/conductive inset, a readable dark channel when idle.
    c=vec3(.012,.020,.023)*(.7+.5*w.r)+studio(R,.47)*vec3(.014,.019,.020);
-   c+=hue*charge*(1.9+2.6*travelling);
+   c+=hue*charge*(1.9+2.6*travelling+1.45*pool);
    c+=vec3(.24,.68,.67)*charge*pow(travelling,2.)*.65;
   }else{
    // Actual cut metal catches reflections from the glowing floor.
@@ -315,6 +318,8 @@ void main(){
   float fine=sin(local.x*620.+sin(local.y*23.+uSeed*8.)*.8);
   float scratches=pow(max(0.,fine),28.)*smoothstep(.38,.77,mineralHash(floor(vec3(local.xy*38.,uSeed*23.))));
   float stain=1.+(w.r-.57)*mix(1.45,3.0,worn)+.036*fine+.125*scratches;
+  float pits=smoothstep(.86,.99,mineralHash(floor(vec3(local.xy*121.,uSeed*19.))))*smoothstep(.26,.55,length(local.xy));
+  stain-=.12*pits*worn;
   float exposed=smoothstep(.24,.57,length(local.xy));
   stain+=worn*exposed*(.09+max(0.,w.r-.58)*.55);
   // Patina and polish use the immutable plate coordinates, never the camera.
@@ -358,6 +363,10 @@ void main(){
   // as a luminous mask across the face.
   float bounced=max(0.,dot(N,normalize(E+vec3(-.2,.35,-.65))));
   c+=vec3(.035,.42,.49)*uContactLight*(.08+.44*pow(bounced,7.)+.22*scratches)*(.28+.72*rim);
+  vec3 fromCore=normalize(-p+vec3(.0001));
+  float incidence=max(0.,dot(N,fromCore));
+  float caustic=pow(.5+.5*sin(local.x*39.+local.y*27.+uTime*2.7+uSeed*11.),7.);
+  c+=mix(vec3(.018,.28,.66),vec3(.025,.61,.29),.5+.5*sin(uTime*1.1+local.y*8.))*uInnerLight*(incidence*.37+pow(max(0.,dot(N,normalize(E+fromCore))),18.)*.56+caustic*incidence*.32);
   if(m>31.5&&uSidePower>.001){
    // Emit directly from the cast side faces; no alpha sheet, no halo
    // over the face. The metal's original microfinish remains visible.
@@ -382,6 +391,7 @@ void main(){
   c=metal*(vec3(.065)+vec3(.48,.29,.13)*warm+vec3(.18,.34,.58)*cool)*patina;
   c+=studio(reflect(-E,backN),.68)*metal*.26;
   c+=vec3(.026,.37,.45)*uContactLight*(.22+.62*max(0.,dot(backN,normalize(-p+vec3(.001)))));
+  c+=mix(vec3(.025,.25,.65),vec3(.018,.72,.30),.5+.5*sin(local.x*7.+uTime*1.8))*uInnerLight*(.28+.57*max(0.,dot(backN,normalize(-p+vec3(.001)))));
  }
  else if(m<5.5){c=vec3(.075,.061,.043)*(vec3(.10)+vec3(.65,.40,.19)*key+vec3(.23,.43,.70)*fill)+studio(R,.63)*vec3(.045,.038,.027);}
  else if(m<6.5){float wave=.50+.50*sin(uTime*3.1+local.y*9.+local.x*7.);vec3 light=mix(vec3(.015,.72,1.8),vec3(.07,1.9,.47),wave);c=light*(.28+3.4*uPower);}
@@ -547,6 +557,8 @@ void main(){
   float clarity=pow(max(0.,dot(fn,normalize(vec3(-magicDir.y,magicDir.x,.8)))),16.);
   vec3 clearHighlight=mix(gleam,vec3(.88,.97,1.),.43);
   c+=clearHighlight*(.17+.95*charge)*spectral+high*clarity*(.28+.55*charge);
+  float splitRay=pow(max(0.,dot(fn,normalize(magicDir+vec3(-.06,.02,.08)))),30.);
+  c+=mix(high,vec3(.15,.83,1.),.38)*splitRay*(.12+.48*charge);
   c*=.93+.07*smoothstep(.01,.08,length(local.xy));
  }
  vec3 colour=pow(max(c,vec3(0.))/(1.+max(c,vec3(0.))),vec3(.50));
@@ -559,7 +571,7 @@ void main(){
  gl_FragColor=vec4(colour,alpha*uAlpha*frontVisibility);
 }`;
 function compile(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,VS));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uCoreArt','uCoreArtReady','uSeed','uTime','uPower','uAlpha','uCavity','uAperture','uMist','uFrontFade','uAuraKind','uSidePower','uCoreTremor','uContactLight'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
+const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uCoreArt','uCoreArtReady','uSeed','uTime','uPower','uAlpha','uCavity','uAperture','uMist','uFrontFade','uAuraKind','uSidePower','uCoreTremor','uContactLight','uInnerLight','uShellTone'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
 const T=Math.PI*2,I=[1,0,0,0,1,0,0,0,1],Z=[0,0,0],v=(x,y,z)=>[x,y,z],add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,n)=>a.map(x=>x*n),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>v(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]),unit=a=>mul(a,1/(Math.hypot(...a)||1)),mix=(a,b,f)=>add(mul(a,1-f),mul(b,f)),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
 function bake(){const N=512,L=N*N,tone=new Float32Array(L);const grain=atob('YmiAMnpEUJhKPoBQdHRWMsh6DqR6AAI4mKo4CHRKpJhQvD6Abj6Aekp0UJKAaCDImA62hiAIFIbsbgh0XIzgRKRoephQXIBEmFCYklZcjLYmmLwmLABu/qpESmiM/ow4mICeelxcRJJiesI4nmiGMozmOEoAFOD+YiaAUPLaJmikYoZ6PjiSXHS2aKSkJmhc/0p6FACq8qQsVj62+EQ+nm5iej4OkpJiwoZ08hQ4sOCwXHoAPv/mRCBQgPiGFICMdJ5KAFywVtSqaOBKCMLC4FC2CADa/qoIaD7U4BQ+qmKwnhQIznSkmKS8eg6YtryMqmIAaP//Sjhihv5oGoCSaM5WAKqeeqRo2pIsevhc4HS8AAj+/84aaFDm2hQ4tmiqpABW1IBodPKqDnrmhryqnlAAhv//OCBQhv5iAoCYgOYaGtqqSlza5j4atraG4HS2AA7y/pgAUGLO1Ag4tmLItgiq5oAmvPhEJoyqULxWwiAAnrzaGj6YdPh0AJKAmOBuhvK2Dp7sXBp6noZ0enR6ADi8tno4koy85kQstnrOmIDa4CZW7JIIYrxWqoxEtgAA5nTURIykev6qAJKMtqposNRcGtS8FFaqjJK2dIBuAIywvJ5Wnm7C8j4gtpi8YpikkhS2+GgsnrCAyM5iqggy5oD4VpKSdPKwAIC2pG50tpIySuC2MnSqdLbgpGKMANrCkqpisGi2/zgyvMJoSryGpCaqwko+toaA4OBKjAgC8oC2kpKSgP+kAJ7UhjKYtoy2jMiMJpJ0gLbstg7sALy2Vsh0yFzC/xoyzs5KYtR6sJK8tm5igICqzvI4kp4A/5iktqp6bviSAKTUmFa2nqS8VrCAjGJ0zqryyAD/AHTajOySkj6q5hpizsJimLCAvJhEkoxWXLCGyPg+aKoA/4yYsHQ4evh0GrzOknS2Ypi2blyYaDh6sIDUqgD+AHT/brY+VmLa7CZuyKqGnpJ6qqp6mIw+aIx6pM4gStQA/7CkmBSAjP9oILywkrZ0sIyqnoy8aFBimHS8qgD4AET/gLZEVqrsyAJiwozIjIa2gMKGhsIgYlCSmOBKYv8A+PiGhiyqvP9KDrCApMJWwpKYsGiSsAA+enTUyBr+PgD/nqo+aNTyvBR0qnrIaGLCXLaASrCYGm56ev96RP8Anv96qhSw1PJKILaAsLA4npJ0tlxWwoaMkkrg/xryngD/zp4+YuDOqghipIbOVlC8Vp6MRICwaKpubv+qIP8ARP90gAjCtuZEIKR0vJgmeoxopGJQqoCGbiyq/wC8mAD/wnQyaJK2vABWmHrIRCaSOJKSMpJ0gIw4FNSGAP8AAv9EbiB6es4+AIB6vJgOSmI4mFBEgHSGOA==');let seed=7911;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};for(let y=0;y<N;y++)for(let x=0;x<N;x++){let gx=(x+Math.floor(y*.39))%64,gy=y%64;gx=gx>31?63-gx:gx;gy=gy>31?63-gy:gy;let detail=(grain.charCodeAt(gy*32+gx)-128)/255;tone[y*N+x]=.57+(rand()-.5)*.03+detail*.18+Math.sin(y*.82+Math.sin(x*.035)*.6)*.014};function stamp(x,y,r,z){let k=Math.ceil(r);for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){let q=(a*a+b*b)/(r*r);if(q<1)tone[((Math.round(y)+b+N)%N)*N+(Math.round(x)+a+N)%N]+=z*(1-q)*(1-q)}}for(let k=0;k<110;k++){let x=rand()*N,y=rand()*N,l=5+rand()*65,a=(rand()-.5)*1.3;for(let j=0;j<l;j++){let f=Math.sin(Math.PI*j/l);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j,1.3,-.26*f);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j+1.5,1.0,.15*f)}}for(let k=0;k<25;k++){let x=rand()*N,y=rand()*N,r=3+rand()*10;stamp(x,y,r,-.14);stamp(x-r*.4,y-r*.4,r*.5,.17)}for(let k=0;k<34;k++){let x=rand()*N,y=rand()*N,r=6+rand()*19;stamp(x,y,r,-.035-rand()*.035);stamp(x-r*.28,y-r*.18,r*.53,.045)}let bytes=new Uint8Array(L*4);for(let i=0;i<L;i++){bytes[i*4]=Math.round(clamp(tone[i])*255);let x=i%N,y=Math.floor(i/N),dx=tone[y*N+(x+1)%N]-tone[y*N+(x+N-1)%N],dy=tone[((y+1)%N)*N+x]-tone[((y+N-1)%N)*N+x];bytes[i*4+1]=Math.round(clamp(.5-dx*1.6)*255);bytes[i*4+2]=Math.round(clamp(.5-dy*1.6)*255);bytes[i*4+3]=Math.round(clamp(.7+(tone[i]-.57)*.8)*255)}let t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D);return t}const tex=bake();gl.uniform1i(U.uWear,0);
 // Load the embedded reference-derived texture independently of the metal atlas.
@@ -915,6 +927,8 @@ let lost=false,verifiedFrame=false;canvas.addEventListener('webglcontextlost',e=
 host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.style.zIndex='1';
 function dispose(){canvas.remove();try{releaseFocus();if(focusProgram){gl.deleteBuffer(focusProgram.buf);gl.deleteProgram(focusProgram.program)}gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}}
 return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition,reserve,opened=[],coreOrientation}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);let activeScale=Math.pow(.62,phase),zoomScale=assembly?activeScale+(1-activeScale)*ease(clamp((assembly.progress-.46)/.51)):activeScale;
+// Restrained camera breathing during the existing shot; no new camera target.
+if(assembly&&!assembly.settled)zoomScale*=1-.018*Math.sin(Math.PI*clamp(assembly.progress));
 gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(phase<2&&!assembly)coreBasis=null;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
 function flightSeed(slot,salt=0){let a=Math.sin((slot+1)*127.1+salt*73.9)*43758.5453;return a-Math.floor(a)}
@@ -995,7 +1009,11 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   }
   let plateMesh=m.plates[t.fixed?4:k];
   let wave=Math.max(t.wavePower||0,t.contactPower||0),hold=perimeterPower*(.92+.08*Math.sin(time*.003+seed*T));
-  let energy=Math.min(1.35,Math.max(hold*1.15,wave*.92,t.resonant?.24:0,individual&&t.flight>.03?.65*Math.sin(Math.PI*clamp(t.flight)):0));
+  let shellTone=scale>.8?0:scale>.5?1:2;
+  let residual=Math.max(0,t.wavePower||0)*.20;
+  let energy=Math.min(1.35,Math.max(hold*1.15,wave*.92,t.resonant?.24:0,individual&&t.flight>.03?.65*Math.sin(Math.PI*clamp(t.flight)):0)+residual);
+  gl.uniform1f(U.uShellTone,shellTone);
+  gl.uniform1f(U.uInnerLight,Math.min(1.15,energy*.40+Math.min(1,travel*2.3)*(.36+.16*Math.sin(time*.003+seed*T)))*(1-cavity));
   gl.uniform1f(U.uAuraKind,wave>.20?(t.waveKind||0):0);gl.uniform1f(U.uSidePower,energy);gl.uniform1f(U.uContactLight,Math.min(1.5,energy*.49+(t.contactPower||0)*1.12+(individual?Math.sin(Math.PI*clamp(t.flight||0))*.54:0))*(1-cavity));
   if(fading||alpha<.999){gl.depthMask(alpha>.995)}
  if(alpha<.995&&(fly>0||individual)){
@@ -1003,7 +1021,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   draw(plateMesh,mat,p,power,1,seed,cavity);
   gl.colorMask(true,true,true,true);gl.depthMask(false);
  }
- draw(plateMesh,mat,p,power,alpha,seed,cavity);gl.uniform1f(U.uSidePower,0);gl.uniform1f(U.uAuraKind,0);gl.uniform1f(U.uContactLight,0);
+ draw(plateMesh,mat,p,power,alpha,seed,cavity);gl.uniform1f(U.uSidePower,0);gl.uniform1f(U.uAuraKind,0);gl.uniform1f(U.uContactLight,0);gl.uniform1f(U.uInnerLight,0);
  if(t.fixed){
   let actuator=Math.max(t.jamPower||0,mechanical?.actuator||0);
   let stroke=.021*actuator*(.65+.35*Math.sin(time*.021+seed*T));
@@ -1052,9 +1070,9 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
   let seed=flightSeed(t.slot,17),gain=Math.sin(Math.PI*clamp(tune))*.015+tune*(1-unlock)*.009;
   gain*=ease(clamp(travel/.11));
   let twitch=Math.sin(time*.039+seed*19.)*.72+Math.sin(time*.071+seed*41.)*.28;
-  let lift=gain*twitch,tilt=gain*.82*Math.sin(time*.048+seed*31.);
+  let weight=.011*Math.sin(Math.PI*clamp(tune))*(.55+.45*seed),lift=gain*twitch-weight*Math.max(0,-t.normal[1]),tilt=gain*.82*Math.sin(time*.048+seed*31.);
   let axis=t.matrix.slice(0,3),matrix=[0,3,6].flatMap(j=>rotateVector(t.matrix.slice(j,j+3),axis,tilt));
-  return {...t,matrix,lift,extra:Z}
+  return {...t,matrix,lift,extra:v(0,-weight*(1-unlock),0)}
  });
  // The spare only appears after the truss has cleared its travel path.
  if(tune>=1){
