@@ -1,6 +1,6 @@
 /* Algar — authored art layer, separate from the rules and polyhedral dice renderer. */
 window.createLegionsArt=function(ctx,changed){
-  const board=new Image(),sprites={};let boardOK=false,loaded=0,failed=0,layout={x:0,y:0,w:1,h:1};
+  const mesh=window.LegionsLowPoly;const board=new Image(),sprites={};let boardOK=false,loaded=0,failed=0,layout={x:0,y:0,w:1,h:1};
   board.onload=()=>{boardOK=true;changed()};board.onerror=()=>{failed++;changed()};board.src=window.LEGIONS_BOARD_ART||'';
   for(const [key,src] of Object.entries(window.LEGIONS_SPRITE_ART||{})){const img=new Image();sprites[key]=img;img.onload=()=>{loaded++;changed()};img.onerror=()=>{failed++;changed()};img.src=src}
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));const pos=(x,y)=>[layout.x+x*layout.w,layout.y+y*layout.h];
@@ -16,13 +16,13 @@ window.createLegionsArt=function(ctx,changed){
   function units(S,fx,t,U,canPlace,selectedUnit,selectedDie,hits){
     let all=[...S.p,...S.e],alive=all.filter(p=>p.hp>0),lookup=new Map(alive.map(p=>[p.pos,p]));const size=Math.min(layout.w,layout.h*1.78);
     for(let i=0;i<18;i++){let p=lookup.get(i),[x,y]=slot(i),own=i%6<3,r=size*.042;hits.push({kind:'slot',i,p:[x,y-r*.40],r:r*1.10});if(!p&&own&&selectedUnit&&canPlace){let gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'#7cd6af30');gr.addColorStop(.7,'#6dcfb32b');gr.addColorStop(1,'#72dab000');ellipse(x,y,r,r*.44,gr,'#a7dec4b0',Math.max(1,size*.0011));for(let k=0;k<4;k++){let a=k*Math.PI/2+.5;ellipse(x+Math.cos(a)*r*.9,y+Math.sin(a)*r*.40,size*.0022,size*.0018,'#d7f0cc')}}}
-    let render=[];for(let p of alive){let [x,y]=slot(p.pos),own=p.side==='p',im=sprites[p.id+'_'+p.side]||sprites[p.id+'_p'];if(!im||!im.complete||!im.naturalWidth)continue;let e=fx.get(p.pos),u=e?clamp((t-e.start)/430,0,1):1,hop=Math.sin(u*Math.PI);if(e?.cls==='attack'&&u<1){let target=e.target===undefined?[x,y+(own?-1:1)*layout.h*.13]:slot(e.target);x+=(target[0]-x)*hop*.25;y+=(target[1]-y)*hop*.25}let lift=e?.cls==='hit'?hop*layout.h*.007:0,depth=own?1:.87;let height=(unitHeight[p.id]||.17)*layout.h*depth*(1+(p.lv-1)*.045),width=height*im.naturalWidth/im.naturalHeight;let maxW=layout.w*.108;if(width>maxW){height*=maxW/width;width=maxW}render.push({p,im,x,y:y-lift,h:height,w:width,own,e,u,hop})}
+    let render=[];for(let p of alive){let [x,y]=slot(p.pos),own=p.side==='p',im=sprites[p.id+'_'+p.side]||sprites[p.id+'_p'];const useMesh=!!mesh?.meshes[p.id];if(!useMesh&&(!im||!im.complete||!im.naturalWidth))continue;let e=fx.get(p.pos),u=e?clamp((t-e.start)/430,0,1):1,hop=Math.sin(u*Math.PI);if(e?.cls==='attack'&&u<1){let target=e.target===undefined?[x,y+(own?-1:1)*layout.h*.13]:slot(e.target);x+=(target[0]-x)*hop*.25;y+=(target[1]-y)*hop*.25}let lift=e?.cls==='hit'?hop*layout.h*.007:0,depth=own?1:.87;let height,width,yaw=own?.68:.68+Math.PI,scale=0,frame=null;if(useMesh){if(e?.cls==='attack'&&u<1)yaw+=(own?-.22:.22)*hop;frame=mesh.frame(p.id,p.side,yaw);scale=Math.min(layout.w*.076,layout.h*.116)*depth*(1+(p.lv-1)*.045);width=(frame.xmax-frame.xmin)*scale;height=(frame.ymax-frame.ymin)*scale}else{height=(unitHeight[p.id]||.17)*layout.h*depth*(1+(p.lv-1)*.045);width=height*im.naturalWidth/im.naturalHeight;let maxW=layout.w*.108;if(width>maxW){height*=maxW/width;width=maxW}}render.push({p,im,x,y:y-lift,h:height,w:width,own,e,u,hop,useMesh,scale,yaw,frame})}
     render.sort((a,b)=>a.y-b.y);
-    for(let o of render){let {p,im,x,y,h,w,own,e,u,hop}=o;shadow(x,y,w,h);if(canPlace&&selectedDie>=0&&!selectedUnit&&own)ellipse(x,y,w*.55,h*.048,'#9bdbb223','#9fdfb487',Math.max(1,size*.001));ctx.save();if(e?.cls==='hit'&&u<1)ctx.filter='brightness('+(1+hop*.35)+')';ctx.drawImage(im,x-w/2,y-h,w,h);ctx.restore();
+    for(let o of render){let {p,im,x,y,h,w,own,e,u,hop,useMesh,scale,yaw,frame}=o;shadow(x,y,useMesh?scale*1.25:w,h);if(canPlace&&selectedDie>=0&&!selectedUnit&&own)ellipse(x,y,w*.55,h*.048,'#9bdbb223','#9fdfb487',Math.max(1,size*.001));ctx.save();if(e?.cls==='hit'&&u<1)ctx.filter='brightness('+(1+hop*.35)+')';if(useMesh)mesh.draw(ctx,p.id,p.side,x,y,scale,yaw);else ctx.drawImage(im,x-w/2,y-h,w,h);ctx.restore();
       // Health and level markers are engraved-size overlays, never opaque labels across the sculpted art.
       let barW=Math.min(w*.74,size*.058),barH=Math.max(2,layout.h*.004),by=y+layout.h*.006;ctx.fillStyle='#171715d8';ctx.fillRect(x-barW/2-1,by-1,barW+2,barH+2);ctx.fillStyle=own?'#87c6aa':'#d18b66';ctx.fillRect(x-barW/2,by,barW*clamp(p.hp/p.max,0,1),barH);if(p.lv>1){let n=p.lv-1;for(let k=0;k<n;k++)ellipse(x+(k-(n-1)/2)*size*.012,by+layout.h*.013,size*.0035,size*.0028,own?'#96e9c5':'#e5ad7f')}
       if(e?.number!==undefined&&u<1){ctx.save();ctx.globalAlpha=1-u;text('−'+e.number,x,y-h-layout.h*.012-u*layout.h*.03,Math.max(13,layout.h*.032),'#ffdfb1');ctx.restore()}
-      hits.push({kind:'piece',i:p.pos,p:[x,y-h*.48],r:w*.43,rect:[x-w*.5,y-h,w,h]});
+      hits.push({kind:'piece',i:p.pos,p:[x,y-h*.48],r:w*.43,rect:[useMesh?x+frame.xmin*scale:x-w*.5,y-h,w,h]});
     }
   }
   function hud(S,hits){
@@ -32,5 +32,5 @@ window.createLegionsArt=function(ctx,changed){
     let a=pos(.902,.837),b=pos(.100,.847);hits.push({kind:'action',i:0,p:a,r:layout.w*.062});hits.push({kind:'catalog',i:0,p:b,r:layout.w*.075});
     text(S.phase==='roll'?'БРОСОК':S.phase==='plan'?'БОЙ':S.phase==='battle'?'БИТВА':'···',a[0],a[1],Math.max(11,layout.h*.025),'#ebd9b2');text('ФИГУРКИ',b[0],b[1]+layout.h*.028,Math.max(9,layout.h*.018),'#d9c9a7');
   }
-  return{ready:()=>boardOK&&loaded===28&&failed===0,base,units,hud,slot,project,layout:()=>layout,images:sprites,failed:()=>failed};
+  return{ready:()=>boardOK&&(Object.keys(mesh?.meshes||{}).length===14||(loaded===28&&failed===0)),base,units,hud,slot,project,layout:()=>layout,images:sprites,failed:()=>failed};
 };
