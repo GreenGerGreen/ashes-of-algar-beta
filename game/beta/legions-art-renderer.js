@@ -4,7 +4,7 @@ window.createLegionsArt=function(ctx,changed){
   board.onload=()=>{boardOK=true;changed()};board.onerror=()=>{failed++;changed()};board.src=window.LEGIONS_BOARD_ART||'';
   for(const [key,src] of Object.entries(window.LEGIONS_SPRITE_ART||{})){const img=new Image();sprites[key]=img;img.onload=()=>{loaded++;changed()};img.onerror=()=>{failed++;changed()};img.src=src}
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));const pos=(x,y)=>[layout.x+x*layout.w,layout.y+y*layout.h];
-  const unitHeight={arvek:.177,kel:.120,mor:.179,dor:.123,sai:.177,kos:.174,ska:.178,nok:.187,ice:.198,om:.201,ser:.211,ven:.215};
+  const unitHeight={arvek:.177,kel:.168,mor:.178,dor:.167,sai:.158,kos:.18,ska:.183,nok:.187,ice:.198,om:.194,ser:.211,ven:.215,plir:.207,mount:.176};
   function resize(w,h){if(w/h<1.10){let bh=Math.min(h,w/1.48);layout={x:0,y:(h-bh)/2,w,h:bh}}else layout={x:0,y:0,w,h};return layout}
   function slot(i){let col=Math.floor(i/6),r=i%6,own=r<3,depth=own?2-r:r-3;if(depth===0)return pos([.29,.50,.71][col],own?.591:.411);let x=[.186,.313,.437,.563,.687,.814][col*2+depth-1];return pos(x,own?.688:.292)}
   function project(p,camDepth=30){let [x,y,z]=p,sx=Math.min(layout.w*.066,layout.h*.118),sy=layout.h*.079;let zz=1+z*.014;return[layout.x+layout.w*.5+x*sx*zz,layout.y+layout.h*.49+z*sy-y*layout.h*.071,camDepth-z*.40-y*.87,layout.h*.103*zz]}
@@ -32,5 +32,5 @@ window.createLegionsArt=function(ctx,changed){
     let a=pos(.902,.837),b=pos(.100,.847);hits.push({kind:'action',i:0,p:a,r:layout.w*.062});hits.push({kind:'catalog',i:0,p:b,r:layout.w*.075});
     text(S.phase==='roll'?'БРОСОК':S.phase==='plan'?'БОЙ':S.phase==='battle'?'БИТВА':'···',a[0],a[1],Math.max(11,layout.h*.025),'#ebd9b2');text('ФИГУРКИ',b[0],b[1]+layout.h*.028,Math.max(9,layout.h*.018),'#d9c9a7');
   }
-  return{ready:()=>boardOK&&loaded+failed>=Object.keys(sprites).length&&loaded>0,base,units,hud,slot,project,layout:()=>layout,images:sprites,failed:()=>failed};
+  return{ready:()=>boardOK&&loaded===28&&failed===0,base,units,hud,slot,project,layout:()=>layout,images:sprites,failed:()=>failed};
 };
