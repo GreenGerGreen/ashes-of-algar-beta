@@ -928,7 +928,15 @@ host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.st
 function dispose(){canvas.remove();try{releaseFocus();if(focusProgram){gl.deleteBuffer(focusProgram.buf);gl.deleteProgram(focusProgram.program)}gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}}
 return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition,reserve,opened=[],coreOrientation}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);let activeScale=Math.pow(.62,phase),zoomScale=assembly?activeScale+(1-activeScale)*ease(clamp((assembly.progress-.46)/.51)):activeScale;
 // Restrained camera breathing during the existing shot; no new camera target.
-if(assembly&&!assembly.settled)zoomScale*=1-.018*Math.sin(Math.PI*clamp(assembly.progress));
+if(assembly?.plan){
+ let plan=assembly.plan,ms=assembly.elapsed??0,radius=1.24;
+ for(let entry of plan.entries.flat())radius=Math.max(radius,finalFlightDistance(plan,entry,ms)+1.24*Math.pow(.62,entry.layer));
+ let projected=3.9*radius/Math.sqrt(Math.max(.5,3.9*3.9-radius*radius));
+ let fit=Math.max(1,projected*S/Math.max(1,Math.min(W,H)*.43));
+ if(ms<plan.openEnd)zoomScale=activeScale+(fit-activeScale)*ease(clamp(ms/plan.openEnd));
+ else zoomScale=1+(fit-1)*(1-ease(clamp((ms-plan.finish)/190)));
+ if(assembly.settled)zoomScale=1;
+}else if(assembly&&!assembly.settled)zoomScale*=1-.018*Math.sin(Math.PI*clamp(assembly.progress));
 gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(phase<2&&!assembly)coreBasis=null;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
 function flightSeed(slot,salt=0){let a=Math.sin((slot+1)*127.1+salt*73.9)*43758.5453;return a-Math.floor(a)}
@@ -972,11 +980,41 @@ function contactReactions(tt,ss){
  }
  return tt.map(t=>{let r=reaction.get(t.slot);return r?{...t,lift:(t.lift||0)+r.lift,contactPower:r.light,seatPulse:Math.max(t.seatPulse||0,r.impact*.75)}:t})
 }
-function closingWave(l,ms){
- let tt=closed(l),order=flightOrder(l.slots,19),source=order.reduce((a,b)=>{let arrival=s=>order.indexOf(s)/Math.max(1,order.length-1)*.21+.65+.13*flightSeed(s,27);return arrival(b)>arrival(a)?b:a},order[0]),d=l.slots.map(()=>Infinity),q=[source],edges=perimeterLinks(l.slots);
+function closingWave(l,ms,lastSlot=null){
+ let tt=closed(l),order=flightOrder(l.slots,19),source=lastSlot??order.reduce((a,b)=>{let arrival=s=>order.indexOf(s)/Math.max(1,order.length-1)*.21+.65+.13*flightSeed(s,27);return arrival(b)>arrival(a)?b:a},order[0]),d=l.slots.map(()=>Infinity),q=[source],edges=perimeterLinks(l.slots);
  d[source]=0;
  for(let j=0;j<q.length;j++)for(let e of edges){let n=e.a===q[j]?e.b:e.b===q[j]?e.a:-1;if(n>=0&&!Number.isFinite(d[n])){d[n]=d[q[j]]+1;q.push(n)}}
  return tt.map(t=>{let f=clamp((ms-7170-d[t.slot]*95)/460);let pulse=Math.sin(Math.PI*f),tail=ease(clamp((ms-7170-d[t.slot]*95)/460));return {...t,wavePower:1.10*pulse+.30*tail,contactPower:.92*pulse+.20*tail}});
+}
+function finalFlightDistance(plan,entry,ms){
+ let parked=plan.park[entry.layer],scale=Math.pow(.62,entry.layer);
+ if(ms<plan.openEnd){
+  let initial=entry.layer===2?.29*.61*scale:parked;
+  let delay=entry.layer===2?(entry.slot%5)*45:0;
+  let f=clamp((ms-delay)/(plan.openEnd-delay));
+  return initial+(parked-initial)*ease(f)
+ }
+ if(ms<=entry.start)return parked;
+ let f=clamp((ms-entry.start)/entry.duration),q=f-.20*Math.sin(Math.PI*f)*f*(1-f);
+ let e=q*q*q*(10+q*(-15+6*q));return parked*(1-e)
+}
+function mixedFinalTiles(l,layer,plan,ms){
+ let scale=Math.pow(.62,layer),orbit=clamp((ms-plan.openEnd)/(plan.mixEnd-plan.openEnd)),env=Math.sin(Math.PI*orbit);
+ let groupAxis=plan.axes[layer],groupAngle=(layer===1?-1:1)*(.73+layer*.12)*env;
+ let secondAxis=unit(v(.75,.16,layer===1?-.61:.61)),secondAngle=.29*Math.sin(orbit*T)*env;
+ return closed(l).map(t=>{
+  let entry=plan.entries[layer][t.slot],distance=finalFlightDistance(plan,entry,ms);
+  let mat=t.matrix.slice(),normal=t.normal.slice();
+  if(env>.00001&&ms<plan.mixEnd){
+   let jitter=.035*Math.sin(entry.jitter+orbit*T)*env,axis=mat.slice(0,3);
+   mat=[0,3,6].flatMap(j=>rotateVector(mat.slice(j,j+3),axis,jitter));
+   mat=[0,3,6].flatMap(j=>rotateVector(rotateVector(mat.slice(j,j+3),groupAxis,groupAngle),secondAxis,secondAngle));
+   normal=mat.slice(6,9)
+  }
+  let f=clamp((ms-entry.start)/entry.duration),flight=clamp(distance/plan.park[layer]);
+  return {...t,matrix:mat,normal,travel:distance/scale,flight,solidFlight:true,returning:ms>=plan.mixEnd,
+   arrivedFor:ms-entry.end,seatPulse:f>.92&&f<1?Math.sin((f-.92)/.08*Math.PI)*.65:0,lift:0,extra:Z}
+ })
 }
 function coreIgnition(ms){
  let pulse=(center,width)=>Math.exp(-Math.pow((ms-center)/width,2));
@@ -995,7 +1033,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
  last=null;let radialTravel=mechanical?.travel??(compact?.70:1.22)*ease(fly),aperture=mechanical?.aperture??1,apertureSlot=mechanical?.hole??-1;
  function included(n){return true} // Per-fragment clipping preserves rear portions of edge sectors.
  function offset(n,travel=radialTravel){return mul(n,travel*scale)}
- function faceAlpha(t){return alpha*(Number.isFinite(t.flight)?1-ease(clamp((t.flight-(t.returning?.86:.60))/(t.returning?.135:.38))):1)}
+ function faceAlpha(t){return alpha*(t.solidFlight?1:Number.isFinite(t.flight)?1-ease(clamp((t.flight-(t.returning?.86:.60))/(t.returning?.135:.38))):1)}
  // Natural seams are defined solely by the cast plate profiles.
  // No extra wire-frame lips or rails are drawn through the open gaps.
  function tile(t){
@@ -1025,7 +1063,6 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
  if(t.fixed){
   let actuator=Math.max(t.jamPower||0,mechanical?.actuator||0);
   let stroke=.021*actuator*(.65+.35*Math.sin(time*.021+seed*T));
-  if(actuator>.015&&radialTravel>.04){draw(pistons.body,mat,p,0,alpha,seed,cavity);draw(pistons.rod,mat,add(p,mul(t.normal,-stroke*scale)),0,alpha,seed,cavity)}
   draw(pistons.head,mat,add(p,mul(t.normal,-stroke*scale)),0,alpha,seed,cavity)
  }if(k){let g=gems[k],light=Math.max(t.resonant?2.16+.50*(1-(t.runeFresh??1))+1.16*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if((t.rejectPulse||0)>.005&&cavity<.1)flashes.push({mesh:m.flashes[k],mat,p,power:t.rejectPulse,seed});glass.push({depth:dot(t.normal,F),crown:g.glass,args})}}if(fading){blend(true);let entries=ss.map((s,i)=>({s,i})).sort((a,b)=>dot(a.s.normal,F)*(1.12+(map.get(a.i)?.travel??radialTravel))-dot(b.s.normal,F)*(1.12+(map.get(b.i)?.travel??radialTravel)));for(let {s,i} of entries){let t=map.get(i);if(t)tile(t)}for(let t of tt.filter(t=>t.sliding))tile(t)}else{for(let t of tt.slice().sort((a,b)=>dot(b.normal,F)-dot(a.normal,F)))tile(t);}if(cavity<.4){for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],M(s.matrix),offset(s.normal),.7,alpha)}}blend(true);glass.sort((a,b)=>a.depth-b.depth);for(let g of glass){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);draw(g.crown,...g.args);gl.disable(gl.CULL_FACE)}blend(false);if(flashes.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let f of flashes)draw(f.mesh,f.mat,f.p,f.power,alpha,f.seed,0);blend(false)}
  // A short, depth-tested arc joins the two actual recessed channel
@@ -1119,7 +1156,24 @@ function drawRearFocus(previous,current){
   gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);last=null;
  }
 }
-if(assembly&&assembly.layers.length===3){
+if(assembly&&assembly.layers.length===3&&assembly.plan){
+ let plan=assembly.plan,ls=assembly.layers,ms=assembly.elapsed??0,pulse=3.35*(.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034));
+ let l0=physical(ls[0],0),l1=physical(ls[1],1),l2=physical(ls[2],2);
+ if(ms>=plan.finish||assembly.settled){
+  let activation=assembly.settled?1:ease(clamp((ms-plan.finalStart)/540));
+  let waveTime=7170+ms-plan.finalStart;
+  l0.mechanical={travel:0,edgePower:activation*(.38+.09*Math.sin(time*.0024))};
+  shell(l0,closingWave(l0,waveTime,plan.lastOuter),[],pulse*activation,0,l1);
+  finalRays(ls[0],pulse*activation*(1+.35*Math.exp(-Math.pow((ms-plan.finalStart-340)/190,2))));return true
+ }
+ l2.mechanical={travel:0,edgePower:.80};l1.mechanical={travel:0,edgePower:.88};l0.mechanical={travel:0,edgePower:.96};
+ let ignition=coreIgnition(ms);
+ let mixed=[l0,l1,l2].map((l,i)=>contactReactions(mixedFinalTiles(l,i,plan,ms),l.slots));
+ shell(l2,mixed[2],[],0,0,null,null,true,'all',l1);
+ coreDraw(l2.scale*1.10,ignition.light,ignition.shake);
+ shell(l1,mixed[1],[],0,0,l2,null,true,'all',l0);
+ shell(l0,mixed[0],[],0,0,l1,null,true);
+}else if(assembly&&assembly.layers.length===3){
  let ls=assembly.layers,p=assembly.progress,ms=assembly.elapsed??p*7100,pulse=3.35*(.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034)),power=ease((p-.90)/.10)*pulse;
  let done=assembly.settled||p>=.999;
  let l0=physical(ls[0],0),l1=physical(ls[1],1),l2=physical(ls[2],2);
