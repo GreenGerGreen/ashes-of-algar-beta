@@ -1,4 +1,34 @@
 /* Resonator: cast copper, machined brass and recessed physical guides. */
+window.algarResonatorCamera=(()=>{
+ const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+ function finalFlightDistance(plan,entry,ms){
+ let parked=plan.park[entry.layer],scale=Math.pow(.62,entry.layer);
+ if(ms<plan.openEnd){
+  let initial=entry.layer===2?.29*.61*scale:parked;
+  let delay=entry.layer===2?(entry.slot%5)*45:0;
+  let f=clamp((ms-delay)/(plan.openEnd-delay));
+  return initial+(parked-initial)*ease(f)
+ }
+ if(ms<=entry.start)return parked;
+ let f=clamp((ms-entry.start)/entry.duration),q=f-.20*Math.sin(Math.PI*f)*f*(1-f);
+ let e=q*q*q*(10+q*(-15+6*q));return parked*(1-e)
+}
+
+ function divisor(phase,S,W,H,assembly){
+  let activeScale=Math.pow(.62,phase);
+  if(!assembly)return activeScale;
+  if(assembly.settled)return 1;
+  let plan=assembly.plan,ms=assembly.elapsed??0;
+  if(!plan)return activeScale+(1-activeScale)*ease(clamp((assembly.progress-.46)/.51));
+  let radius=1.24;
+  for(let entry of plan.entries.flat())radius=Math.max(radius,finalFlightDistance(plan,entry,ms)+1.24*Math.pow(.62,entry.layer));
+  let projected=3.9*radius/Math.sqrt(Math.max(.5,3.9*3.9-radius*radius));
+  let fit=Math.max(1,projected*S/Math.max(1,Math.min(W,H)*.43));
+  if(ms<plan.openEnd)return activeScale+(fit-activeScale)*ease(ms/plan.openEnd);
+  return 1+(fit-1)*(1-ease((ms-plan.finish)/190));
+ }
+ return {divisor,flightDistance:finalFlightDistance};
+})();
 window.createAlgarSlidingRenderer=function(host){
 'use strict';
 const canvas=document.createElement('canvas');canvas.className='resonator-render';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
@@ -937,17 +967,7 @@ let lost=false,verifiedFrame=false;canvas.addEventListener('webglcontextlost',e=
 // Attach only after all initialization succeeds. The overlay canvas stays above the model.
 host.parentNode.insertBefore(canvas,host);host.style.position='relative';host.style.zIndex='1';
 function dispose(){canvas.remove();try{releaseFocus();if(focusProgram){gl.deleteBuffer(focusProgram.buf);gl.deleteProgram(focusProgram.program)}gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}}
-return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition,reserve,opened=[],coreOrientation}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);let activeScale=Math.pow(.62,phase),zoomScale=assembly?activeScale+(1-activeScale)*ease(clamp((assembly.progress-.46)/.51)):activeScale;
-// Restrained camera breathing during the existing shot; no new camera target.
-if(assembly?.plan){
- let plan=assembly.plan,ms=assembly.elapsed??0,radius=1.24;
- for(let entry of plan.entries.flat())radius=Math.max(radius,finalFlightDistance(plan,entry,ms)+1.24*Math.pow(.62,entry.layer));
- let projected=3.9*radius/Math.sqrt(Math.max(.5,3.9*3.9-radius*radius));
- let fit=Math.max(1,projected*S/Math.max(1,Math.min(W,H)*.43));
- if(ms<plan.openEnd)zoomScale=activeScale+(fit-activeScale)*ease(clamp(ms/plan.openEnd));
- else zoomScale=1+(fit-1)*(1-ease(clamp((ms-plan.finish)/190)));
- if(assembly.settled)zoomScale=1;
-}else if(assembly&&!assembly.settled)zoomScale*=1-.018*Math.sin(Math.PI*clamp(assembly.progress));
+return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost||gl.isContextLost())return false;let {W,H,S,CX,CY,view,slots,tiles,targets,opening,time,phase,inner,assembly,holeIndex,transition,reserve,opened=[],coreOrientation}=o;if(!W||!H)return true;let dpi=Math.min(devicePixelRatio||1,o.renderScale||1.1,1.1),w=Math.round(W*dpi),h=Math.round(H*dpi);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix3fv(U.uView,false,view);gl.uniform2f(U.uSize,W,H);gl.uniform2f(U.uCenter,2*CX/W-1,1-2*CY/H);let activeScale=Math.pow(.62,phase),zoomScale=Number.isFinite(o.cameraDivisor)&&o.cameraDivisor>0?o.cameraDivisor:window.algarResonatorCamera.divisor(phase,S,W,H,assembly);
 gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(phase<2&&!assembly)coreBasis=null;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
 function flightSeed(slot,salt=0){let a=Math.sin((slot+1)*127.1+salt*73.9)*43758.5453;return a-Math.floor(a)}
@@ -997,18 +1017,7 @@ function closingWave(l,ms,lastSlot=null){
  for(let j=0;j<q.length;j++)for(let e of edges){let n=e.a===q[j]?e.b:e.b===q[j]?e.a:-1;if(n>=0&&!Number.isFinite(d[n])){d[n]=d[q[j]]+1;q.push(n)}}
  return tt.map(t=>{let f=clamp((ms-7170-d[t.slot]*95)/460);let pulse=Math.sin(Math.PI*f),tail=ease(clamp((ms-7170-d[t.slot]*95)/460));return {...t,wavePower:1.10*pulse+.30*tail,contactPower:.92*pulse+.20*tail}});
 }
-function finalFlightDistance(plan,entry,ms){
- let parked=plan.park[entry.layer],scale=Math.pow(.62,entry.layer);
- if(ms<plan.openEnd){
-  let initial=entry.layer===2?.29*.61*scale:parked;
-  let delay=entry.layer===2?(entry.slot%5)*45:0;
-  let f=clamp((ms-delay)/(plan.openEnd-delay));
-  return initial+(parked-initial)*ease(f)
- }
- if(ms<=entry.start)return parked;
- let f=clamp((ms-entry.start)/entry.duration),q=f-.20*Math.sin(Math.PI*f)*f*(1-f);
- let e=q*q*q*(10+q*(-15+6*q));return parked*(1-e)
-}
+const finalFlightDistance=window.algarResonatorCamera.flightDistance;
 function mixedFinalTiles(l,layer,plan,ms){
  let scale=Math.pow(.62,layer),orbit=clamp((ms-plan.openEnd)/(plan.mixEnd-plan.openEnd)),env=Math.sin(Math.PI*orbit);
  let groupAxis=plan.axes[layer],groupAngle=(layer===1?-1:1)*(1.02+layer*.17)*env;
