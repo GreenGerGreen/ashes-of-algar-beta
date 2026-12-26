@@ -112,7 +112,7 @@ footer button{border-radius:11px 4px;box-shadow:inset 0 0 0 2px #0b1c20,inset 0 
 @media(max-width:600px){#devPreview{gap:4px}#devPreview button{font-size:11px;padding:5px 8px;min-height:32px}#devPreview .dev-label{display:none}#devPreview #devState{flex-basis:100%;text-align:center}}
 /* Rémy's workshop — approved second artwork, original 1881 × 836.
    Keep the art behind the entire interface. No blur or duplicated platform. */
-body{background-color:#071019;background-image:url("assets/locations/resonator-remy-workshop.webp?v=534"),linear-gradient(#071019e8,#071019e8),url("assets/locations/resonator-remy-workshop.webp?v=534");background-position:center bottom,center bottom,center bottom;background-size:cover,cover,cover;background-repeat:no-repeat}
+body{background-color:#071019;background-image:url("assets/locations/resonator-remy-workshop.webp?v=534");background-position:center bottom;background-size:cover;background-repeat:no-repeat}
 #depthAtmosphere{background:transparent}
 body{isolation:isolate}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
@@ -256,27 +256,39 @@ let workshopCamera=null,lastBackdropZoom=-1,lastBackdropKey='',cameraDivisor=1;
 let workshopPlatformX=0,workshopPlatformRX=1,workshopPlatformRY=1;
 function currentAssembly(t){return assemblyAt?{layers:savedLayers,progress:clamp(assemblyElapsed(t)/(assemblyPlan?.finish??7100),0,1),elapsed:assemblyElapsed(t),plan:assemblyPlan,settled:assembled}:null}
 function sharedCameraDivisor(layer,size,w,h,assembly){
- return window.algarResonatorCamera?.divisor(layer,size,w,h,assembly)??(assembly?.settled?1:Math.pow(.62,layer))
+ let requested=window.algarResonatorCamera?.divisor(layer,size,w,h,assembly)??(assembly?.settled?1:Math.pow(.62,layer));
+ // Never pull back beyond the widest shot covered by the original art.
+ // Bound the actual optical camera, not the backdrop independently.
+ let c=workshopCamera,minZoom=c?Math.max(1,c.viewportW/c.width,c.viewportH/c.height):1;
+ return Math.min(requested,Math.max(.0001,size/(Math.max(1,workshopBase)*minZoom)))
 }
 function updateWorkshopBackdrop(z,panX=workshopCX,panY=workshopCY){
  if(!workshopCamera||!Number.isFinite(z)||z<=0)return;
  let c=workshopCamera,dx=panX-workshopCX,dy=panY-workshopCY;
- let left=c.anchorX+(c.left-c.anchorX)*z+dx,top=c.anchorY+(c.top-c.anchorY)*z+dy;
+ z=Math.max(z,1,c.viewportW/c.width,c.viewportH/c.height);
+ const imageW=c.width*z,imageH=c.height*z;
+ const idealLeft=c.anchorX+(c.left-c.anchorX)*z,idealTop=c.anchorY+(c.top-c.anchorY)*z;
+ // Clamp the camera's pan to the rectangle of the painted scene.
+ // Apply the same correction to the 3D centre.
+ let left=clamp(idealLeft+dx,Math.min(0,c.viewportW-imageW),0);
+ let top=clamp(idealTop+dy,Math.min(0,c.viewportH-imageH),0);
+ const boundedCenter={x:workshopCX+left-idealLeft,y:workshopCY+top-idealTop};
  workshopGround=top+c.height*z*.762-c.sceneTop;
  workshopPlatformX=left+c.width*z*.503-c.sceneLeft;
  workshopPlatformRX=c.width*z*.285;workshopPlatformRY=c.height*z*.070;
  let key=[z.toFixed(5),left.toFixed(2),top.toFixed(2)].join(':');lastBackdropZoom=z;
- if(key===lastBackdropKey)return;lastBackdropKey=key;
- let style=document.body.style,sz=(c.width*z).toFixed(2)+'px '+(c.height*z).toFixed(2)+'px',pos=left.toFixed(2)+'px '+top.toFixed(2)+'px';
+ if(key===lastBackdropKey)return boundedCenter;lastBackdropKey=key;
+ let style=document.body.style,sz=imageW+'px '+imageH+'px',pos=left+'px '+top+'px';
  // The distant wall may be softer, but its features do not shift or
  // change size relative to the table. Both use the same camera projection.
- style.backgroundSize=sz+', cover, cover';style.backgroundPosition=pos+', center bottom, center bottom';
+ style.backgroundSize=sz;style.backgroundPosition=pos;
  let horizon=top+c.height*z*.69;
  style.setProperty('--wall-size',sz);style.setProperty('--wall-pos',pos);
  style.setProperty('--wall-solid',Math.max(0,horizon-c.height*z*.17).toFixed(2)+'px');
  style.setProperty('--wall-fade',Math.max(1,horizon-c.height*z*.025).toFixed(2)+'px');
  style.setProperty('--wall-blur',(Math.max(0,z-1)*1.5).toFixed(2)+'px');
  style.setProperty('--wall-opacity',String(clamp((z-1)*4,0,1)));
+ return boundedCenter;
 }
 let triedLegacy=false;
 function makeLegacyRenderer(){if(triedLegacy)return null;triedLegacy=true;try{return window.createAlgarSlidingFallback?.(canvas)||null}catch(e){console.warn('Legacy renderer unavailable',e);return null}}
@@ -469,7 +481,7 @@ CX=clamp((vw-artW)*.5+artW*.503-(r.left||0),W*.20,W*.80);
 workshopGround=clamp(vh-artH*(1-.762)-(r.top||0),H*.48,H*.98);
 let gap=Math.max(3,H*.013);workshopBase=Math.max(24,Math.min(W*.31,H*.362,(workshopGround-H*.045-gap)/2.36));
 CY=workshopGround-1.17*workshopBase-gap;workshopCX=CX;workshopCY=CY;S=workshopBase/(1+opening*.28);
-workshopCamera={left:(vw-artW)*.5,top:vh-artH,width:artW,height:artH,anchorX:(r.left||0)+workshopCX,anchorY:(r.top||0)+workshopCY,sceneLeft:r.left||0,sceneTop:r.top||0};lastBackdropKey='';cameraDivisor=sharedCameraDivisor(phase,S,W,H,currentAssembly(performance.now()));updateWorkshopBackdrop(S/(workshopBase*cameraDivisor));}
+workshopCamera={left:(vw-artW)*.5,top:vh-artH,width:artW,height:artH,anchorX:(r.left||0)+workshopCX,anchorY:(r.top||0)+workshopCY,sceneLeft:r.left||0,sceneTop:r.top||0,viewportW:vw,viewportH:vh};lastBackdropKey='';cameraDivisor=sharedCameraDivisor(phase,S,W,H,currentAssembly(performance.now()));let bounded=updateWorkshopBackdrop(S/(workshopBase*cameraDivisor));if(bounded){CX=bounded.x;CY=bounded.y}}
 let audioBus=null,roomSend=null,roomVerb=null,roomReturn=null,drone=null,rotateSoundAt=-Infinity,sequenceCues=new Set(),musicLevel=.21,movePan=null,fxSerial=0;
 const music=$('resonatorMusic');let musicPending=false,soundClosed=false;
 const soundBank=new Map();
@@ -717,7 +729,7 @@ function frame(t){let dt=previousFrame?t-previousFrame:16.7;previousFrame=t;if(d
  let centerMix=transitionStart?shotSide*(1-opening):cloudMix;
  CX=workshopCX+(W*.5-workshopCX)*centerMix;CY=workshopCY+(H*.5-workshopCY)*centerMix;
  cameraDivisor=sharedCameraDivisor(phase,S,W,H,currentAssembly(t));
- updateWorkshopBackdrop(S/(base*cameraDivisor),CX,CY);
+ let bounded=updateWorkshopBackdrop(S/(base*cameraDivisor),CX,CY);if(bounded){CX=bounded.x;CY=bounded.y}
  if(transitionStart){let f=((t-transitionStart)*calibrationSpeed()-FOCUS_MS)/TUNE_MS;if(f>0&&f<1)CY+=Math.sin(t*.039)*S*.0035*Math.sin(Math.PI*f)}
  if(assemblyAt){let ms=assemblyElapsed(t),f=clamp((ms-surgeTime())/820,0,1);CY-=S*.065*slideProgress(f);if(assembled)CY-=S*.018*Math.sin((ms-(assemblyPlan?.end??ASSEMBLY_MS))*.0015)}
  if(renderDirty||active||t-lastPaint>=32){draw(t);lastPaint=t;renderDirty=false}if(!win&&!move&&complete()&&!gesture&&!cam?.lock&&!zoomAt)advance();if(paintAirMist)paintAirMist(t);if(thoughtUntil&&t>=thoughtUntil){thoughtUntil=0;$('thought').hidden=true}
