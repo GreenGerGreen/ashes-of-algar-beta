@@ -14,6 +14,13 @@ window.algarResonatorCamera=(()=>{
  let e=q*q*q*(10+q*(-15+6*q));return parked*(1-e)
 }
 
+ function cloudRadius(plan,ms){
+  if(!plan)return 1.24;
+  let radius=1.24;
+  for(let entry of plan.entries.flat())radius=Math.max(radius,finalFlightDistance(plan,entry,ms)+1.27*Math.pow(.62,entry.layer)+.025);
+  return radius
+ }
+ function projectedRadius(radius){return 3.9*radius/Math.sqrt(Math.max(.01,3.9*3.9-radius*radius))}
  function divisor(phase,S,W,H,assembly){
   let activeScale=Math.pow(.62,phase);
   if(!assembly)return activeScale;
@@ -27,7 +34,7 @@ window.algarResonatorCamera=(()=>{
   if(ms<plan.openEnd)return activeScale+(fit-activeScale)*ease(ms/plan.openEnd);
   return 1+(fit-1)*(1-ease((ms-plan.finish)/190));
  }
- return {divisor,flightDistance:finalFlightDistance};
+ return {divisor,flightDistance:finalFlightDistance,cloudRadius,projectedRadius};
 })();
 window.createAlgarSlidingRenderer=function(host){
 'use strict';
@@ -1180,6 +1187,14 @@ function drawRearFocus(previous,current){
 if(assembly&&assembly.layers.length===3&&assembly.plan){
  let plan=assembly.plan,ls=assembly.layers,ms=assembly.elapsed??0,pulse=3.35*(.83+.11*Math.sin(time*.00215)+.06*Math.sin(time*.0034));
  let l0=physical(ls[0],0),l1=physical(ls[1],1),l2=physical(ls[2],2);
+ if((assembly.liftProgress??1)<1){
+  // The already dispersed outer shells remain outside the opening shot.
+  // Lift the closed inner shell before the complete cloud becomes visible.
+  l2.mechanical={travel:.29*.61,edgePower:.65};
+  shell(l2,closed(l2),[],0,0,null,null,false,'all',l1);
+  coreDraw(l2.scale*1.10,1.10+.20*assembly.liftProgress);
+  return true
+ }
  if(ms>=plan.finish||assembly.settled){
   let activation=assembly.settled?1:ease(clamp((ms-plan.finalStart)/540));
   let waveTime=7170+ms-plan.finalStart;
