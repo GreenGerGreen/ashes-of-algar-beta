@@ -112,11 +112,11 @@ footer button{border-radius:11px 4px;box-shadow:inset 0 0 0 2px #0b1c20,inset 0 
 @media(max-width:600px){#devPreview{gap:4px}#devPreview button{font-size:11px;padding:5px 8px;min-height:32px}#devPreview .dev-label{display:none}#devPreview #devState{flex-basis:100%;text-align:center}}
 /* Rémy's workshop — approved second artwork, original 1881 × 836.
    Keep the art behind the entire interface. No blur or duplicated platform. */
-body{background-color:#071019;background-image:url("assets/locations/resonator-remy-workshop.webp?v=534");background-position:center bottom;background-size:cover;background-repeat:no-repeat}
+body{background-color:#071019;background-image:var(--workshop-art,url("assets/locations/resonator-remy-workshop.webp?v=534"));background-position:center bottom;background-size:cover;background-repeat:no-repeat}
 #depthAtmosphere{background:transparent}
 body{isolation:isolate}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
- background-image:url("assets/locations/resonator-remy-workshop.webp?v=534");
+ background-image:var(--workshop-art,url("assets/locations/resonator-remy-workshop.webp?v=534"));
  background-repeat:no-repeat;background-size:var(--wall-size,cover);
  background-position:var(--wall-pos,center bottom);
  mask-image:linear-gradient(to bottom,#000 0,#000 var(--wall-solid,52%),transparent var(--wall-fade,68%));
@@ -255,6 +255,11 @@ function awakenFinal(){if(phase!==2||finalActive||secured.size<2)return;
 }
 let W=0,H=0,S=1,CX=0,CY=0,phase=0,board=[],orientations=[],historyMoves=[],moveCount=0,view=I.slice(),gesture=null,move=null,cam=null,last=0,opening=0,openTarget=0,win=false,sound=true,audio=null,doneSent=false,notice='',noticeUntil=0,ui='',detail=null,celebrateAt=0;
 let workshopBase=1,workshopGround=0,workshopCX=0,workshopCY=0,calibrationShot=null,shotSide=0;
+const workshopProfiles={
+ legacy:{url:'assets/locations/resonator-remy-workshop.webp?v=534',width:1881,height:836,px:.503,py:.762,rx:.285,ry:.070,horizon:.69},
+ wide:{url:'assets/locations/resonator-remy-workshop-wide.webp?v=1',width:3840,height:2161,px:.502,py:.837,rx:.085,ry:.028,horizon:.812}
+};
+let workshopArt=workshopProfiles.legacy;
 let workshopCamera=null,lastBackdropZoom=-1,lastBackdropKey='',cameraDivisor=1;
 let workshopPlatformX=0,workshopPlatformRX=1,workshopPlatformRY=1;
 function finalFraming(c,base,w,h,assembly){
@@ -270,7 +275,7 @@ function finalFraming(c,base,w,h,assembly){
  // The art itself must never go outside its edges; pan the same artwork
  // to keep the painted platform at the bottom of the widest frame.
  const nominalTop=c.anchorY+(c.top-c.anchorY)*z;
- const targetTop=clamp(c.sceneTop+c.wideGround-c.height*z*.762,Math.min(0,c.viewportH-c.height*z),0);
+ const targetTop=clamp(c.sceneTop+c.wideGround-c.height*z*workshopArt.py,Math.min(0,c.viewportH-c.height*z),0);
  const panY=workshopCY+(targetTop-nominalTop)*lift*(1-restore);
  return {z,panY,projected,lift,restore,clearance,topMargin};
 }
@@ -311,16 +316,16 @@ function updateWorkshopBackdrop(z,panX=workshopCX,panY=workshopCY){
  let left=clamp(idealLeft+dx,Math.min(0,c.viewportW-imageW),0);
  let top=clamp(idealTop+dy,Math.min(0,c.viewportH-imageH),0);
  const boundedCenter={x:workshopCX+left-idealLeft,y:workshopCY+top-idealTop};
- workshopGround=top+c.height*z*.762-c.sceneTop;
- workshopPlatformX=left+c.width*z*.503-c.sceneLeft;
- workshopPlatformRX=c.width*z*.285;workshopPlatformRY=c.height*z*.070;
+ workshopGround=top+c.height*z*workshopArt.py-c.sceneTop;
+ workshopPlatformX=left+c.width*z*workshopArt.px-c.sceneLeft;
+ workshopPlatformRX=c.width*z*workshopArt.rx;workshopPlatformRY=c.height*z*workshopArt.ry;
  let key=[z.toFixed(5),left.toFixed(2),top.toFixed(2)].join(':');lastBackdropZoom=z;
  if(key===lastBackdropKey)return boundedCenter;lastBackdropKey=key;
  let style=document.body.style,sz=imageW+'px '+imageH+'px',pos=left+'px '+top+'px';
  // The distant wall may be softer, but its features do not shift or
  // change size relative to the table. Both use the same camera projection.
  style.backgroundSize=sz;style.backgroundPosition=pos;
- let horizon=top+c.height*z*.69;
+ let horizon=top+c.height*z*workshopArt.horizon;
  style.setProperty('--wall-size',sz);style.setProperty('--wall-pos',pos);
  style.setProperty('--wall-solid',Math.max(0,horizon-c.height*z*.17).toFixed(2)+'px');
  style.setProperty('--wall-fade',Math.max(1,horizon-c.height*z*.025).toFixed(2)+'px');
@@ -513,15 +518,15 @@ function draw(t){
  if(!ok){ctx.save();if(opening>0)ctx.globalAlpha=1-slideProgress(clamp((opening-.06)/.84,0,1));if(assemblyAt&&savedLayers[0]){let prev=slots;slots=savedLayers[0].slots;fallback(savedLayers[0].tiles);slots=prev}else fallback(tileList);ctx.restore()}
  if(assemblyAt&&savedLayers[0]&&(assembled||assemblyElapsed(t)>surgeTime())){if(!ok||!detail?.rays)finalResonanceGlow(t);}else if(!introAt&&!zoomAt&&!assemblyAt&&!transitionStart)overlay(t);
 }
-function size(){renderDirty=true;let r=canvas.getBoundingClientRect();W=r.width;H=r.height;let d=Math.min(devicePixelRatio||1,1.35);canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);const vw=window.innerWidth||document.documentElement?.clientWidth||W,vh=window.innerHeight||document.documentElement?.clientHeight||H,scale=Math.max(vw/1881,vh/836),wideW=1881*scale,wideH=836*scale,artW=wideW*ART_RESERVE,artH=wideH*ART_RESERVE;
+function size(){renderDirty=true;let r=canvas.getBoundingClientRect();W=r.width;H=r.height;let d=Math.min(devicePixelRatio||1,1.35);canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);const vw=window.innerWidth||document.documentElement?.clientWidth||W,vh=window.innerHeight||document.documentElement?.clientHeight||H,scale=Math.max(vw/workshopArt.width,vh/workshopArt.height),wideW=workshopArt.width*scale,wideH=workshopArt.height*scale,artW=wideW*ART_RESERVE,artH=wideH*ART_RESERVE;
 // The uncropped background is the widest camera frame. The normal
 // puzzle uses a tighter composition, with enough room reserved for
 // all 44 parts above the tabletop in the final shot.
-const sceneTop=r.top||0,sceneLeft=r.left||0,wideTop=clamp(sceneTop+H*.84-wideH*.762,Math.min(0,vh-wideH),0);
-const wideGround=wideTop+wideH*.762-sceneTop;
-const artTop=clamp(sceneTop+H*.87-artH*.762,Math.min(0,vh-artH),0);
-CX=clamp((vw-artW)*.5+artW*.503-sceneLeft,W*.20,W*.80);
-workshopGround=artTop+artH*.762-sceneTop;
+const sceneTop=r.top||0,sceneLeft=r.left||0,wideTop=clamp(sceneTop+H*.84-wideH*workshopArt.py,Math.min(0,vh-wideH),0);
+const wideGround=wideTop+wideH*workshopArt.py-sceneTop;
+const artTop=clamp(sceneTop+H*.87-artH*workshopArt.py,Math.min(0,vh-artH),0);
+CX=clamp((vw-artW)*.5+artW*workshopArt.px-sceneLeft,W*.20,W*.80);
+workshopGround=artTop+artH*workshopArt.py-sceneTop;
 const gap=Math.max(5,H*.018),maxCloudProjection=window.algarResonatorCamera?.projectedRadius(2.85)??4.18;
 // Use a conservative clearance below every part and above the UI.
 const safeSpan=Math.min(W*.88,Math.max(10,wideGround-H*.085-H*.075));
@@ -882,6 +887,19 @@ function initAirMist(){
  }catch(e){console.warn('Atmosphere unavailable',e);return null}
 }
 const paintAirMist=initAirMist();
-new ResizeObserver(size).observe(canvas);size();reset();startSound();requestAnimationFrame(frame);
+// Preload before opening the camera so the artwork and geometry agree.
+let workshopStarted=false;
+function startWorkshop(profile){
+ if(workshopStarted)return;workshopStarted=true;workshopArt=profile;
+ document.body.style.setProperty('--workshop-art','url("'+profile.url+'")');
+ new ResizeObserver(size).observe(canvas);size();reset();startSound();requestAnimationFrame(frame);
+}
+try{
+ let img=new Image();
+ let fallback=setTimeout(()=>startWorkshop(workshopProfiles.legacy),3500);
+ img.onload=()=>{clearTimeout(fallback);if(img.naturalWidth&&img.naturalHeight)startWorkshop({...workshopProfiles.wide,width:img.naturalWidth,height:img.naturalHeight});else startWorkshop(workshopProfiles.legacy)};
+ img.onerror=()=>{clearTimeout(fallback);startWorkshop(workshopProfiles.legacy)};
+ img.src=workshopProfiles.wide.url;
+}catch(e){startWorkshop(workshopProfiles.legacy)}
 })();
 </script></body></html>
