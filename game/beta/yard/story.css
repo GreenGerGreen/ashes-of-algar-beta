@@ -1,8 +1,5 @@
 #stage.ru{background:#0b0d13}
 #prologue #set,#art,#cut{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#set{transform-origin:75% 60%}
-#set:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse,#0000 46%,#02061566)}
 #tools{position:absolute;right:2%;top:3%;z-index:31;display:flex;gap:.7cqw}
 #tools button,#cut button{font:1.42cqw Georgia;color:#f5e2c1;border:1px solid #c6a674;background:#12151dee;padding:.55cqw 1.15cqw;box-shadow:0 0 0 .17cqw #130f15}
 #tools button:hover,#cut button:hover{background:#493528}
@@ -19,11 +16,33 @@
 @keyframes appear{from{opacity:0}}
 #spot.edge:after{left:auto;right:-2cqw;transform:none}
 #p-next svg{width:100%;height:100%}
-#art img{animation:appear .24s ease-out both}
-#art img.hard{animation:none}
 #spot.near:after{left:-2cqw;transform:none}
 #spot.low:after{top:auto;bottom:90%}
 #p-dialogue{touch-action:manipulation}
-#prologue #set.flash:after{animation:echo .8s ease-out}
-@keyframes echo{from{background:#c9ffff;opacity:.76}to{background:#83fff9;opacity:0}}
-@media(prefers-reduced-motion:reduce){#spot:before,#art img,#prologue #set.flash:after{animation:none}}
+#art>section,#art .plate,#art .light,#actors,#veil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#art .plate{object-fit:cover}
+#art>section{isolation:isolate;overflow:hidden}
+#art .stone,#actors .stone{position:absolute;width:auto;max-width:none;transform:translate(-50%,-50%) rotate(var(--angle));filter:drop-shadow(.08cqw .15cqw .12cqw #110917ac)}
+#art .light{background:radial-gradient(ellipse at 50% 40%,transparent 42%,#06081461)}
+#art .nocturne .plate{filter:saturate(.38) brightness(.46) contrast(1.13)}
+#art .nocturne .light{background:radial-gradient(ellipse var(--spread,43% 60%) at var(--source),rgba(4,10,26,var(--shade,.47)),rgba(2,5,14,.86) 78%,#01030aef),linear-gradient(90deg,#01071155,transparent 58%)}
+#art .nocturne .stone{filter:brightness(.57) drop-shadow(0 0 .36cqw #60dbef80)}
+#art .impactplate .stone{filter:drop-shadow(0 0 .6cqw #5bf2fe88)}
+#art .impactplate .plate{filter:brightness(.72) saturate(.78)}
+#art .evening .plate{filter:brightness(.49) saturate(.62)}
+#art .roomplate .plate,#art .sleeplessplate .plate{filter:brightness(.83)}
+#art .doorway .plate{filter:brightness(.73)}
+#veil{z-index:16;background:#03050a;opacity:0}
+#actors .person{position:absolute;translate:-50% 0;transition:opacity .22s}
+#actors .person>img:first-child{display:block;width:auto;height:100%;max-width:none}
+#actors .tom>img:first-child{transform:scaleX(-1)}
+#actors .person{filter:drop-shadow(.5cqw .6cqw .7cqw #0a09194d)}
+#actors .person.rest{filter:brightness(.83) saturate(.87)}
+#actors.night .person{filter:brightness(.78) saturate(.87) drop-shadow(.8cqw .55cqw .8cqw #070614a3)}
+#actors.night .person.rest{filter:brightness(.58) saturate(.66)}
+#actors .stone{filter:brightness(.9) drop-shadow(.06cqw .07cqw .07cqw #05121d)}
+#actors .person.rest{z-index:0}
+#actors .person.active{z-index:1}
+#tools{transition:opacity .25s}
+#prologue.cinema #tools:not(:focus-within):not(:hover){opacity:.14}
+@media(prefers-reduced-motion:reduce){#spot:before{animation:none}}
