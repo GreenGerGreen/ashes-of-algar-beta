@@ -1,7 +1,7 @@
 /* Resonator: cast copper, machined brass and recessed physical guides. */
 window.algarResonatorCamera=(()=>{
  const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
- const parking=[1.49,1.08,.74];
+ const parking=[.60,.34,.19];
  function parkDistance(layer,slot){return parking[layer]+.018*Math.sin((slot+1)*2.399963+layer*1.71)}
  function finalFlightDistance(plan,entry,ms){
  let parked=parkDistance(entry.layer,entry.slot),scale=Math.pow(.62,entry.layer);
@@ -954,15 +954,6 @@ const foregroundQueue=[],glassQueue=[];
 // Compression is a presentation transform on detached metal only; the
 // physical shell, target positions, slot geometry and final docking stay
 // unchanged. Small offsets retain the distinct radii of the two shells.
-function detachedFit(scale,layer,amount){
- if(amount<=0)return 1;
- const worldPixels=S/zoomScale,dim=Math.min(W,H);
- const projected=dim*(layer===0?.430:layer===1?.402:.38)/Math.max(1,worldPixels);
- const bound=3.9*projected/Math.sqrt(3.9*3.9+projected*projected);
- const physicalBound=window.algarResonatorCamera.parking[layer]+1.27*scale+.07;
- const factor=Math.min(1,bound/physicalBound);
- return 1+(factor-1)*amount;
-}
 function flightSeed(slot,salt=0){let a=Math.sin((slot+1)*127.1+salt*73.9)*43758.5453;return a-Math.floor(a)}
 function flightOrder(ss,salt){return ss.map((s,i)=>i).sort((a,b)=>flightSeed(a,salt)-flightSeed(b,salt))}
 function individualFlight(tt,ss,elapsed,start,duration,returning,salt){
@@ -1093,14 +1084,11 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   const tileAlpha=faceAlpha(t);
   if(tileAlpha<.005)return;
   let alpha=tileAlpha,travel=Number.isFinite(t.travel)?t.travel:radialTravel,p=add(add(offset(t.normal,travel),mul(t.normal,(t.lift||0)*scale)),mul(t.extra||Z,scale)),mat=M(t.matrix),k=t.kind,seed=t.id===99?((t.slot+1)*.61803398875+ss.length*.071)%1:((t.id??t.slot??0)*.173)%1;
-  const shellIndex=scale>.8?0:scale>.5?1:2;
-  const presentation=detachedFit(scale,shellIndex,t.detachedPresentation||0);
-  p=mul(p,presentation);mat=mat.map(v=>v*presentation);
-  const drawScale=scale*presentation;
+  const drawScale=scale;
   let center=add(p,mul(t.matrix.slice(6,9),drawScale*1.065));
   let depth=dot(center,F);
   const detached=Number.isFinite(t.flight)||t.detachedPresentation>0;
-  let fadeStrength=detached?.97*ease(clamp((travel*scale-.12)/.40)):0;
+  let fadeStrength=detached?.96*ease(clamp((travel*scale-.055)/.125)):0;
   // No transparency on the intact active shell, or on fully seated pieces.
   const soft=fadeStrength>.001&&depth+drawScale*.85>activeScale*.24;
   if(translucentPass&&!soft)return;
@@ -1125,7 +1113,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   draw(plateMesh,mat,p,power,1,seed,cavity);
   gl.colorMask(true,true,true,true);gl.depthMask(false);
  }
- if(!translucentPass&&o.debugStats){o.debugStats.plates??=[];o.debugStats.plates.push({scale,slot:t.slot,alpha,pass,travel,foregroundTurn:t.foregroundTurn||0,fadeStrength:soft?fadeStrength:0,presentation,center})}
+ if(!translucentPass&&o.debugStats){o.debugStats.plates??=[];o.debugStats.plates.push({scale,slot:t.slot,alpha,pass,travel,foregroundTurn:t.foregroundTurn||0,fadeStrength:soft?fadeStrength:0,center})}
  draw(plateMesh,mat,p,power,alpha,seed,cavity);gl.uniform1f(U.uSidePower,0);gl.uniform1f(U.uAuraKind,0);gl.uniform1f(U.uContactLight,0);gl.uniform1f(U.uInnerLight,0);gl.uniform1f(U.uInset,0);
  if(t.fixed&&!assembly&&pass!=='rear'&&!(transition&&phase===2)){
   let actuator=Math.max(t.jamPower||0,mechanical?.actuator||0);
