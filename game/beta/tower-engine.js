@@ -11,7 +11,7 @@ window.TowerEngine=(function TowerEngine(){
  const hill2=hill.map(i=>mirror(...i.split(":").map(Number)));
  for(const i of water)map[i].level=-1;
  for(const i of [...hill,...hill2])map[i].level=1;
- const rampPairs=[["0:2","0:3"],["1:1","1:2"],["2:2","2:3"]]; 
+ const rampPairs=[["0:2","0:3"],["1:1","1:2"],["2:2","2:3"],["0:4","0:3"],["1:4","1:3"]]; 
  const ramps=[...rampPairs,...rampPairs.map(a=>a.map(i=>mirror(...i.split(":").map(Number))))];
  const edge=(a,b)=>[a,b].sort().join("|"), rampSet=new Set(ramps.map(a=>edge(...a)));
  const opposite=s=>s==="p"?"e":"p";
