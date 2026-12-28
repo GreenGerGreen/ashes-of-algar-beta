@@ -1,8 +1,10 @@
 /* Resonator: cast copper, machined brass and recessed physical guides. */
 window.algarResonatorCamera=(()=>{
  const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+ const parking=[1.49,1.08,.74];
+ function parkDistance(layer,slot){return parking[layer]+.018*Math.sin((slot+1)*2.399963+layer*1.71)}
  function finalFlightDistance(plan,entry,ms){
- let parked=plan.park[entry.layer],scale=Math.pow(.62,entry.layer);
+ let parked=parkDistance(entry.layer,entry.slot),scale=Math.pow(.62,entry.layer);
  if(ms<plan.openEnd){
   let initial=entry.layer===2?.29*.61*scale:parked;
   let delay=entry.layer===2?(entry.slot%5)*45:0;
@@ -17,7 +19,7 @@ window.algarResonatorCamera=(()=>{
  function cloudRadius(plan,ms){
   if(!plan)return 1.24;
   let radius=1.24;
-  for(let entry of plan.entries.flat())radius=Math.max(radius,finalFlightDistance(plan,entry,ms)+1.27*Math.pow(.62,entry.layer)+.025);
+  for(let entry of plan.entries.flat())radius=Math.max(radius,finalFlightDistance(plan,entry,ms)+1.27*Math.pow(.62,entry.layer)+.055);
   return radius
  }
  function projectedRadius(radius){return 3.9*radius/Math.sqrt(Math.max(.01,3.9*3.9-radius*radius))}
@@ -34,7 +36,7 @@ window.algarResonatorCamera=(()=>{
   if(ms<plan.openEnd)return activeScale+(fit-activeScale)*ease(ms/plan.openEnd);
   return 1+(fit-1)*(1-ease((ms-plan.finish)/190));
  }
- return {divisor,flightDistance:finalFlightDistance,cloudRadius,projectedRadius};
+ return {divisor,flightDistance:finalFlightDistance,cloudRadius,projectedRadius,parkDistance,parking};
 })();
 window.createAlgarSlidingRenderer=function(host){
 'use strict';
@@ -1026,6 +1028,19 @@ function closingWave(l,ms,lastSlot=null){
  return tt.map(t=>{let f=clamp((ms-7170-d[t.slot]*95)/460);let pulse=Math.sin(Math.PI*f),tail=ease(clamp((ms-7170-d[t.slot]*95)/460));return {...t,wavePower:1.10*pulse+.30*tail,contactPower:.92*pulse+.20*tail}});
 }
 const finalFlightDistance=window.algarResonatorCamera.flightDistance;
+// Rotate around the actual centre of the plate, not the sphere origin.
+// Each gentle turn has its own slow, intermittent envelope.
+function hoveringPose(t,scale,amount=1){
+ let seed=flightSeed(t.slot,Math.round(scale*100)+43),seconds=time*.001;
+ let a=seconds*(.43+.17*seed)+seed*T*3,rare=Math.pow(.5+.5*Math.sin(seconds*(.18+.07*seed)+seed*T*7),8);
+ let pitch=amount*(.027*Math.sin(a)+.11*rare*Math.sin(a*.73+seed*T)),roll=amount*(.055*Math.sin(a*.73)+.11*rare*Math.cos(a));
+ let normal=t.normal,axis=t.matrix.slice(0,3);
+ let mat=[0,3,6].flatMap(j=>rotateVector(rotateVector(t.matrix.slice(j,j+3),normal,roll),axis,pitch));
+ let extra=add(t.extra||Z,add(mul(sub(t.matrix.slice(6,9),mat.slice(6,9)),1.065),mul(axis,amount*.009*Math.sin(a*.81))));
+ let lift=(t.lift||0)+amount*.008/scale*Math.sin(a);
+ return {...t,matrix:mat,extra,lift,solidFlight:true}
+}
+function parkedTiles(l,layer){return closed(l).map(t=>hoveringPose({...t,travel:window.algarResonatorCamera.parkDistance(layer,t.slot)/l.scale},l.scale))}
 function mixedFinalTiles(l,layer,plan,ms){
  let scale=Math.pow(.62,layer),orbit=clamp((ms-plan.openEnd)/(plan.mixEnd-plan.openEnd)),env=Math.sin(Math.PI*orbit);
  let groupAxis=plan.axes[layer],groupAngle=(layer===1?-1:1)*(1.02+layer*.17)*env;
@@ -1041,8 +1056,9 @@ function mixedFinalTiles(l,layer,plan,ms){
    normal=mat.slice(6,9)
   }
   let f=clamp((ms-entry.start)/entry.duration),flight=clamp(distance/plan.park[layer]);
-  return {...t,matrix:mat,normal,travel:distance/scale,flight,solidFlight:true,returning:ms>=plan.mixEnd,
-   arrivedFor:ms-entry.end,seatPulse:f>.92&&f<1?Math.sin((f-.92)/.08*Math.PI)*.65:0,lift:0,extra:Z}
+  let pose={...t,matrix:mat,normal,travel:distance/scale,flight,solidFlight:true,returning:ms>=plan.mixEnd,
+   arrivedFor:ms-entry.end,seatPulse:f>.92&&f<1?Math.sin((f-.92)/.08*Math.PI)*.65:0,lift:0,extra:Z};
+  let hover=layer===2?ease(clamp(ms/plan.openEnd)):1;hover*=1-ease(clamp((ms-entry.start+330)/330));return hoveringPose(pose,scale,hover)
  })
 }
 function coreIgnition(ms){
@@ -1054,7 +1070,7 @@ function coreIgnition(ms){
 }
 function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,persistent=false,mechanical=null,pass='all',parent=null){
  let individual=tt.some(t=>Number.isFinite(t.flight));
- if(!individual)alpha*=1-ease(clamp((fly-.60)/.38));
+ // All cast pieces remain present throughout dispersal.
  if(alpha<.005)return;
  let perimeterPower=(mechanical?.edgePower||0);
  gl.uniform1f(U.uMist,0);gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uAuraKind,0);gl.uniform1f(U.uSidePower,0);gl.uniform1f(U.uRearShade,pass==='rear'?1:0);
@@ -1062,7 +1078,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
  last=null;let radialTravel=mechanical?.travel??(compact?.70:1.22)*ease(fly),aperture=mechanical?.aperture??1,apertureSlot=mechanical?.hole??-1;
  function included(n){return pass!=='rear'||dot(n,F)<-.06} // Whole rear-facing plates, never transparent metal.
  function offset(n,travel=radialTravel){return mul(n,travel*scale)}
- function faceAlpha(t){return alpha*(t.solidFlight?1:Number.isFinite(t.flight)?1-ease(clamp((t.flight-(t.returning?.86:.60))/(t.returning?.135:.38))):1)}
+ function faceAlpha(t){return alpha}
  // Natural seams are defined solely by the cast plate profiles.
  // No extra wire-frame lips or rails are drawn through the open gaps.
  function tile(t){
@@ -1160,7 +1176,7 @@ function shell(l,tt,gg=[],power=0,cavity=0,under=null,route=null,persistent=fals
  if(l)layer(l.slots,tt,gg,l.scale,l.fly,power,-1,1,l.compact,cavity,under,route,persistent,l.mechanical||{travel:l.travel},pass,parent);
  gl.uniform1f(U.uFrontFade,0)
 }
-function parked(l,under,pass='rear',parent=null){if(!l)return;let distance=l.scale>.8?1.55:l.scale>.5?1.10:.74;let posed={...l,fly:0,travel:distance/l.scale,mechanical:{travel:distance/l.scale,edgePower:.08}};shell(posed,closed(l),[],0,0,under,null,true,pass,parent)}
+function parked(l,under,pass='all',parent=null){if(!l)return;let layer=l.scale>.8?0:l.scale>.5?1:2;let posed={...l,fly:0,travel:0,mechanical:{travel:0,edgePower:.08}};shell(posed,parkedTiles(l,layer),[],0,0,under,null,true,pass,parent)}
 function drawRearFocus(previous,current){
  if(!previous.length)return false;
  let target=prepareFocus(w,h);if(!target)return false;
@@ -1191,7 +1207,9 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
  let l0=physical(ls[0],0),l1=physical(ls[1],1),l2=physical(ls[2],2);
  if((assembly.liftProgress??1)<1){
   // Previously completed shells remain present behind the current one.
-  parked(l0,l1,'rear');parked(l1,l2,'rear',l0);
+  parked(l0,l1,'all');parked(l1,l2,'all',l0);
+  // Preserve the playable inner silhouette until true-depth final flight.
+  gl.clear(gl.DEPTH_BUFFER_BIT);
   l2.mechanical={travel:.29*.61,edgePower:.65};
   shell(l2,closed(l2),[],0,0,null,null,false,'all',l1);
   coreDraw(l2.scale*1.10,1.10+.20*assembly.liftProgress);
@@ -1252,7 +1270,10 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
  let calibrationState=null;
  if(transition&&reserve){let cal=clamp(transition.progress/transition.calibrationPart);calibrationState=calibration(slots,tiles,holeIndex,cal,phase===2,reserve,transition.focusPart,transition.tunePart,transition.sealPart);current.travel=calibrationState.travel*(1-ease(fly))+current.travel;current.mechanical={...calibrationState,travel:current.travel,edgePower:ease(clamp((cal-transition.focusPart)/.10))};}
  // Previously solved plates are opaque, non-interactive rear geometry.
- for(let i=0;i<previous.length;i++)parked(previous[i],previous[i+1]||current,'rear',previous[i-1]||null);
+ for(let i=0;i<previous.length;i++)parked(previous[i],previous[i+1]||current,'all',previous[i-1]||null);
+ // Completed layers are an opaque background pass during the puzzle.
+ // Do not let parked foreground plates block the interactive shell.
+ if(previous.length)gl.clear(gl.DEPTH_BUFFER_BIT);
  if(deep)shell(deep,deep.tiles,[],0,1,null,null,false,'all',next);
  if(next){
   let cal=transition?clamp(transition.progress/transition.calibrationPart):0;
@@ -1260,7 +1281,7 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
   shell(next,next.tiles,f>.92?next.targets:[],0,.86*(1-f),deep,null,false,'all',current)
  }
  let parent=previous.at(-1)||null;
- if(calibrationState){let charge=ease(clamp(transition.progress/transition.calibrationPart/Math.max(.01,transition.focusPart)));let shimmer=.22*charge*(1-.45*fly)*(.85+.15*Math.sin(time*.004));let tt=calibrationState.tiles;if(fly>0){let f=clamp((transition.progress-transition.calibrationPart)/(1-transition.calibrationPart));tt=individualFlight(tt,slots,f*2900,0,2900,false,phase+3).map(t=>{let park=(phase===0?1.55:1.10)/current.scale;return {...t,travel:t.flight*park+calibrationState.travel*(1-ease(f)),solidFlight:dot(t.normal,F)<-.06}});current.fly=0;}shell(current,tt,[],shimmer,0,next,reserve,fly>0,'all',parent)}else shell(current,tiles,targets,0,0,next,null,false,'all',parent);
+ if(calibrationState){let charge=ease(clamp(transition.progress/transition.calibrationPart/Math.max(.01,transition.focusPart)));let shimmer=.22*charge*(1-.45*fly)*(.85+.15*Math.sin(time*.004));let tt=calibrationState.tiles;if(fly>0){let f=clamp((transition.progress-transition.calibrationPart)/(1-transition.calibrationPart));tt=individualFlight(closed({...current,hole:holeIndex}),slots,f*2900,0,2900,false,phase+3).map(t=>{let park=window.algarResonatorCamera.parkDistance(phase,t.slot)/current.scale;return hoveringPose({...t,travel:t.flight*park+calibrationState.travel*(1-t.flight),solidFlight:true},current.scale,ease(clamp((t.flight-.75)/.25)))});current.fly=0;}shell(current,tt,[],shimmer,0,next,reserve,fly>0,'all',parent)}else shell(current,tiles,targets,0,0,next,null,false,'all',parent);
  if(phase===2)coreDraw(current.scale*1.10,1.10);
 
 }
