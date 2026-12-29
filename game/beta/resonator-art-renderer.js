@@ -1,7 +1,7 @@
 /* Resonator: cast copper, machined brass and recessed physical guides. */
 window.algarResonatorCamera=(()=>{
  const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
- const parking=[.60,.34,.19];
+ const parking=[1.49,1.08,.74];
  function parkDistance(layer,slot){return parking[layer]+.018*Math.sin((slot+1)*2.399963+layer*1.71)}
  function finalFlightDistance(plan,entry,ms){
  let parked=parkDistance(entry.layer,entry.slot),scale=Math.pow(.62,entry.layer);
@@ -267,7 +267,7 @@ float wornMark(vec2 p,float seed){
 void main(){
  if((m>=19.9&&m<24.)||(m>30.5&&m<31.5))discard;
  float radial=length(p.xy)*3.9/max(.12,3.9-p.z)/max(.01,uFadeRadius);
- float overCentre=1.-smoothstep(.76,1.30,radial);
+ float overCentre=1.-smoothstep(1.00,1.68,radial);
  float frontVisibility=1.-uFrontFade*smoothstep(uFadeStart,uFadeStart+max(.01,uFadeSpan),p.z)*overCentre;
  if(frontVisibility<.002)discard;
  if(uFadePass>.5&&uFadePass<1.5&&frontVisibility<.995)discard;
@@ -447,6 +447,27 @@ void main(){
   c+=studio(reflect(-E,backN),.68)*metal*.26;
   c+=vec3(.026,.37,.45)*uContactLight*(.22+.62*max(0.,dot(backN,normalize(-p+vec3(.001)))));
   c+=mix(vec3(.025,.25,.65),vec3(.018,.72,.30),.5+.5*sin(local.x*7.+uTime*1.8))*uInnerLight*(.28+.57*max(0.,dot(backN,normalize(-p+vec3(.001)))));
+// Fine, irregular crystal grains bonded to the reverse surface.
+// Cell positions, facets and colour are fixed in the plate coordinates.
+  vec2 dustUV=local.xy*73.+vec2(uSeed*43.,uSeed*71.);
+  vec2 cell=floor(dustUV),grainUV=fract(dustUV)-.5;
+  float grainId=mineralHash(vec3(cell,uSeed*31.+4.));
+  vec2 grainCentre=vec2(mineralHash(vec3(cell,13.7)),mineralHash(vec3(cell,49.2)))-.5;
+  grainUV-=grainCentre*.34;
+  float turn=grainId*6.2831853;
+  grainUV=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*grainUV;
+  float grainShape=max(abs(grainUV.x)*.91+abs(grainUV.y)*.45,abs(grainUV.y)*1.13);
+  float grainRadius=mix(.075,.29,pow(grainId,2.));
+  float density=smoothstep(.15,.83,mineralNoise(vec3(local.xy*11.,uSeed*9.)));
+  float dust=(1.-smoothstep(grainRadius*.65,grainRadius,grainShape))*step(.29-density*.16,grainId);
+  vec3 dustHue=mix(vec3(.025,.25,.65),vec3(.018,.72,.30),.5+.5*sin(local.x*7.+uTime*1.8));
+  vec3 facetN=normalize(backN+vec3(grainId-.5,.45-grainCentre.x,grainCentre.y)*.34);
+  float glint=pow(max(0.,dot(facetN,normalize(E+lampDir()))),24.);
+  float coldGlint=pow(max(0.,dot(facetN,normalize(E+windowDir()))),17.);
+  float illumination=.24+.37*warm+.29*cool+.60*uInnerLight;
+  c=mix(c,c*.64+dustHue*(illumination+.32*grainId),dust*.78);
+  c+=dust*mix(dustHue,vec3(.68,.92,1.),.43)*(.52*glint+.44*coldGlint);
+
  }
  else if(m<5.5){c=vec3(.075,.061,.043)*(vec3(.10)+vec3(.65,.40,.19)*key+vec3(.23,.43,.70)*fill)+studio(R,.63)*vec3(.045,.038,.027);}
  else if(m<6.5){float wave=.50+.50*sin(uTime*3.1+local.y*9.+local.x*7.);vec3 light=mix(vec3(.015,.72,1.8),vec3(.07,1.9,.47),wave);c=light*(.28+3.4*uPower);}
@@ -943,7 +964,7 @@ return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost
 gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(phase<2&&!assembly)coreBasis=null;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
 const foregroundQueue=[],glassQueue=[];
- gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uFadePass,0);gl.uniform1f(U.uFadeStart,activeScale*.24);gl.uniform1f(U.uFadeSpan,activeScale*.68);gl.uniform1f(U.uFadeRadius,activeScale*1.12);
+ gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uFadePass,0);gl.uniform1f(U.uFadeStart,activeScale*.12);gl.uniform1f(U.uFadeSpan,activeScale*.54);gl.uniform1f(U.uFadeRadius,Math.min(W,H)*.280/(S/zoomScale));
  function flushForeground(){
  let queue=[...foregroundQueue,...glassQueue].sort((a,b)=>a.depth-b.depth);
  for(let item of queue)item.draw();
@@ -1088,13 +1109,13 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   let center=add(p,mul(t.matrix.slice(6,9),drawScale*1.065));
   let depth=dot(center,F);
   const detached=Number.isFinite(t.flight)||t.detachedPresentation>0;
-  let fadeStrength=detached?.96*ease(clamp((travel*scale-.055)/.125)):0;
+  let fadeStrength=detached?.985*ease(clamp((travel*scale-.055)/.22)):0;
   // No transparency on the intact active shell, or on fully seated pieces.
-  const soft=fadeStrength>.001&&depth+drawScale*.85>activeScale*.24;
+  const soft=fadeStrength>.001&&depth+drawScale*.85>activeScale*.12;
   if(translucentPass&&!soft)return;
   if(soft&&!translucentPass)foregroundQueue.push({depth,draw:()=>tile(t,true)});
   gl.uniform1f(U.uFrontFade,soft?fadeStrength:0);
-  gl.uniform1f(U.uFadeSpan,Math.max(.10,activeScale*.68));
+  gl.uniform1f(U.uFadeSpan,Math.max(.08,activeScale*.54));
   gl.uniform1f(U.uFadePass,soft?(translucentPass?2:1):0);
   if(!translucentPass&&o.shadowSamples&&cavity<.15&&alpha>.08){
    o.shadowSamples.push({x:dot(center,X)*S/zoomScale,y:dot(center,Y)*S/zoomScale,z:dot(center,F)*S/zoomScale,radius:drawScale*.32*S/zoomScale,alpha:alpha*(1-fadeStrength*.35)});
@@ -1121,7 +1142,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   draw(pistons.head,mat,add(p,mul(t.normal,-stroke*drawScale)),0,alpha,seed,cavity)
  }if(k){let g=gems[k],light=Math.max(t.resonant?2.16+.50*(1-(t.runeFresh??1))+1.16*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if(!translucentPass)glassQueue.push({depth:depth+drawScale*.025,draw:()=>{
   gl.uniform1f(U.uFrontFade,soft?fadeStrength:0);gl.uniform1f(U.uFadePass,0);
-  gl.uniform1f(U.uFadeSpan,Math.max(.10,activeScale*.68));
+  gl.uniform1f(U.uFadeSpan,Math.max(.08,activeScale*.54));
   gl.uniform1f(U.uRearShade,pass==='rear'?1:0);
   gl.uniform1f(U.uShellTone,shellTone);
   blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
