@@ -1,13 +1,18 @@
 /* Resonator: cast copper, machined brass and recessed physical guides. */
 window.algarResonatorCamera=(()=>{
  const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
- const parking=[1.49,1.08,.74];
- function parkDistance(layer,slot){return parking[layer]+.018*Math.sin((slot+1)*2.399963+layer*1.71)}
+ const parking=[1.79,1.26,.74];
+ function parkDistance(layer,slot,depth=3){
+  let base=[1.49,1.08,.74][layer];
+  if(layer===0)base+=.16*ease(clamp(depth-1))+.14*ease(clamp(depth-2));
+  if(layer===1)base+=.18*ease(clamp(depth-2));
+  return base+.018*Math.sin((slot+1)*2.399963+layer*1.71);
+ }
  function finalFlightDistance(plan,entry,ms){
  let parked=parkDistance(entry.layer,entry.slot),scale=Math.pow(.62,entry.layer);
  if(ms<plan.openEnd){
-  let initial=entry.layer===2?.29*.61*scale:parked;
-  let delay=entry.layer===2?(entry.slot%5)*45:0;
+  let initial=entry.layer===2?.29*.61*scale:parkDistance(entry.layer,entry.slot,2);
+  let delay=entry.layer===2?(entry.slot%5)*45:45+(entry.slot%5)*35;
   let f=clamp((ms-delay)/(plan.openEnd-delay));
   return initial+(parked-initial)*ease(f)
  }
@@ -48,7 +53,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity,uMist,uFrontFade,uAuraKind,uSidePower,uCoreTremor,uContactLight,uInnerLight,uShellTone,uInset,uRearShade,uFadeStart,uFadeSpan,uFadePass,uFadeRadius;uniform vec4 uAperture;
+varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity,uMist,uFrontFade,uAuraKind,uSidePower,uCoreTremor,uContactLight,uInnerLight,uShellTone,uInset,uRearShade,uFadeStart,uFadeSpan,uFadePass,uFadeRadius;uniform vec2 uMaskExtent;uniform vec4 uAperture;
 // Workshop illumination: near warm lantern at left, broad blue window at right.
 vec3 lampDir(){return normalize(vec3(-2.8,.85,1.65)-p);}
 vec3 windowDir(){return normalize(vec3(3.8,2.1,2.2)-p);}
@@ -266,16 +271,26 @@ float wornMark(vec2 p,float seed){
 }
 void main(){
  if((m>=19.9&&m<24.)||(m>30.5&&m<31.5))discard;
- float radial=length(p.xy)*3.9/max(.12,3.9-p.z)/max(.01,uFadeRadius);
- float overCentre=1.-smoothstep(1.00,1.68,radial);
- float frontVisibility=1.-uFrontFade*smoothstep(uFadeStart,uFadeStart+max(.01,uFadeSpan),p.z)*overCentre;
+ vec2 screenN=abs(p.xy)*3.9/max(.12,3.9-p.z)/max(vec2(.01),uMaskExtent);
+ // Large clear central viewport, gradual visibility only near its edges.
+ // Smooth union of horizontal and vertical margins gives no hard corners.
+ vec2 rimFade=smoothstep(vec2(.68),vec2(1.16),screenN);
+ float edge=1.-(1.-rimFade.x)*(1.-rimFade.y);
+ float frontVisibility=1.-uFrontFade*smoothstep(uFadeStart,uFadeStart+max(.01,uFadeSpan),p.z)*(1.-.60*edge);
  if(frontVisibility<.002)discard;
  if(uFadePass>.5&&uFadePass<1.5&&frontVisibility<.995)discard;
  if(uFadePass>1.5&&frontVisibility>=.995)discard;
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=clamp(dot(N,E),0.,1.),rim=pow(1.-nv,3.);
  float key=max(0.,dot(N,lampDir())),fill=max(0.,dot(N,windowDir()));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
- if(m>37.5){
+ if(m>38.5){
+ // A bright conductor inside the actual seams; no projection above metal.
+ float flow=.5+.5*sin(dot(local,vec3(3.9,5.1,2.7))-uTime*2.7);
+ float pulse=.80+.20*sin(uTime*3.1+dot(local,vec3(7.,-4.,5.)));
+ float spark=pow(.5+.5*sin(dot(local,vec3(15.,8.,-13.))-uTime*4.2),9.);
+ vec3 hue=mix(vec3(.015,.39,1.75),vec3(.035,1.55,.59),flow);
+ c=(hue*(1.9+2.7*pulse)+vec3(.42,.91,.94)*spark*2.1)*max(0.,uPower);
+ }else if(m>37.5){
  float t=clamp(local.z,0.,1.);
  float flicker=.60+.40*sin(t*24.-uTime*19.+uSeed*6.);
  c=mix(vec3(.03,.58,1.9),vec3(.10,1.75,.65),.5+.5*sin(uTime*5.+uSeed*7.))*(1.3+1.6*flicker);
@@ -447,26 +462,38 @@ void main(){
   c+=studio(reflect(-E,backN),.68)*metal*.26;
   c+=vec3(.026,.37,.45)*uContactLight*(.22+.62*max(0.,dot(backN,normalize(-p+vec3(.001)))));
   c+=mix(vec3(.025,.25,.65),vec3(.018,.72,.30),.5+.5*sin(local.x*7.+uTime*1.8))*uInnerLight*(.28+.57*max(0.,dot(backN,normalize(-p+vec3(.001)))));
-// Fine, irregular crystal grains bonded to the reverse surface.
-// Cell positions, facets and colour are fixed in the plate coordinates.
-  vec2 dustUV=local.xy*73.+vec2(uSeed*43.,uSeed*71.);
+// Mineral deposits cling to the reverse face in irregular clusters.
+  vec2 q=local.xy+vec2(uSeed*.71,uSeed*.43);
+  float field=mineralNoise(vec3(q*9.3,1.7+uSeed*3.));
+  float detail=mineralNoise(vec3(q*29.7,4.2));
+  float vein=1.-smoothstep(.028,.115,abs(field-.54+.10*(detail-.5)));
+  float islands=smoothstep(.43,.71,field*.78+detail*.22);
+  vec3 dustHue=mix(vec3(.025,.25,.65),vec3(.018,.72,.30),smoothstep(.20,.82,field));
+  c+=dustHue*(.045+.14*islands+.075*vein)*(.60+.80*uInnerLight);
+  vec2 dustUV=q*68.;
   vec2 cell=floor(dustUV),grainUV=fract(dustUV)-.5;
   float grainId=mineralHash(vec3(cell,uSeed*31.+4.));
   vec2 grainCentre=vec2(mineralHash(vec3(cell,13.7)),mineralHash(vec3(cell,49.2)))-.5;
-  grainUV-=grainCentre*.34;
+  grainUV-=grainCentre*.32;
   float turn=grainId*6.2831853;
   grainUV=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*grainUV;
-  float grainShape=max(abs(grainUV.x)*.91+abs(grainUV.y)*.45,abs(grainUV.y)*1.13);
-  float grainRadius=mix(.075,.29,pow(grainId,2.));
-  float density=smoothstep(.15,.83,mineralNoise(vec3(local.xy*11.,uSeed*9.)));
-  float dust=(1.-smoothstep(grainRadius*.65,grainRadius,grainShape))*step(.29-density*.16,grainId);
-  vec3 dustHue=mix(vec3(.025,.25,.65),vec3(.018,.72,.30),.5+.5*sin(local.x*7.+uTime*1.8));
-  vec3 facetN=normalize(backN+vec3(grainId-.5,.45-grainCentre.x,grainCentre.y)*.34);
+  float shape=max(abs(grainUV.x)*.91+abs(grainUV.y)*.45,abs(grainUV.y)*1.13);
+  float radius=mix(.07,.31,pow(grainId,2.));
+  float dust=(1.-smoothstep(radius*.67,radius,shape))*step(.79-islands*.54-vein*.18,grainId);
+  vec2 chipUV=q*27.+vec2(5.1,9.7),chipCell=floor(chipUV),chip=fract(chipUV)-.5;
+  float chipId=mineralHash(vec3(chipCell,uSeed*19.));
+  float a=chipId*6.2831853;chip=mat2(cos(a),-sin(a),sin(a),cos(a))*chip;
+  float chipShape=max(abs(chip.x)*.76+abs(chip.y)*.49,abs(chip.y)*1.35);
+  float chipRadius=mix(.16,.33,chipId);
+  float chips=(1.-smoothstep(chipRadius*.83,chipRadius,chipShape))*step(.88-islands*.11,chipId)*smoothstep(.38,.60,field);
+  float facet=step(0.,chip.x*.8+chip.y)*.45+.55;
+  vec3 facetN=normalize(backN+vec3(grainId-.5,.45-grainCentre.x,grainCentre.y)*.52);
   float glint=pow(max(0.,dot(facetN,normalize(E+lampDir()))),24.);
   float coldGlint=pow(max(0.,dot(facetN,normalize(E+windowDir()))),17.);
-  float illumination=.24+.37*warm+.29*cool+.60*uInnerLight;
-  c=mix(c,c*.64+dustHue*(illumination+.32*grainId),dust*.78);
-  c+=dust*mix(dustHue,vec3(.68,.92,1.),.43)*(.52*glint+.44*coldGlint);
+  float illumination=.29+.42*warm+.37*cool+.69*uInnerLight;
+  c=mix(c,c*.54+dustHue*(illumination+.32*grainId),dust*.87);
+  c=mix(c,c*.36+dustHue*facet*(.48+illumination),chips*.95);
+  c+=(dust*.80+chips*1.30)*mix(dustHue,vec3(.68,.92,1.),.43)*(.52*glint+.44*coldGlint);
 
  }
  else if(m<5.5){c=vec3(.075,.061,.043)*(vec3(.10)+vec3(.65,.40,.19)*key+vec3(.23,.43,.70)*fill)+studio(R,.63)*vec3(.045,.038,.027);}
@@ -648,7 +675,7 @@ void main(){
  gl_FragColor=vec4(colour,alpha*uAlpha*frontVisibility);
 }`;
 function compile(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,VS));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uCoreArt','uCoreArtReady','uSeed','uTime','uPower','uAlpha','uCavity','uAperture','uMist','uFrontFade','uAuraKind','uSidePower','uCoreTremor','uContactLight','uInnerLight','uShellTone','uInset','uRearShade','uFadeStart','uFadeSpan','uFadePass','uFadeRadius'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
+const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uCoreArt','uCoreArtReady','uSeed','uTime','uPower','uAlpha','uCavity','uAperture','uMist','uFrontFade','uAuraKind','uSidePower','uCoreTremor','uContactLight','uInnerLight','uShellTone','uInset','uRearShade','uFadeStart','uFadeSpan','uFadePass','uFadeRadius','uMaskExtent'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
 const T=Math.PI*2,I=[1,0,0,0,1,0,0,0,1],Z=[0,0,0],v=(x,y,z)=>[x,y,z],add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,n)=>a.map(x=>x*n),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>v(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]),unit=a=>mul(a,1/(Math.hypot(...a)||1)),mix=(a,b,f)=>add(mul(a,1-f),mul(b,f)),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
 function bake(){const N=512,L=N*N,tone=new Float32Array(L);const grain=atob('YmiAMnpEUJhKPoBQdHRWMsh6DqR6AAI4mKo4CHRKpJhQvD6Abj6Aekp0UJKAaCDImA62hiAIFIbsbgh0XIzgRKRoephQXIBEmFCYklZcjLYmmLwmLABu/qpESmiM/ow4mICeelxcRJJiesI4nmiGMozmOEoAFOD+YiaAUPLaJmikYoZ6PjiSXHS2aKSkJmhc/0p6FACq8qQsVj62+EQ+nm5iej4OkpJiwoZ08hQ4sOCwXHoAPv/mRCBQgPiGFICMdJ5KAFywVtSqaOBKCMLC4FC2CADa/qoIaD7U4BQ+qmKwnhQIznSkmKS8eg6YtryMqmIAaP//Sjhihv5oGoCSaM5WAKqeeqRo2pIsevhc4HS8AAj+/84aaFDm2hQ4tmiqpABW1IBodPKqDnrmhryqnlAAhv//OCBQhv5iAoCYgOYaGtqqSlza5j4atraG4HS2AA7y/pgAUGLO1Ag4tmLItgiq5oAmvPhEJoyqULxWwiAAnrzaGj6YdPh0AJKAmOBuhvK2Dp7sXBp6noZ0enR6ADi8tno4koy85kQstnrOmIDa4CZW7JIIYrxWqoxEtgAA5nTURIykev6qAJKMtqposNRcGtS8FFaqjJK2dIBuAIywvJ5Wnm7C8j4gtpi8YpikkhS2+GgsnrCAyM5iqggy5oD4VpKSdPKwAIC2pG50tpIySuC2MnSqdLbgpGKMANrCkqpisGi2/zgyvMJoSryGpCaqwko+toaA4OBKjAgC8oC2kpKSgP+kAJ7UhjKYtoy2jMiMJpJ0gLbstg7sALy2Vsh0yFzC/xoyzs5KYtR6sJK8tm5igICqzvI4kp4A/5iktqp6bviSAKTUmFa2nqS8VrCAjGJ0zqryyAD/AHTajOySkj6q5hpizsJimLCAvJhEkoxWXLCGyPg+aKoA/4yYsHQ4evh0GrzOknS2Ypi2blyYaDh6sIDUqgD+AHT/brY+VmLa7CZuyKqGnpJ6qqp6mIw+aIx6pM4gStQA/7CkmBSAjP9oILywkrZ0sIyqnoy8aFBimHS8qgD4AET/gLZEVqrsyAJiwozIjIa2gMKGhsIgYlCSmOBKYv8A+PiGhiyqvP9KDrCApMJWwpKYsGiSsAA+enTUyBr+PgD/nqo+aNTyvBR0qnrIaGLCXLaASrCYGm56ev96RP8Anv96qhSw1PJKILaAsLA4npJ0tlxWwoaMkkrg/xryngD/zp4+YuDOqghipIbOVlC8Vp6MRICwaKpubv+qIP8ARP90gAjCtuZEIKR0vJgmeoxopGJQqoCGbiyq/wC8mAD/wnQyaJK2vABWmHrIRCaSOJKSMpJ0gIw4FNSGAP8AAv9EbiB6es4+AIB6vJgOSmI4mFBEgHSGOA==');let seed=7911;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};for(let y=0;y<N;y++)for(let x=0;x<N;x++){let gx=(x+Math.floor(y*.39))%64,gy=y%64;gx=gx>31?63-gx:gx;gy=gy>31?63-gy:gy;let detail=(grain.charCodeAt(gy*32+gx)-128)/255;tone[y*N+x]=.57+(rand()-.5)*.03+detail*.18+Math.sin(y*.82+Math.sin(x*.035)*.6)*.014};function stamp(x,y,r,z){let k=Math.ceil(r);for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){let q=(a*a+b*b)/(r*r);if(q<1)tone[((Math.round(y)+b+N)%N)*N+(Math.round(x)+a+N)%N]+=z*(1-q)*(1-q)}}for(let k=0;k<110;k++){let x=rand()*N,y=rand()*N,l=5+rand()*65,a=(rand()-.5)*1.3;for(let j=0;j<l;j++){let f=Math.sin(Math.PI*j/l);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j,1.3,-.26*f);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j+1.5,1.0,.15*f)}}for(let k=0;k<25;k++){let x=rand()*N,y=rand()*N,r=3+rand()*10;stamp(x,y,r,-.14);stamp(x-r*.4,y-r*.4,r*.5,.17)}for(let k=0;k<34;k++){let x=rand()*N,y=rand()*N,r=6+rand()*19;stamp(x,y,r,-.035-rand()*.035);stamp(x-r*.28,y-r*.18,r*.53,.045)}let bytes=new Uint8Array(L*4);for(let i=0;i<L;i++){bytes[i*4]=Math.round(clamp(tone[i])*255);let x=i%N,y=Math.floor(i/N),dx=tone[y*N+(x+1)%N]-tone[y*N+(x+N-1)%N],dy=tone[((y+1)%N)*N+x]-tone[((y+N-1)%N)*N+x];bytes[i*4+1]=Math.round(clamp(.5-dx*1.6)*255);bytes[i*4+2]=Math.round(clamp(.5-dy*1.6)*255);bytes[i*4+3]=Math.round(clamp(.7+(tone[i]-.57)*.8)*255)}let t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D);return t}const tex=bake();gl.uniform1i(U.uWear,0);
 // Load the embedded reference-derived texture independently of the metal atlas.
@@ -835,10 +862,20 @@ function perimeterLinks(ss){
   let m=ss[i].matrix,c=ss[i].corners.map(p=>unit(v(m[0]*p[0]+m[3]*p[1]+m[6]*p[2],m[1]*p[0]+m[4]*p[1]+m[7]*p[2],m[2]*p[0]+m[5]*p[1]+m[8]*p[2])));
   for(let j=0;j<c.length;j++){
    let a=c[j],b=c[(j+1)%c.length],k=[key(a),key(b)].sort().join('|');
-   if(edges.has(k)){let e=edges.get(k);e.b=i}else edges.set(k,{a:i,b:-1,n:unit(mix(a,b,.5))});
+   if(edges.has(k)){let e=edges.get(k);e.b=i}else edges.set(k,{a:i,b:-1,n:unit(mix(a,b,.5)),from:a,to:b});
   }
  }
  let out=[...edges.values()].filter(e=>e.b>=0);seamLinks.set(ss,out);return out
+}
+const finalSeamMeshes=new WeakMap();
+function finalSeamMesh(ss){
+ if(finalSeamMeshes.has(ss))return finalSeamMeshes.get(ss);
+ let b=builder();
+ for(let e of perimeterLinks(ss)){
+  let path=Array.from({length:11},(_,i)=>mul(unit(mix(e.from,e.to,i/10)),1.099));
+  b.tube(path,.012,39);
+ }
+ let mesh=b.finish();finalSeamMeshes.set(ss,mesh);return mesh;
 }
 // Tangential stretching opens the perimeter of just the empty guide
 // without changing the size or shape of the physical incoming tile.
@@ -964,7 +1001,7 @@ return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost
 gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(phase<2&&!assembly)coreBasis=null;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
 const foregroundQueue=[],glassQueue=[];
- gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uFadePass,0);gl.uniform1f(U.uFadeStart,activeScale*.12);gl.uniform1f(U.uFadeSpan,activeScale*.54);gl.uniform1f(U.uFadeRadius,Math.min(W,H)*.280/(S/zoomScale));
+ gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uFadePass,0);gl.uniform1f(U.uFadeStart,-activeScale*.16);gl.uniform1f(U.uFadeSpan,activeScale*.38);gl.uniform1f(U.uFadeRadius,1);gl.uniform2f(U.uMaskExtent,W/(2*S/zoomScale),H/(2*S/zoomScale));
  function flushForeground(){
  let queue=[...foregroundQueue,...glassQueue].sort((a,b)=>a.depth-b.depth);
  for(let item of queue)item.draw();
@@ -1059,7 +1096,7 @@ function foregroundClearance(t,ss,scale,activeScale,amount=1){
  if(turn<.00001)return t;
  return {...t,normal:rotateVector(n,axis,turn),matrix:[0,3,6].flatMap(j=>rotateVector(t.matrix.slice(j,j+3),axis,turn)),extra:rotateVector(t.extra||Z,axis,turn),foregroundTurn:turn}
 }
-function parkedTiles(l,layer,activeScale,guide=1){return closed(l).map(t=>({...hoveringPose({...t,travel:window.algarResonatorCamera.parkDistance(layer,t.slot)/l.scale},l.scale),detachedPresentation:1}))}
+function parkedTiles(l,layer,activeScale,guide=1,depth=phase){return closed(l).map(t=>({...hoveringPose({...t,travel:window.algarResonatorCamera.parkDistance(layer,t.slot,depth)/l.scale},l.scale),detachedPresentation:1}))}
 function mixedFinalTiles(l,layer,plan,ms){
  let scale=Math.pow(.62,layer),orbit=clamp((ms-plan.openEnd)/(plan.mixEnd-plan.openEnd)),env=Math.sin(Math.PI*orbit);
  let groupAxis=plan.axes[layer],groupAngle=(layer===1?-1:1)*(1.02+layer*.17)*env;
@@ -1109,13 +1146,13 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   let center=add(p,mul(t.matrix.slice(6,9),drawScale*1.065));
   let depth=dot(center,F);
   const detached=Number.isFinite(t.flight)||t.detachedPresentation>0;
-  let fadeStrength=detached?.985*ease(clamp((travel*scale-.055)/.22)):0;
+  let fadeStrength=detached?.995*ease(clamp((travel*scale-.045)/.19)):0;
   // No transparency on the intact active shell, or on fully seated pieces.
-  const soft=fadeStrength>.001&&depth+drawScale*.85>activeScale*.12;
+  const soft=fadeStrength>.001&&depth+drawScale*.85>-activeScale*.16;
   if(translucentPass&&!soft)return;
   if(soft&&!translucentPass)foregroundQueue.push({depth,draw:()=>tile(t,true)});
   gl.uniform1f(U.uFrontFade,soft?fadeStrength:0);
-  gl.uniform1f(U.uFadeSpan,Math.max(.08,activeScale*.54));
+  gl.uniform1f(U.uFadeSpan,Math.max(.065,activeScale*.38));
   gl.uniform1f(U.uFadePass,soft?(translucentPass?2:1):0);
   if(!translucentPass&&o.shadowSamples&&cavity<.15&&alpha>.08){
    o.shadowSamples.push({x:dot(center,X)*S/zoomScale,y:dot(center,Y)*S/zoomScale,z:dot(center,F)*S/zoomScale,radius:drawScale*.32*S/zoomScale,alpha:alpha*(1-fadeStrength*.35)});
@@ -1142,7 +1179,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   draw(pistons.head,mat,add(p,mul(t.normal,-stroke*drawScale)),0,alpha,seed,cavity)
  }if(k){let g=gems[k],light=Math.max(t.resonant?2.16+.50*(1-(t.runeFresh??1))+1.16*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if(!translucentPass)glassQueue.push({depth:depth+drawScale*.025,draw:()=>{
   gl.uniform1f(U.uFrontFade,soft?fadeStrength:0);gl.uniform1f(U.uFadePass,0);
-  gl.uniform1f(U.uFadeSpan,Math.max(.08,activeScale*.54));
+  gl.uniform1f(U.uFadeSpan,Math.max(.065,activeScale*.38));
   gl.uniform1f(U.uRearShade,pass==='rear'?1:0);
   gl.uniform1f(U.uShellTone,shellTone);
   blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
@@ -1204,6 +1241,12 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
  return {tiles:result,travel,aperture,hole:h,feedActive:tune>=1&&feed<1,feed,actuator:tune*(1-unlock)};
 }
 
+function finalSeamLight(l,activation){
+ if(activation<.003)return;
+ blend(false);gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uFadePass,0);
+ gl.uniform1f(U.uMist,0);gl.uniform1f(U.uRearShade,0);
+ draw(finalSeamMesh(l.slots),I.map(x=>x*l.scale),Z,activation,1,0,0);
+}
 function coreDraw(scale,lit,shake=0){if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let a=.32*Math.sin((time-coreStart)*.00044),c=Math.cos(a),s=Math.sin(a),B=coreBasis,mat=[B[0]*c-B[6]*s,B[1]*c-B[7]*s,B[2]*c-B[8]*s,B[3],B[4],B[5],B[0]*s+B[6]*c,B[1]*s+B[7]*c,B[2]*s+B[8]*c].map(x=>x*scale);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.uniform1f(U.uCoreTremor,shake);draw(core,mat,Z,lit);gl.uniform1f(U.uCoreTremor,0);gl.disable(gl.CULL_FACE);blend(false)}
 // Describe every shell in the same world coordinates. The current layer's
 // camera zoom is independent of its physical size. This avoids scale jumps
@@ -1215,7 +1258,7 @@ function shell(l,tt,gg=[],power=0,cavity=0,under=null,route=null,persistent=fals
  if(l)layer(l.slots,tt,gg,l.scale,l.fly,power,-1,1,l.compact,cavity,under,route,persistent,l.mechanical||{travel:l.travel},pass,parent);
  gl.uniform1f(U.uFrontFade,0)
 }
-function parked(l,under,pass='all',parent=null,activeScale=Math.pow(.62,phase),guide=1){if(!l)return;let layer=l.scale>.8?0:l.scale>.5?1:2;let posed={...l,fly:0,travel:0,mechanical:{travel:0,edgePower:.08}};shell(posed,parkedTiles(l,layer,activeScale,guide),[],0,0,under,null,true,pass,parent)}
+function parked(l,under,pass='all',parent=null,activeScale=Math.pow(.62,phase),guide=1,depth=phase){if(!l)return;let layer=l.scale>.8?0:l.scale>.5?1:2;let posed={...l,fly:0,travel:0,mechanical:{travel:0,edgePower:.08}};shell(posed,parkedTiles(l,layer,activeScale,guide,depth),[],0,0,under,null,true,pass,parent)}
 function drawRearFocus(previous,current){
  if(!previous.length)return false;
  let target=prepareFocus(w,h);if(!target)return false;
@@ -1255,14 +1298,14 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
  if(ms>=plan.finish||assembly.settled){
   let activation=assembly.settled?1:ease(clamp((ms-plan.finalStart)/540));
   let waveTime=7170+ms-plan.finalStart;
-  l0.mechanical={travel:0,edgePower:activation*(.38+.09*Math.sin(time*.0024))};
+  l0.mechanical={travel:0,edgePower:activation*(1.06+.21*Math.sin(time*.0024))};
   // All 44 parts stay in the scene after closure. Depth, not visibility
   // flags, hides the inner shells behind the completed outer shell.
   l1.mechanical={travel:0,edgePower:activation*.18};l2.mechanical={travel:0,edgePower:activation*.24};
   coreDraw(l2.scale*1.10,1.45+activation*.65);
   shell(l2,closed(l2),[],0,0,null,null,true,'all',l1);
   shell(l1,closed(l1),[],0,0,l2,null,true,'all',l0);
-  shell(l0,closingWave(l0,waveTime,plan.lastOuter),[],pulse*activation,0,l1);flushForeground();return true
+  shell(l0,closingWave(l0,waveTime,plan.lastOuter),[],pulse*activation,0,l1);finalSeamLight(l0,activation);flushForeground();return true
  }
  l2.mechanical={travel:0,edgePower:.80};l1.mechanical={travel:0,edgePower:.88};l0.mechanical={travel:0,edgePower:.96};
  let ignition=coreIgnition(ms);
@@ -1279,7 +1322,7 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
   let activation=ease(clamp((ms-7170)/540));
   if(assembly.settled)activation=1;
   l0.mechanical={travel:0,edgePower:activation*(.38+.09*Math.sin(time*.0024))};
-  shell(l0,closingWave(l0,ms),[],pulse*activation,0,l1);flushForeground();return true
+  shell(l0,closingWave(l0,ms),[],pulse*activation,0,l1);finalSeamLight(l0,activation);flushForeground();return true
  }
  let tt=closed(l2);
  if(ms<2900){
@@ -1309,7 +1352,7 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
  // One true depth buffer for all plates. Keep the centre accessible by
  // positioning the foreground pieces, not by painting over them.
  let activeGuideScale=current.scale*(1-.38*fly);
- for(let i=0;i<previous.length;i++)parked(previous[i],previous[i+1]||current,'all',previous[i-1]||null,activeGuideScale,1);
+ for(let i=0;i<previous.length;i++)parked(previous[i],previous[i+1]||current,'all',previous[i-1]||null,activeGuideScale,1,phase+fly);
  if(deep)shell(deep,deep.tiles,[],0,1,null,null,false,'all',next);
  if(next){
   let cal=transition?clamp(transition.progress/transition.calibrationPart):0;
@@ -1317,7 +1360,7 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
   shell(next,next.tiles,f>.92?next.targets:[],0,.86*(1-f),deep,null,false,'all',current)
  }
  let parent=previous.at(-1)||null;
- if(calibrationState){let charge=ease(clamp(transition.progress/transition.calibrationPart/Math.max(.01,transition.focusPart)));let shimmer=.22*charge*(1-.45*fly)*(.85+.15*Math.sin(time*.004));let tt=calibrationState.tiles;if(fly>0){let f=clamp((transition.progress-transition.calibrationPart)/(1-transition.calibrationPart));tt=individualFlight(closed({...current,hole:holeIndex}),slots,f*2900,0,2900,false,phase+3).map(t=>{let park=window.algarResonatorCamera.parkDistance(phase,t.slot)/current.scale;let pose=hoveringPose({...t,travel:t.flight*park+calibrationState.travel*(1-t.flight),solidFlight:true},current.scale,ease(clamp((t.flight-.75)/.25)));return {...pose,detachedPresentation:ease(clamp((t.flight-.40)/.56))}});current.fly=0;}shell(current,tt,[],shimmer,0,next,reserve,fly>0,'all',parent)}else shell(current,tiles,targets,0,0,next,null,false,'all',parent);
+ if(calibrationState){let charge=ease(clamp(transition.progress/transition.calibrationPart/Math.max(.01,transition.focusPart)));let shimmer=.22*charge*(1-.45*fly)*(.85+.15*Math.sin(time*.004));let tt=calibrationState.tiles;if(fly>0){let f=clamp((transition.progress-transition.calibrationPart)/(1-transition.calibrationPart));tt=individualFlight(closed({...current,hole:holeIndex}),slots,f*2900,0,2900,false,phase+3).map(t=>{let park=window.algarResonatorCamera.parkDistance(phase,t.slot,phase+1)/current.scale;let pose=hoveringPose({...t,travel:t.flight*park+calibrationState.travel*(1-t.flight),solidFlight:true},current.scale,ease(clamp((t.flight-.75)/.25)));return {...pose,detachedPresentation:ease(clamp((t.flight-.40)/.56))}});current.fly=0;}shell(current,tt,[],shimmer,0,next,reserve,fly>0,'all',parent)}else shell(current,tiles,targets,0,0,next,null,false,'all',parent);
  if(phase===2)coreDraw(current.scale*1.10,1.10);
 
 }
