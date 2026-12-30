@@ -1,35 +1,36 @@
 window.TowerEngine=(function TowerEngine(){
  const types={arvek:["Арвек","land"],kel:["Келрах","land"],mor:["Морант","land"],dor:["Дорвен","land"],sai:["Сайкаль","land"],kos:["Костежор","land"],ska:["Скалорез","land"],mount:["Ездовой зверь","land"],om:["Омрак","land"],nok:["Ноктиль","air"],ice:["Морозвей","magic"],ser:["Шквалозмей","water"],ven:["Глубинный венец","water"],plir:["Плир","magic"]};
- const id=(c,r)=>c+":"+r, mirror=(c,r)=>id(8-c,7-(c%2)-r), cells=[];
- for(let c=0;c<9;c++)for(let r=0;r<8-c%2;r++)cells.push({id:id(c,r),c,r,x:c*1.5,y:Math.sqrt(3)*(r+(c%2)*.5),level:0});
+ const id=(c,r)=>c+":"+r, mirror=(c,r)=>id(10-c,7-(c%2)-r), cells=[];
+ for(let c=0;c<11;c++)for(let r=0;r<8-c%2;r++)cells.push({id:id(c,r),c,r,x:c*1.5,y:Math.sqrt(3)*(r+(c%2)*.5),level:0});
  const map=Object.fromEntries(cells.map(c=>[c.id,c]));
  const neighbors=(i)=>{const a=map[i];return a?cells.filter(b=>Math.abs(Math.hypot(a.x-b.x,a.y-b.y)-Math.sqrt(3))<1e-6).map(b=>b.id):[]};
  const adj=Object.fromEntries(cells.map(c=>[c.id,neighbors(c.id)]));
- const towers={p:"4:6",e:"4:1"}, rings={p:adj[towers.p],e:adj[towers.e]};
+ const towers={p:"1:3",e:"9:3"}, rings={p:adj[towers.p],e:adj[towers.e]};
  const edge=(a,b)=>[a,b].sort().join("|"), ramps=[],rampSet=new Set();
  const protectedCells=new Set([...Object.values(towers),...rings.p,...rings.e]),reflect=i=>mirror(...i.split(":").map(Number));
  let lastLayout="";
  function makeTerrain(seed){
   let x=seed>>>0;const rand=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296};
   const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-  const left=cells.filter(c=>c.c<=3&&c.r>=2&&c.r<=5&&!protectedCells.has(c.id)&&!protectedCells.has(reflect(c.id))).map(c=>c.id);
+  const left=cells.filter(c=>c.c>=3&&c.c<=7&&c.r>=1&&c.r<=2&&!protectedCells.has(c.id)&&!protectedCells.has(reflect(c.id))).map(c=>c.id);
   function connected(start,can,stepOk){const seen=new Set([start]),todo=[start];while(todo.length){let a=todo.pop();for(let b of adj[a])if(!seen.has(b)&&can(b)&&stepOk(a,b)){seen.add(b);todo.push(b)}}return seen}
   function apply(hill,water,stairs){for(let c of cells)c.level=0;for(let i of hill)map[i].level=1;for(let i of water)map[i].level=-1;ramps.splice(0,ramps.length,...stairs);rampSet.clear();for(let a of ramps)rampSet.add(edge(...a))}
   for(let tries=0;tries<160;tries++){
-   let cluster=[shuffle(left)[0]],size=3+Math.floor(rand()*3);
+   let cluster=[shuffle(left)[0]],size=4+Math.floor(rand()*3);
    while(cluster.length<size){let next=shuffle([...new Set(cluster.flatMap(i=>adj[i]))].filter(i=>left.includes(i)&&!cluster.includes(i)));if(!next.length)break;cluster.push(next[0])}
    if(cluster.length<size)continue;
    let other=cluster.map(reflect),hills=[...cluster,...other];if(cluster.some(i=>adj[i].some(j=>other.includes(j))))continue;
-   let candidates=cells.filter(c=>c.r>=2&&c.r<=5&&c.c>=1&&c.c<=7&&!protectedCells.has(c.id)&&!protectedCells.has(reflect(c.id))&&!hills.includes(c.id)&&!hills.includes(reflect(c.id))).map(c=>c.id);
-   let wet=new Set(),target=6+2*Math.floor(rand()*3);
-   let initial=shuffle(candidates.filter(i=>map[i].c>=3&&map[i].c<=5))[0];if(!initial)continue;
+   let candidates=cells.filter(c=>c.r>=1&&c.r<=6&&c.c>=2&&c.c<=8&&!protectedCells.has(c.id)&&!protectedCells.has(reflect(c.id))&&!hills.includes(c.id)&&!hills.includes(reflect(c.id))).map(c=>c.id);
+   let wet=new Set(),target=8+2*Math.floor(rand()*4);
+   let initial=shuffle(candidates.filter(i=>map[i].c>=4&&map[i].c<=6&&map[i].r>=3&&map[i].r<=4))[0];if(!initial)continue;
    wet.add(initial);wet.add(reflect(initial));
    while(wet.size<target){let choices=shuffle([...new Set([...wet].flatMap(i=>adj[i]))].filter(i=>candidates.includes(i)&&!wet.has(i)));if(!choices.length)break;wet.add(choices[0]);wet.add(reflect(choices[0]))}
-   if(wet.size<6)continue;
+   if(wet.size<8||!hills.some(i=>adj[i].some(j=>wet.has(j))))continue;
    let edges=cluster.flatMap(b=>adj[b].filter(a=>!hills.includes(a)&&!wet.has(a)&&!Object.values(towers).includes(a)).map(a=>[a,b]));
-   let north=shuffle(edges.filter(([a,b])=>map[a].y<map[b].y-.1)),south=shuffle(edges.filter(([a,b])=>map[a].y>map[b].y+.1));
-   if(north.length<2||south.length<2)continue;
-   let stair=[...north.slice(0,2),...south.slice(0,2)];let spare=shuffle(edges.filter(v=>!stair.some(k=>edge(...k)===edge(...v))));if(spare.length)stair.push(spare[0]);
+   let west=shuffle(edges.filter(([a,b])=>map[a].x<map[b].x-.1)),east=shuffle(edges.filter(([a,b])=>map[a].x>map[b].x+.1));
+   if(!west.length||!east.length)continue;
+   let stair=[west[0],east[0]],usedLow=new Set(stair.map(a=>a[0])),usedHigh=new Set(stair.map(a=>a[1]));
+   for(let pool of [west,east,shuffle(edges)]){let extra=pool.find(([a,b])=>!usedLow.has(a)&&!usedHigh.has(b));if(extra){stair.push(extra);usedLow.add(extra[0]);usedHigh.add(extra[1])}}
    let all=[...stair,...stair.map(a=>a.map(reflect))];
    apply(hills,[...wet],all);
    const land=i=>map[i].level>=0&&!Object.values(towers).includes(i),water=i=>map[i].level<=0&&!Object.values(towers).includes(i);
@@ -39,7 +40,7 @@ window.TowerEngine=(function TowerEngine(){
    let signature=cells.map(c=>c.level+1).join("")+ramps.map(a=>edge(...a)).sort().join(",");
    if(signature===lastLayout)continue;lastLayout=signature;return seed;
   }
-  const hill=["0:3","1:2","1:3","2:3"],water=["3:3","4:3","4:4","5:3","2:4","6:3"],stairs=[["0:2","0:3"],["1:1","1:2"],["2:2","2:3"],["0:4","0:3"],["1:4","1:3"]];
+  const hill=["3:2","4:1","4:2","5:1"],water=["5:3","4:3","6:4","5:2","5:4","6:3","4:4"],stairs=[["2:2","3:2"],["3:1","4:1"],["6:1","5:1"],["6:2","5:1"]];
   apply([...hill,...hill.map(reflect)],water,[...stairs,...stairs.map(a=>a.map(reflect))]);lastLayout="fallback";return seed;
  }
  const opposite=s=>s==="p"?"e":"p";
