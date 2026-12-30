@@ -11,7 +11,7 @@ window.algarResonatorCamera=(()=>{
  function finalFlightDistance(plan,entry,ms){
  let parked=parkDistance(entry.layer,entry.slot),scale=Math.pow(.62,entry.layer);
  if(ms<plan.openEnd){
-  let initial=entry.layer===2?.29*.61*scale:parkDistance(entry.layer,entry.slot,2);
+  let initial=entry.layer===2?.105*.61*scale:parkDistance(entry.layer,entry.slot,2);
   let delay=entry.layer===2?(entry.slot%5)*45:45+(entry.slot%5)*35;
   let f=clamp((ms-delay)/(plan.openEnd-delay));
   return initial+(parked-initial)*ease(f)
@@ -283,14 +283,7 @@ void main(){
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=clamp(dot(N,E),0.,1.),rim=pow(1.-nv,3.);
  float key=max(0.,dot(N,lampDir())),fill=max(0.,dot(N,windowDir()));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
- if(m>38.5){
- // A bright conductor inside the actual seams; no projection above metal.
- float flow=.5+.5*sin(dot(local,vec3(3.9,5.1,2.7))-uTime*2.7);
- float pulse=.80+.20*sin(uTime*3.1+dot(local,vec3(7.,-4.,5.)));
- float spark=pow(.5+.5*sin(dot(local,vec3(15.,8.,-13.))-uTime*4.2),9.);
- vec3 hue=mix(vec3(.015,.39,1.75),vec3(.035,1.55,.59),flow);
- c=(hue*(1.9+2.7*pulse)+vec3(.42,.91,.94)*spark*2.1)*max(0.,uPower);
- }else if(m>37.5){
+ if(m>37.5){}else if(m>37.5){
  float t=clamp(local.z,0.,1.);
  float flicker=.60+.40*sin(t*24.-uTime*19.+uSeed*6.);
  c=mix(vec3(.03,.58,1.9),vec3(.10,1.75,.65),.5+.5*sin(uTime*5.+uSeed*7.))*(1.3+1.6*flicker);
@@ -867,16 +860,6 @@ function perimeterLinks(ss){
  }
  let out=[...edges.values()].filter(e=>e.b>=0);seamLinks.set(ss,out);return out
 }
-const finalSeamMeshes=new WeakMap();
-function finalSeamMesh(ss){
- if(finalSeamMeshes.has(ss))return finalSeamMeshes.get(ss);
- let b=builder();
- for(let e of perimeterLinks(ss)){
-  let path=Array.from({length:11},(_,i)=>mul(unit(mix(e.from,e.to,i/10)),1.099));
-  b.tube(path,.012,39);
- }
- let mesh=b.finish();finalSeamMeshes.set(ss,mesh);return mesh;
-}
 // Tangential stretching opens the perimeter of just the empty guide
 // without changing the size or shape of the physical incoming tile.
 function apertureMatrix(n,f,scale){
@@ -1173,7 +1156,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
  }
  if(!translucentPass&&o.debugStats){o.debugStats.plates??=[];o.debugStats.plates.push({scale,slot:t.slot,alpha,pass,travel,foregroundTurn:t.foregroundTurn||0,fadeStrength:soft?fadeStrength:0,center})}
  draw(plateMesh,mat,p,power,alpha,seed,cavity);gl.uniform1f(U.uSidePower,0);gl.uniform1f(U.uAuraKind,0);gl.uniform1f(U.uContactLight,0);gl.uniform1f(U.uInnerLight,0);gl.uniform1f(U.uInset,0);
- if(t.fixed&&!assembly&&pass!=='rear'&&!(transition&&phase===2)){
+ if(t.fixed&&!assembly&&!transition&&!t.detachedPresentation&&pass!=='rear'){
   let actuator=Math.max(t.jamPower||0,mechanical?.actuator||0);
   let stroke=.021*actuator*(.65+.35*Math.sin(time*.021+seed*T));
   draw(pistons.head,mat,add(p,mul(t.normal,-stroke*drawScale)),0,alpha,seed,cavity)
@@ -1222,7 +1205,7 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
  let unlock=ease(clamp((progress-focusPart-tunePart-sealPart)/Math.max(.001,1-focusPart-tunePart-sealPart)));
  // Entire guide sector and plate move together. The guide remains open
  // until the incoming plate reaches the same outer radial position.
- let expanded=(showCore?.29:.31)*tune;
+ let expanded=(showCore?.105:.31)*tune;
  let travel=expanded*(1-.39*unlock);
  let clearance=ss.length===20?.46:ss[0].shape==='leaf'?.43:.42;
  let aperture=1+clearance*tune*(1-unlock);
@@ -1231,7 +1214,8 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
   gain*=ease(clamp(travel/.11));
   let coherence=ease(clamp((tune-.35)/.65)),twitch=(1-coherence)*(Math.sin(time*.039+seed*19.)*.72+Math.sin(time*.071+seed*41.)*.28)+coherence*Math.sin(time*.032)*.65;
   let weight=.011*Math.sin(Math.PI*clamp(tune))*(.55+.45*seed),lift=gain*twitch-weight*Math.max(0,-t.normal[1]),tilt=gain*.82*Math.sin(time*.048+seed*31.);
-  let axis=t.matrix.slice(0,3),matrix=[0,3,6].flatMap(j=>rotateVector(t.matrix.slice(j,j+3),axis,tilt));
+  let axis=t.matrix.slice(0,3),matrix=showCore?t.matrix.slice():[0,3,6].flatMap(j=>rotateVector(t.matrix.slice(j,j+3),axis,tilt));
+  if(showCore){lift*=.12;weight=0;}
   return {...t,matrix,lift,extra:v(0,-weight*(1-unlock),0)}
  });
  // The spare only appears after the truss has cleared its travel path.
@@ -1241,12 +1225,6 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
  return {tiles:result,travel,aperture,hole:h,feedActive:tune>=1&&feed<1,feed,actuator:tune*(1-unlock)};
 }
 
-function finalSeamLight(l,activation){
- if(activation<.003)return;
- blend(false);gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uFadePass,0);
- gl.uniform1f(U.uMist,0);gl.uniform1f(U.uRearShade,0);
- draw(finalSeamMesh(l.slots),I.map(x=>x*l.scale),Z,activation,1,0,0);
-}
 function coreDraw(scale,lit,shake=0){if(!coreBasis){coreBasis=[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]];coreStart=time}let a=.32*Math.sin((time-coreStart)*.00044),c=Math.cos(a),s=Math.sin(a),B=coreBasis,mat=[B[0]*c-B[6]*s,B[1]*c-B[7]*s,B[2]*c-B[8]*s,B[3],B[4],B[5],B[0]*s+B[6]*c,B[1]*s+B[7]*c,B[2]*s+B[8]*c].map(x=>x*scale);blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.uniform1f(U.uCoreTremor,shake);draw(core,mat,Z,lit);gl.uniform1f(U.uCoreTremor,0);gl.disable(gl.CULL_FACE);blend(false)}
 // Describe every shell in the same world coordinates. The current layer's
 // camera zoom is independent of its physical size. This avoids scale jumps
@@ -1290,7 +1268,7 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
  if((assembly.liftProgress??1)<1){
   const guide=1-ease(clamp(assembly.liftProgress??1));
   parked(l0,l1,'all',null,l2.scale,guide);parked(l1,l2,'all',l0,l2.scale,guide);
-  l2.mechanical={travel:.29*.61,edgePower:.65};
+  l2.mechanical={travel:.105*.61,edgePower:.65};
   shell(l2,closed(l2),[],0,0,null,null,false,'all',l1);
   coreDraw(l2.scale*1.10,1.10+.20*assembly.liftProgress);
   flushForeground();return true
@@ -1298,14 +1276,14 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
  if(ms>=plan.finish||assembly.settled){
   let activation=assembly.settled?1:ease(clamp((ms-plan.finalStart)/540));
   let waveTime=7170+ms-plan.finalStart;
-  l0.mechanical={travel:0,edgePower:activation*(1.06+.21*Math.sin(time*.0024))};
+  l0.mechanical={travel:0,edgePower:activation*(.46+.15*Math.sin(time*.0024))};
   // All 44 parts stay in the scene after closure. Depth, not visibility
   // flags, hides the inner shells behind the completed outer shell.
   l1.mechanical={travel:0,edgePower:activation*.18};l2.mechanical={travel:0,edgePower:activation*.24};
   coreDraw(l2.scale*1.10,1.45+activation*.65);
   shell(l2,closed(l2),[],0,0,null,null,true,'all',l1);
   shell(l1,closed(l1),[],0,0,l2,null,true,'all',l0);
-  shell(l0,closingWave(l0,waveTime,plan.lastOuter),[],pulse*activation,0,l1);finalSeamLight(l0,activation);flushForeground();return true
+  shell(l0,closingWave(l0,waveTime,plan.lastOuter),[],pulse*activation,0,l1);flushForeground();return true
  }
  l2.mechanical={travel:0,edgePower:.80};l1.mechanical={travel:0,edgePower:.88};l0.mechanical={travel:0,edgePower:.96};
  let ignition=coreIgnition(ms);
@@ -1322,7 +1300,7 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
   let activation=ease(clamp((ms-7170)/540));
   if(assembly.settled)activation=1;
   l0.mechanical={travel:0,edgePower:activation*(.38+.09*Math.sin(time*.0024))};
-  shell(l0,closingWave(l0,ms),[],pulse*activation,0,l1);finalSeamLight(l0,activation);flushForeground();return true
+  shell(l0,closingWave(l0,ms),[],pulse*activation,0,l1);flushForeground();return true
  }
  let tt=closed(l2);
  if(ms<2900){
