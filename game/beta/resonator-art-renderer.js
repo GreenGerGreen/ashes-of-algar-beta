@@ -283,7 +283,14 @@ void main(){
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=clamp(dot(N,E),0.,1.),rim=pow(1.-nv,3.);
  float key=max(0.,dot(N,lampDir())),fill=max(0.,dot(N,windowDir()));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
- if(m>37.5){
+ if(m>=39.9){
+  float radius=length(local),reach=1.62+.36*fract(uSeed*6.37+local.x*.41+local.y*.29),tail=1.-smoothstep(1.20,reach,radius),crossFade=smoothstep(40.,41.,m);
+  float phase=uTime*2.35+uSeed*17.3+local.y*4.6+local.x*2.4;
+  float pulse=.35+.65*pow(.5+.5*sin(phase),2.);
+  vec3 ray=mix(vec3(.015,.55,2.4),vec3(.06,2.1,.55),.5+.5*sin(phase*.63));
+  c=ray*(1.9+3.1*crossFade)*uPower;
+  alpha=tail*crossFade*crossFade*pulse*min(1.,uPower)*.73;
+ }else if(m>37.5){
  float t=clamp(local.z,0.,1.);
  float flicker=.60+.40*sin(t*24.-uTime*19.+uSeed*6.);
  c=mix(vec3(.03,.58,1.9),vec3(.10,1.75,.65),.5+.5*sin(uTime*5.+uSeed*7.))*(1.3+1.6*flicker);
@@ -726,7 +733,7 @@ function plate(c,kind,fixed){let b=builder(),m=fixed?3:0;
   [.003,.952,4],[.003,.986,2],[.018,1.022,m],
   [.021,1.030,1], // lower rounded lip
   [.024,1.034,37], // lower recessed wall
-  [.056,1.040,36], // continuous luminous channel floor
+  [.056,1.040,36], // unlit channel floor
   [.063,1.058,37], // upper recessed wall
   [.032,1.066,1], // upper lip
   [.035,1.073,3],[.044,1.093,1],[.060,1.112,1],
@@ -738,7 +745,27 @@ function plate(c,kind,fixed){let b=builder(),m=fixed?3:0;
 
  return b.finish()}
 function socket(c){let b=builder();profile(b,c,[[.005,1.040,1],[.022,1.044,1],[.044,1.023,2],[.067,.988,4],[.098,.912,4],[.145,.765,4]]);rail(b,c,.050,1.020,.0035,5);rail(b,c,.19,.873,.003,3);return b.finish()}
-function seam(c){let b=builder();rail(b,c,.004,1.025,.0065,6);rail(b,c,.008,1.040,.0036,6);return b.finish()}
+function beamMesh(c){
+ let b=builder();
+ for(let i=0;i<c.length;i+=Math.max(1,Math.floor(c.length/2))){
+  let d=unit(add(c[i],c[(i+1)%c.length])),x=unit(cross(d,v(0,0,1))),y=unit(cross(d,x));
+  if(Math.hypot(...x)<.1)continue;
+  for(let side of [x,y]){
+   let rows=[1.035,1.20,1.48,1.77,1.98];
+   function pt(r,f){let width=.0055+(r-1.035)*.076;return add(mul(d,r),mul(side,width*f))}
+   // Interpolate intensity continuously across the beam cross-section.
+   const widths=[-1,-.48,-.17,0,.17,.48,1],intensity=[40,40.35,40.83,41,40.83,40.35,40];
+   for(let j=0;j<rows.length-1;j++){
+    let lo=rows[j],hi=rows[j+1];
+    for(let k=0;k<widths.length-1;k++){
+     let l=widths[k],r=widths[k+1],a=intensity[k],c=intensity[k+1];
+     b.quad(pt(lo,l),pt(lo,r),pt(hi,r),pt(hi,l),[a,c,c,a],[d,d,d,d])
+    }
+   }
+  }
+ }return b.finish()
+}
+
 function goal(c,k){let b=builder();rail(b,c,.047,1.119,.0055,1);rail(b,c,.068,1.120,.0032,15+k);return b.finish()}
 function jewel(k){
  let b=builder(),glass=builder(),gm=9+k;
@@ -768,7 +795,7 @@ function jewel(k){
  return {metal:b.finish(),glass:glass.finish()}
 }
 const gems=[null,jewel(1),jewel(2),jewel(3)];
-let cache=new Map();function meshes(ss){let key=ss[0].shape||ss.length;if(!cache.has(key)){let c=contour(ss[0].corners);cache.set(key,{plates:[plate(c,0,false),plate(c,1,false),plate(c,2,false),plate(c,3,false),plate(c,0,true)],socket:socket(c),seam:seam(c),goals:[null,goal(c,1),goal(c,2),goal(c,3)]})}return cache.get(key)}
+let cache=new Map();function meshes(ss){let key=ss[0].shape||ss.length;if(!cache.has(key)){let c=contour(ss[0].corners);cache.set(key,{plates:[plate(c,0,false),plate(c,1,false),plate(c,2,false),plate(c,3,false),plate(c,0,true)],socket:socket(c),rays:beamMesh(ss[0].corners),goals:[null,goal(c,1),goal(c,2),goal(c,3)]})}return cache.get(key)}
 
 // A soft light ribbon lies only along the actual cast side bevel.
  const perimeterAuras=new WeakMap();
@@ -991,6 +1018,7 @@ const foregroundQueue=[],glassQueue=[];
  foregroundQueue.length=glassQueue.length=0;
  gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uFadePass,0);blend(false);
 }
+function finalRays(l,power){if(power<.01)return;let m=meshes(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let i=0;i<l.slots.length;i++){let s=l.slots[i];draw(m.rays,s.matrix,Z,power,1,(i*.173)%1,0)}blend(false)}
 // Inverse perspective gives an exact conservative viewport radius.
 // Compression is a presentation transform on detached metal only; the
 // physical shell, target positions, slot geometry and final docking stay
@@ -1147,7 +1175,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   let energy=Math.min(1.35,Math.max(hold*1.15,wave*.92,t.resonant?.24:0,individual&&t.flight>.03?.65*Math.sin(Math.PI*clamp(t.flight)):0)+residual);
   gl.uniform1f(U.uShellTone,shellTone);
   gl.uniform1f(U.uInnerLight,Math.min(1.15,energy*.40+Math.min(1,travel*2.3)*(.36+.16*Math.sin(time*.003+seed*T)))*(1-cavity));
-  gl.uniform1f(U.uAuraKind,wave>.20?(t.waveKind||0):0);gl.uniform1f(U.uSidePower,energy);gl.uniform1f(U.uContactLight,Math.min(1.5,energy*.49+(t.contactPower||0)*1.12+(individual?Math.sin(Math.PI*clamp(t.flight||0))*.54:0))*(1-cavity));
+  gl.uniform1f(U.uAuraKind,wave>.20?(t.waveKind||0):0);gl.uniform1f(U.uSidePower,0);gl.uniform1f(U.uContactLight,Math.min(1.5,energy*.49+(t.contactPower||0)*1.12+(individual?Math.sin(Math.PI*clamp(t.flight||0))*.54:0))*(1-cavity));
   if(translucentPass){blend(true)}else if(alpha>=.995){gl.disable(gl.BLEND);gl.depthMask(true)}else{blend(true);gl.depthMask(false)}
  if(alpha<.995&&(fly>0||individual)){
   gl.colorMask(false,false,false,false);gl.depthMask(true);
@@ -1193,7 +1221,7 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   }
   blend(false)
  }
- // The actual side wall carries the emission. No separate light mesh.
+
  gl.uniform1f(U.uSidePower,0);gl.uniform1f(U.uAuraKind,0);gl.uniform1f(U.uRearShade,0);
 }
 // Closing plate arrives from outside; all tiles lift and rotate about their
@@ -1283,7 +1311,7 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
   coreDraw(l2.scale*1.10,1.45+activation*.65);
   shell(l2,closed(l2),[],0,0,null,null,true,'all',l1);
   shell(l1,closed(l1),[],0,0,l2,null,true,'all',l0);
-  shell(l0,closingWave(l0,waveTime,plan.lastOuter),[],pulse*activation,0,l1);flushForeground();return true
+  shell(l0,closingWave(l0,waveTime,plan.lastOuter),[],pulse*activation,0,l1);flushForeground();finalRays(l0,activation*2.7);return true
  }
  l2.mechanical={travel:0,edgePower:.80};l1.mechanical={travel:0,edgePower:.88};l0.mechanical={travel:0,edgePower:.96};
  let ignition=coreIgnition(ms);
@@ -1300,7 +1328,7 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
   let activation=ease(clamp((ms-7170)/540));
   if(assembly.settled)activation=1;
   l0.mechanical={travel:0,edgePower:activation*(.38+.09*Math.sin(time*.0024))};
-  shell(l0,closingWave(l0,ms),[],pulse*activation,0,l1);flushForeground();return true
+  shell(l0,closingWave(l0,ms),[],pulse*activation,0,l1);flushForeground();finalRays(l0,activation*2.7);return true
  }
  let tt=closed(l2);
  if(ms<2900){

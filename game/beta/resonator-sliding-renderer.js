@@ -125,7 +125,7 @@ function medallion(kind){
 }
 const gems=[null,medallion(1),medallion(2),medallion(3)];
 function goalMesh(c,kind,details=c){let b=builder(),mat=kind===3?10:kind===2?9:8;outline(b,c,.027,1.107,1,.012);outline(b,c,.062,1.114,mat,.006);outline(b,c,.105,1.103,5,.004);for(let corner of details){let a=Math.atan2(corner[1],corner[0]),r=Math.acos(corner[2])*.81;b.tube([P(a-.10,r-.045,1.114),P(a,r+.025,1.12),P(a+.10,r-.045,1.114)],.005,1);b.curve(f=>P(a+.038*Math.cos(f*T),r+.015*Math.sin(f*T),1.121),10,.0036,mat)}return b.finish()}
-let meshes=new Map();function meshSet(slots){let key=slots[0].shape||slots.length;if(meshes.has(key))return meshes.get(key);let c=slots[0].corners,leaf=slots[0].shape==='leaf',contour=leaf?roundedLeaf(c):c,m={plates:[makePlate(c,0,false,leaf),makePlate(c,1,false,leaf),makePlate(c,2,false,leaf),makePlate(c,3,false,leaf),makePlate(c,0,true,leaf)],socket:makeSocket(c,leaf),rim:(()=>{let b=builder();outline(b,contour,.015,1.018,6,.003);return b.finish()})(),seams:(()=>{let b=builder();outline(b,contour,.012,1.012,11,.007);return b.finish()})(),goals:[null,goalMesh(contour,1,c),goalMesh(contour,2,c),goalMesh(contour,3,c)]};meshes.set(key,m);return m}
+let meshes=new Map();function meshSet(slots){let key=slots[0].shape||slots.length;if(meshes.has(key))return meshes.get(key);let c=slots[0].corners,leaf=slots[0].shape==='leaf',contour=leaf?roundedLeaf(c):c,m={plates:[makePlate(c,0,false,leaf),makePlate(c,1,false,leaf),makePlate(c,2,false,leaf),makePlate(c,3,false,leaf),makePlate(c,0,true,leaf)],socket:makeSocket(c,leaf),goals:[null,goalMesh(contour,1,c),goalMesh(contour,2,c),goalMesh(contour,3,c)]};meshes.set(key,m);return m}
 const center=builder();crystal(center,Z,v(1,0,0),v(0,1,0),v(0,0,1),.24,.55,.24);const coreMesh=center.finish();
 const coil=builder();for(let j=0;j<2;j++)coil.curve(f=>v(.32*Math.cos(f*T*2+j*Math.PI),-.48+f*.96,.32*Math.sin(f*T*2+j*Math.PI)),48,.008,4);const coilMesh=coil.finish();
 const cage=builder();for(let axis=0;axis<3;axis++){band(cage,axis,.67,.075,.045,12,false);cage.curve(f=>ringP(axis,.615,f*T,.022),48,.004,6)}const cageMesh=cage.finish();
@@ -163,8 +163,6 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,opacity=1,compact=false,shad
  for(let {s,i} of entries){
    let o=spread(s.normal),tile=tileMap.get(i),lit=Math.max(power,.20);
    if(!assembly&&!transitioning&&!compact&&!tile)draw(m.socket,transform(s.matrix),o,power,opacity);
-   if(!assembly&&!transitioning&&!compact&&cavity<.70&&tile)draw(m.rim,transform(s.matrix),o,lit,opacity);
-   if(!assembly&&!transitioning&&!compact&&power>0)draw(m.seams,transform(s.matrix),o,power,opacity);
    if(fading){if(tile)drawTile(tile);let t=targetMap.get(i);if(t)draw(m.goals[t.kind],transform(s.matrix),o,t.done?.72+.28*Math.sin(time*.012+t.kind):.8,opacity)}
  }
  if(!fading)for(let t of gg){let s=ss[t.slot];draw(m.goals[t.kind],transform(s.matrix),spread(s.normal),t.done?.72+.28*Math.sin(time*.012+t.kind):.8,opacity)}
