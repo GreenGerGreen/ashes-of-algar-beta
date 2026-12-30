@@ -283,7 +283,7 @@ void main(){
  vec3 N=normalize(n),E=normalize(vec3(0.,0.,3.9)-p);if(m>=7.&&m<14.&&dot(N,E)<0.)N=-N;vec3 R=reflect(-E,N);float nv=clamp(dot(N,E),0.,1.),rim=pow(1.-nv,3.);
  float key=max(0.,dot(N,lampDir())),fill=max(0.,dot(N,windowDir()));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
- if(m>37.5){}else if(m>37.5){
+ if(m>37.5){
  float t=clamp(local.z,0.,1.);
  float flicker=.60+.40*sin(t*24.-uTime*19.+uSeed*6.);
  c=mix(vec3(.03,.58,1.9),vec3(.10,1.75,.65),.5+.5*sin(uTime*5.+uSeed*7.))*(1.3+1.6*flicker);
