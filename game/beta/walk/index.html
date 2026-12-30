@@ -1,0 +1,29 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Прогулка по ККМН-2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d0a10;color:#fff0d3;font-family:Georgia,serif;display:grid;place-items:center;height:100vh;height:100dvh;overflow:hidden;-webkit-user-select:none;user-select:none}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:1px solid #c5a16f;background:#201812ed;border-radius:6px;padding:.52em 1em;text-shadow:0 1px 3px #000}button:disabled{opacity:.5}button:focus-visible{outline:2px solid #8affe7}button:active{filter:brightness(1.35)}[hidden]{display:none!important}
+main{width:min(100vw,177.7778vh);width:min(100vw,177.7778dvh);aspect-ratio:16/9;container-type:inline-size;position:relative;overflow:hidden;background:#171115}
+#art,#art img,#paths,#atlas{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+#art img{object-fit:cover;animation:fade .3s ease-out}#art img:nth-child(2){z-index:1}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+#paths{z-index:2}header{position:absolute;top:0;width:100%;padding:1cqw 1.4cqw 2cqw;display:flex;align-items:start;gap:.65cqw;background:linear-gradient(#0e0912eb,transparent);z-index:3;font-size:clamp(13px,1.55cqw,26px);pointer-events:none}
+header button{pointer-events:auto;min-height:36px}h1{font-size:1.88cqw;letter-spacing:.025em;margin:.4cqw auto;text-align:center;font-weight:400;text-shadow:0 1px 5px #000;position:absolute;left:23%;width:54%}small{display:block;color:#ffda99;font:1.02cqw system-ui;margin-top:.32cqw}
+#map{margin-left:auto}
+.go{position:absolute;transform:translate(-50%,-50%);background:transparent;border:0;width:15cqw;display:flex;flex-direction:column;align-items:center;padding:0;gap:.22cqw;min-height:44px;justify-content:center}
+.go svg{height:5.2cqw;width:5.2cqw;filter:drop-shadow(0 1px 3px #080305) drop-shadow(0 0 3px #d69554);transition:scale .18s}.go span{font-size:clamp(11px,1.32cqw,25px);line-height:1.1;padding:.28em .55em;background:#1a110fe8;border-block:1px solid #dbb67b8c;max-width:100%;border-radius:3px}
+@media(hover:hover){.go:hover svg{scale:1.16}button:hover{color:#fff7c0}}
+#atlas{z-index:5;display:grid;grid-template-columns:58% 42%;background:#130e16fa;font-size:1.46cqw;padding:1.4cqw}
+#panel{display:flex;flex-direction:column;min-height:0;padding-left:1cqw}
+#chart{position:relative;align-self:center;background:white;border-radius:5px;width:100%;aspect-ratio:1422/1233}#chart img{display:block;width:100%;border-radius:5px}
+.pin{position:absolute;transform:translate(-50%,-50%);width:2.05cqw;height:2.05cqw;padding:0;border-radius:50%;font:600 1.05cqw system-ui;background:#1e575a;border:1px solid white;box-shadow:0 1px 4px #0008}
+.pin.here{background:#832426;outline:.25cqw solid #edba58;z-index:1}
+#bar{display:flex;align-items:center;justify-content:space-between}#list{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;flex:1;padding-right:.6cqw}#list button{width:100%;text-align:left;margin:.13cqw 0;border:1px solid #96734966;background:#342821;padding:.56em .7em}#list b{display:inline-block;width:3em;color:#e3ba7d}#list .here{background:#234544;border-color:#76cfba}h2{font-size:1.48cqw;font-weight:normal;color:#e7bc7c;margin:1.1em 0 .45em}
+#notice{position:absolute;z-index:4;bottom:2%;left:50%;transform:translateX(-50%);background:#201612f5;padding:.6em 1em;border-radius:5px;font-size:1.4cqw}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<main>
+<div id="art"></div><div id="paths"></div>
+<header><button id="back">‹ Назад</button><h1 aria-live="polite"></h1><button id="map">Карта</button><button id="exit">Меню</button></header>
+<section id="atlas" hidden><div id="chart"><img src="plan.jpg" alt="План ККМН-2"><div id="pins"></div></div><div id="panel"><div id="bar"><span>ККМН-2　/　Прогулка</span><button id="closeMap">Закрыть ×</button></div><div id="list"></div></div></section>
+<div id="notice" role="status" hidden></div></main>
+<script src="rooms.js?v=668"></script><script src="walk.js?v=668"></script></html>
