@@ -1130,8 +1130,7 @@ function mixedFinalTiles(l,layer,plan,ms){
    normal=mat.slice(6,9)
   }
   let f=clamp((ms-entry.start)/entry.duration),flight=clamp(distance/plan.park[layer]);
-  let flightTime=ms<plan.mixEnd?(layer===2?clamp((ms-(entry.slot%5)*45)/(plan.openEnd-(entry.slot%5)*45)):1):1-f;
-  let pose={...t,matrix:mat,normal,travel:distance/scale,flight,flightTime,solidFlight:true,returning:ms>=plan.mixEnd,
+  let pose={...t,matrix:mat,normal,travel:distance/scale,flight,solidFlight:true,returning:ms>=plan.mixEnd,
    arrivedFor:ms-entry.end,seatPulse:f>.92&&f<1?Math.sin((f-.92)/.08*Math.PI)*.65:0,lift:0,extra:Z};
   let hover=layer===2?ease(clamp(ms/plan.openEnd)):1;hover*=1-ease(clamp((ms-entry.start+330)/330));return hoveringPose(pose,scale,hover)
  })
@@ -1168,7 +1167,8 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   // Only floating parts can clear the viewing window. Calibration travel
   // is independent of the local flight clock.
   const fadeClock=t.flightTime??(Number.isFinite(t.flight)?t.flight:1);
-  let fadeStrength=detached?.995*ease((fadeClock-.24)/.76):0;
+  // The viewing window is for playing the inner shells only.
+  const fadeStrength = detached && !assembly ? .995*ease((fadeClock-.24)/.76) : 0;
   // No transparency on the intact active shell, or on fully seated pieces.
   const soft=fadeStrength>.001&&depth+drawScale*.85>-activeScale*.16;
   if(translucentPass&&!soft)return;
@@ -1244,7 +1244,7 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
  let unlock=ease(clamp((progress-focusPart-tunePart-sealPart)/Math.max(.001,1-focusPart-tunePart-sealPart)));
  // Entire guide sector and plate move together. The guide remains open
  // until the incoming plate reaches the same outer radial position.
- let expanded=(showCore?.105:0)*tune;
+ let expanded=(showCore?.105:.14)*tune;
  let travel=expanded*(1-.39*unlock);
  let clearance=ss.length===20?.46:ss[0].shape==='leaf'?.43:.42;
  let aperture=1+clearance*tune*(1-unlock);
