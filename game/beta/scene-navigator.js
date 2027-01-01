@@ -181,7 +181,7 @@ function allScenes(){
  for(const row of api()?.customScenes()||[])map.set(row.id,{...row,type:'custom'});
  for(const [id,row] of Object.entries(trash()))if(row&&typeof row==='object'&&!map.has(id))map.set(id,{...row,id,key:row.key||id,type:row.type||'record'});
  // A dedicated close-up must not inherit the published administrative-hall background.
- for(const id of ['story:admin-deputy','runtime:13:admin|admin-door-locked']){const row=map.get(id);if(row)map.set(id,{...row,bg:'assets/locations/directorate-door-close.webp',backgroundKey:'native:assets/locations/directorate-door-close.webp'});}
+ for(const id of ['story:admin-deputy','runtime:13:admin|admin-door-locked']){const row=map.get(id);if(row)map.set(id,{...row,name:'Перед разговором с Катрин',bg:'assets/locations/directorate-door-close.webp',backgroundKey:'native:assets/locations/directorate-door-close.webp'});}
  for(const id of ['story:beta-access','story:beta-unlock']){const row=map.get(id);if(row)map.set(id,{...row,backgroundKey:'native:directorate-door-access'});}
  return Array.from(map.values(),row=>{const room=Object.keys(roomStory).find(k=>roomStory[k]===row.id);const bg=row.bg;return {...row,...(row.id.startsWith('story:floor:')&&room&&bg?{backgroundKey:'native:room:'+room+':'+bg}:{}),name:titleFor(row.id)||row.name};});
 }
