@@ -43,7 +43,10 @@ jobs:
               assert hashlib.sha256(raw).hexdigest()==json.loads(z.read('manifest.json'))['acting.m4a']
               Path('acting.m4a').write_bytes(raw)
           subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-y','-i','acting.m4a','-ac','1','-ar','24000','acting.wav'],check=True)
-          segments,_=WhisperModel('small',device='cpu',compute_type='int8',cpu_threads=4).transcribe('acting.wav',language='ru',word_timestamps=True,beam_size=5)
+          from scipy.signal import resample_poly
+          audio,rate=sf.read('acting.wav',dtype='float32')
+          audio=resample_poly(audio,2,3).astype(np.float32)
+          segments,_=WhisperModel('small',device='cpu',compute_type='int8',cpu_threads=4).transcribe(audio,language='ru',word_timestamps=True,beam_size=5)
           segments=list(segments)
           phrase=' '.join(s.text.strip() for s in segments).strip()
           assert phrase
