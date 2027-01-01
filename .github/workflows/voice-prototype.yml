@@ -35,7 +35,7 @@ jobs:
           python -m pip install --upgrade setuptools wheel
           git clone --depth 1 https://github.com/myshell-ai/OpenVoice.git ov
           python -m pip install --no-deps --no-build-isolation -e ov
-          python -m pip install huggingface_hub
+          python -m pip install huggingface_hub imageio-ffmpeg
           python -c "from huggingface_hub import snapshot_download; snapshot_download('myshell-ai/OpenVoiceV2', local_dir='checkpoints_v2', allow_patterns=['converter/*'])"
           ls -l checkpoints_v2/converter
       - name: Verify source and convert using independent target embeddings
@@ -48,7 +48,7 @@ jobs:
               assert hashlib.sha256(raw).hexdigest()==json.loads(z.read('manifest.json'))['acting.m4a']
               Path('acting.m4a').write_bytes(raw)
           PY
-          ffmpeg -hide_banner -loglevel error -i acting.m4a -ac 1 -ar 22050 acting.wav
+          "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" -hide_banner -loglevel error -i acting.m4a -ac 1 -ar 22050 acting.wav
           mkdir -p result
           python -u - <<'PY'
           from pathlib import Path
@@ -60,10 +60,10 @@ jobs:
           config=next(Path('.').glob('**/converter/config.json'))
           model=ToneColorConverter(str(config),device='cpu',enable_watermark=False)
           model.load_ckpt(str(config.parent/'checkpoint.pth'))
-          source=model.extract_se('acting.wav')
+          source=model.extract_se(['acting.wav'])
           manifest=[]
           for label in ('a','b','c'):
-              target=model.extract_se('refs/irel_'+label+'.wav')
+              target=model.extract_se(['refs/irel_'+label+'.wav'])
               output='result/irel_acting_'+label+'.wav'
               model.convert(audio_src_path='acting.wav',src_se=source,tgt_se=target,output_path=output,tau=0.3)
               wav,sr=sf.read(output)
