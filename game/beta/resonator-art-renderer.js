@@ -86,7 +86,19 @@ function coreIgnition(ms,plan){
   const opening=layer===2?ease((ms-180)/1300):1;
   return opening*(1-ease((ms-plan.pullStart)/(plan.wideAt-plan.pullStart)));
  }
- return {clearCore,clearanceTime,coreIgnition,divisor,flightDistance:finalFlightDistance,cloudRadius,projectedRadius,parkDistance,parking};
+ // One camera clock controls both the pullback and the viewing window.
+ function pullback(plan,ms){
+  return ease((ms-plan.pullStart)/(plan.wideAt-plan.pullStart));
+ }
+ function finalFade(assembly,layer,slot,depth,scale){
+  if(!assembly?.plan||assembly.settled)return 0;
+  const {plan,elapsed:ms}=assembly;
+  if(!(ms<plan.wideAt))return 0;
+  const delay=(slot%5)*45;
+  const release=layer===2?ease((ms-delay)/(plan.openEnd-delay)):1;
+  return .995*release*(1-pullback(plan,ms))*ease((depth+scale*.55)/(scale*.85));
+ }
+ return {pullback,finalFade,clearCore,clearanceTime,coreIgnition,divisor,flightDistance:finalFlightDistance,cloudRadius,projectedRadius,parkDistance,parking};
 })();
 window.createAlgarSlidingRenderer=function(host){
 'use strict';
@@ -1183,10 +1195,11 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   // Only floating parts can clear the viewing window. Calibration travel
   // is independent of the local flight clock.
   const fadeClock=t.flightTime??(Number.isFinite(t.flight)?t.flight:1);
-  // The viewing window is for playing the inner shells only.
   // One depth weight for the entire casting, including its insert.
   const frontWeight=ease((depth+drawScale*.55)/(drawScale*.85));
-  const fadeStrength = detached && !assembly ? .995*frontWeight*ease((fadeClock-.24)/.76) : 0;
+  const fadeStrength = !detached ? 0 : assembly
+   ? window.algarResonatorCamera.finalFade(assembly,scale>.8?0:scale>.5?1:2,t.slot,depth,scale)
+   : .995*frontWeight*ease((fadeClock-.24)/.76);
   // No transparency on the intact active shell, or on fully seated pieces.
   const soft=fadeStrength>.001;
   if(translucentPass&&!soft)return;
