@@ -160,7 +160,7 @@ header,footer{z-index:3}
 <audio id="resonatorMusic" src="assets/music/hall.mp3" preload="auto" loop></audio><header><button id="close" aria-label="Закрыть">←</button><div class="heading"><h1><i class="title-gem"></i>РЕЗОНАТОР<i class="title-gem"></i></h1><small>Сферический магико-механический замок</small></div><button id="sound" aria-label="Звук" aria-pressed="true">♪</button></header>
 <main id="scene"><div id="depthAtmosphere" aria-hidden="true"><div class="depth-cloud a"></div><div class="depth-cloud b"></div><div class="depth-cloud c"></div><div class="depth-shafts"></div><div class="ritual-lights"></div></div><canvas id="mistBack" class="air-mist air-mist-back" aria-hidden="true"></canvas><svg id="mistArt" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="softFog" x="-35%" y="-70%" width="170%" height="240%"><feGaussianBlur stdDeviation="17"/></filter><linearGradient id="fogColor"><stop stop-color="#0b5967" stop-opacity="0"/><stop offset=".42" stop-color="#287d83" stop-opacity=".65"/><stop offset=".8" stop-color="#0e424e" stop-opacity=".35"/><stop offset="1" stop-color="#0a3038" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#fogColor)" filter="url(#softFog)"><path d="M-70 390Q95 260 195 405T405 452" stroke-width="31"/><path d="M620 457Q820 515 914 342T1090 380" stroke-width="28"/><path d="M-80 530Q190 465 355 552T680 550T1100 477" stroke-width="33"/></g></svg><svg id="atmosphere" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="halo"><stop offset="0" stop-color="#66dace" stop-opacity=".13"/><stop offset=".68" stop-color="#52aebc" stop-opacity=".05"/><stop offset="1" stop-color="#52aebc" stop-opacity="0"/></radialGradient><radialGradient id="ground"><stop offset="0" stop-color="#62e7d0" stop-opacity=".28"/><stop offset=".45" stop-color="#218c87" stop-opacity=".12"/><stop offset="1" stop-color="#62e7d0" stop-opacity="0"/></radialGradient></defs><circle cx="500" cy="325" r="290" fill="url(#halo)"/><circle class="orbit" cx="500" cy="325" r="257"/><circle class="cold" cx="500" cy="325" r="270" stroke-dasharray="2 12"/><circle class="orbit" cx="500" cy="325" r="279" stroke-dasharray="60 15 2 15"/><path class="orbit" d="M500 40V67M500 583V610M215 325H242M758 325H785"/><g class="node"><path d="M500 60l4 5-4 5-4-5z"/><path d="M500 580l4 5-4 5-4-5z"/><path d="M238 325l5-4 5 4-5 4z"/><path d="M752 325l5-4 5 4-5 4z"/></g><ellipse cx="500" cy="566" rx="300" ry="55" fill="url(#ground)"/><ellipse class="orbit" cx="500" cy="566" rx="253" ry="37"/><ellipse cx="500" cy="566" rx="229" ry="33" fill="none" stroke="#52d8d2" stroke-opacity=".72" stroke-width="1.4"/><ellipse cx="500" cy="566" rx="188" ry="24" fill="none" stroke="#80ece0" stroke-opacity=".28"/><ellipse cx="500" cy="566" rx="280" ry="46" fill="none" stroke="#d6b070" stroke-opacity=".25"/><path d="M500 530V600M251 566H749M315 542L685 590M315 590L685 542" fill="none" stroke="#ae9668" stroke-opacity=".18" stroke-width=".8"/><ellipse class="cold" cx="500" cy="566" rx="210" ry="29"/><ellipse class="orbit" cx="500" cy="566" rx="273" ry="44" stroke-dasharray="12 6 2 6"/></svg><canvas id="orb" aria-label="Вращайте сферу перетаскиванием, нажмите на соседнюю с пустым гнездом пластину, чтобы сдвинуть её."></canvas><canvas id="mistFront" class="air-mist air-mist-front" aria-hidden="true"></canvas><div id="guide"><svg class="guide-ornament" viewBox="0 0 180 16" aria-hidden="true"><path d="M5 8H69L79 2 90 8 101 2 111 8H175M69 8L79 14 90 8 101 14 111 8" fill="none" stroke="#ad8955" stroke-width=".75"/><path d="M90 3l5 5-5 5-5-5z" fill="#6ba6a2" stroke="#d3b47a" stroke-width=".6"/></svg><div id="phase"></div><div id="hint"></div></div><div id="legend"><span><i class="swatch"></i> Кристалл</span><span><i class="swatch goal"></i> Целевое гнездо</span><span><i class="swatch hole"></i> Свободная ячейка</span><span id="greenLegend" hidden><i class="swatch green"></i> Второй кристалл</span><span id="amberLegend" hidden><i class="swatch amber"></i> Последний кристалл</span><span id="fixedLegend" hidden><i class="swatch fixed"></i> Закреплено</span></div><div id="thought" role="status" hidden></div><div id="status" role="status" aria-live="polite"></div></main>
 <footer><span id="moves">Ходы: 0</span><button id="undo">↶ Отменить ход</button><button id="view">Повернуть к цели</button><button id="reset">↻ Сброс</button><button id="next" hidden>Раскрыть оболочку</button><div id="devPreview" hidden role="group" aria-label="Тестирование анимаций"><span class="dev-label">ТЕСТ АНИМАЦИЙ</span><button id="devStage1" type="button" aria-pressed="false">Собрать I</button><button id="devStage2" type="button" aria-pressed="false">Собрать II</button><button id="devStage3" type="button" aria-pressed="false">Собрать III · ядро</button><span id="devState" hidden>Без сохранения прогресса</span></div></footer><div id="toast" hidden><article><h2>Резонатор запущен</h2><p>Три оболочки соединены. Магический поток восстановлен.</p><button id="again">Начать заново</button><button id="done">Завершить</button></article></div>
-<svg id="frameArt" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true"><defs><g id="orn"><path d="M8 47V8H58M12 38Q13 13 40 12M8 20Q24 20 24 8M15 15L33 33M13 46Q22 26 44 14M15 15L21 8M15 15L8 21" fill="none" stroke="currentColor" stroke-width=".8" opacity=".8"/><path d="M13 13l4-3 3 3-3 4z" fill="#6ba6a2" stroke="currentColor" stroke-width=".6"/></g></defs><use href="#orn"/><use href="#orn" transform="translate(1000 0) scale(-1 1)"/><use href="#orn" transform="translate(0 650) scale(1 -1)"/><use href="#orn" transform="translate(1000 650) scale(-1 -1)"/></svg><script src="resonator-sliding-renderer.js?v=675"></script><script>window.createAlgarSlidingFallback=window.createAlgarSlidingRenderer;</script><script src="resonator-art-renderer.js?v=675"></script>
+<svg id="frameArt" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true"><defs><g id="orn"><path d="M8 47V8H58M12 38Q13 13 40 12M8 20Q24 20 24 8M15 15L33 33M13 46Q22 26 44 14M15 15L21 8M15 15L8 21" fill="none" stroke="currentColor" stroke-width=".8" opacity=".8"/><path d="M13 13l4-3 3 3-3 4z" fill="#6ba6a2" stroke="currentColor" stroke-width=".6"/></g></defs><use href="#orn"/><use href="#orn" transform="translate(1000 0) scale(-1 1)"/><use href="#orn" transform="translate(0 650) scale(1 -1)"/><use href="#orn" transform="translate(1000 650) scale(-1 -1)"/></svg><script src="resonator-sliding-renderer.js?v=676"></script><script>window.createAlgarSlidingFallback=window.createAlgarSlidingRenderer;</script><script src="resonator-art-renderer.js?v=676"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('orb'),ctx=canvas.getContext('2d'),TAU=Math.PI*2,PHI=(1+Math.sqrt(5))/2;
@@ -302,28 +302,26 @@ let revealFromZoom=1,heldHeight=1.44,preLiftOrigin=null,finalLiftOrigin=null,las
 // released shell, including metal, jitter and clearance margin.
 function stageLift(i){return [1.44,2.99,3.15,3.29][i]??3.29}
 function stageZoom(i){const r=1.126,s=Math.pow(.62,i);return Math.sqrt((3.9*3.9-r*r*s*s)/(3.9*3.9-r*r))/s}
-function backdropPose(c,height,arrival){
+function backdropPose(c,height,z){
+ // Reserve the entire first vertical pan before play. Only the lens moves
+ // during the two reveals, with a shallower response for the distant wall.
  const minZ=Math.max(c.viewportW/c.width,c.viewportH/c.height);
- // The physical clearance is maintained even when the tabletop is out
- // of frame. Do not zoom the painted background by the world-lens factor.
- // Map the accumulated lift to continuous tabletop travel; by the first
- // release the platform is below the viewport, not behind flying plates.
+ const first=Math.max(minZ*1.10,(c.sceneTop+H*1.13)/(c.height*workshopArt.py));
+ const lens=clamp(Math.log(Math.max(1,z))/Math.log(stageZoom(2)),0,1);
+ const artZoom=first*(1+.24*lens);
  const lifts=[1.44,2.99,3.15,3.29],grounds=[.825,1.13,1.24,1.36];
  let k=0;while(k<2&&height>lifts[k+1])k++;
  const f=clamp((height-lifts[k])/(lifts[k+1]-lifts[k]),0,1);
  const desiredGround=c.sceneTop+H*(grounds[k]+(grounds[k+1]-grounds[k])*f);
- // Track an absolute tabletop height; never saturate the lift at a
- // fixed crop. Increase crop only as needed to keep every pixel covered.
- const artZoom=Math.max(minZ*(1+.10*clamp(arrival,0,1)),desiredGround/(c.height*workshopArt.py));
  const imageH=c.height*artZoom,imageW=c.width*artZoom;
  const top=clamp(desiredGround-imageH*workshopArt.py,Math.min(0,c.viewportH-imageH),0);
  const left=clamp(c.sceneLeft+W*.5-imageW*workshopArt.px,Math.min(0,c.viewportW-imageW),0);
  return {artZoom,top,left,ground:top+imageH*workshopArt.py-c.sceneTop};
 }
-function placeCamera(z,height=stageLift(0),arrival=1){
+function placeCamera(z,height=stageLift(0)){
  const c=workshopCamera;if(!c)return;
  lastModelZoom=z;lastLiftHeight=height;
- const pose=backdropPose(c,height,arrival),a=pose.artZoom;
+ const pose=backdropPose(c,height,z),a=pose.artZoom;
  const nominalTop=c.anchorY+(c.top-c.anchorY)*a,nominalLeft=c.anchorX+(c.left-c.anchorX)*a;
  updateWorkshopBackdrop(a,workshopCX+pose.left-nominalLeft,workshopCY+pose.top-nominalTop);
  CX=W*.5;CY=H*.5;
@@ -514,26 +512,27 @@ function finalResonanceGlow(t){
  if(!l||gain<=0)return;let worldScale=S/cameraDivisor;
  const projectSeam=p=>{let [x,y,z]=apply(view,p),f=3.9/(3.9-z);return [CX+x*worldScale*f,CY-y*worldScale*f,z]};
  ctx.save();ctx.globalCompositeOperation='lighter';
- for(let i=0;i<l.slots.length;i++){
-  const slot=l.slots[i],c=slot.corners;
-  for(let j=0;j<c.length;j+=Math.max(1,Math.floor(c.length/2))){
-   const d=apply(slot.matrix,unit(add(c[j],c[(j+1)%c.length])));
-   const phase=t*.00235+i*2.99+j*1.41;
-   const [x,y,z]=projectSeam(mul(d,1.11));
-   if(z<.32)continue;
-   const [u,v]=projectSeam(mul(d,1.76+.15*Math.sin(i*17+j)));
-   const length=Math.hypot(u-x,v-y);
-   if(length<1)continue;
-   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(v-y,u-x));
-   ctx.globalAlpha=gain*(.35+.65*Math.pow(.5+.5*Math.sin(phase),2));
-   const g=ctx.createLinearGradient(0,0,length,0);
-   g.addColorStop(0,'#cdfff8');g.addColorStop(.28,Math.sin(.63*phase)>0?'#29ffbb99':'#24baff99');g.addColorStop(1,'#00ceff00');
-   ctx.fillStyle=g;
-   for(const width of [.046,.022,.009]){
-    const r=worldScale*width;
-    ctx.beginPath();ctx.moveTo(0,-r*.14);ctx.lineTo(length,-r);ctx.lineTo(length,r);ctx.lineTo(0,r*.14);ctx.fill();
+ const seen=new Set();
+ for(const slot of l.slots){
+  const c=slot.corners.map(p=>unit(apply(slot.matrix,p)));
+  for(let j=0;j<c.length;j++){
+   const a=c[j],b=c[(j+1)%c.length],id=unit(add(a,b)).map(x=>Math.round(x*1e4)).join(',');
+   if(seen.has(id))continue;
+   seen.add(id);
+   const seed=seen.size*.61803398875%1,phase=t*.00135+seed*31.416;
+   const height=(.27+.43*seed)*(.85+.15*Math.sin(phase));
+   const strip=(u,h)=>projectSeam(mul(unit(add(mul(a,1-u),mul(b,u))),1.10+height*h*Math.sin(Math.PI*u)));
+   for(let i=0;i<18;i++){
+    const u=i/18,v=(i+1)/18,m=(u+v)/2;
+    const start=strip(m,0),end=strip(m,1);
+    if(start[2]<.31)continue;
+    ctx.globalAlpha=gain*Math.sin(Math.PI*m)**2*clamp((start[2]-.31)/.18,0,1)*(.68+.21*Math.sin(phase+m*3));
+    const g=ctx.createLinearGradient(start[0],start[1],end[0],end[1]);
+    g.addColorStop(0,'#cafff9');g.addColorStop(.28,Math.sin(phase+m*2)>0?'#29ffbb88':'#24baff88');g.addColorStop(1,'#00ceff00');
+    ctx.fillStyle=g;ctx.beginPath();
+    for(const [x,y] of [strip(u,0),strip(v,0),strip(v,1),strip(u,1)])ctx.lineTo(x,y);
+    ctx.closePath();ctx.fill();
    }
-   ctx.restore();
   }
  }
  ctx.restore();
@@ -758,7 +757,7 @@ function slide(i,undo=false,destination=null){renderDirty=true;spinVelocity=[0,0
 }
 function undo(){if(win||move||gesture||cam?.lock||zoomAt||!historyMoves.length)return;let p=historyMoves.pop();if(!slide(p.to,true,p.source))historyMoves.push(p);updateUI(performance.now(),true)}
 function snapshotLayer(){return {slots,tiles:tiles(performance.now()).map(t=>({...t,runeFresh:1,seatPulse:0,rejectPulse:0,wavePower:0,waveKind:0,matrix:t.matrix.slice(),normal:t.normal.slice()})),targets:targets().map(t=>({...t})),hole:hole(),reserve:reserveRoute()}}
-const FOCUS_MS=900,TUNE_MS=1050,SEAL_MS=1200,UNLOCK_MS=550,CALIBRATION_MS=FOCUS_MS+TUNE_MS+SEAL_MS+UNLOCK_MS,DISPERSAL_MS=2900,ASSEMBLY_MS=7900;
+const FOCUS_MS=900,TUNE_MS=1050,SEAL_MS=1200,UNLOCK_MS=550,CALIBRATION_MS=FOCUS_MS+TUNE_MS+SEAL_MS+UNLOCK_MS,DISPERSAL_MS=3800,SETTLE_MS=320,ASSEMBLY_MS=7900;
 function assemblyElapsed(t){return Math.max(0,t-assemblyAt-FINAL_LIFT_MS);}
 function makeAssemblyPlan(layers,seed){
  let state=seed>>>0;
@@ -807,10 +806,10 @@ function calibrationView(a,b){
 }
 function advance(){renderDirty=true;if(introAt||win||move||!complete()||cam?.lock||zoomAt||gesture)return;
  lastSeated=lastSeated>=0&&targets().some(x=>x.slot===lastSeated&&x.done)?lastSeated:targets().at(-1).slot;
- preLiftOrigin={height:heldHeight,zoom:lastModelZoom};
+ preLiftOrigin={height:heldHeight,zoom:stageZoom(phase)};
  savedLayers[phase]=snapshotLayer();spinVelocity=[0,0];sequenceCues.clear();beep('win');win=true;transitionStart=performance.now();opening=0;seatAt=transitionStart;
  cam=null;calibrationShot={from:view.slice(),to:calibrationView(lastSeated,hole()),start:transitionStart+PRE_DISPERSAL_LIFT_MS/calibrationSpeed(),duration:FOCUS_MS/calibrationSpeed()};shotSide=0;
- if(phase===2){thought('Все проводники на месте…');celebrateAt=0}else celebrateAt=transitionStart+(CALIBRATION_MS+PRE_DISPERSAL_LIFT_MS+DISPERSAL_MS)/calibrationSpeed();
+ if(phase===2){thought('Все проводники на месте…');celebrateAt=0}else celebrateAt=transitionStart+(CALIBRATION_MS+PRE_DISPERSAL_LIFT_MS+DISPERSAL_MS+SETTLE_MS)/calibrationSpeed();
  updateUI(performance.now(),true)
 }
 let renderScale=Math.min(devicePixelRatio||1,1.10),lastPaint=-Infinity,previousFrame=0,frameAverage=16.7,lastQualityCheck=0,renderDirty=true;
@@ -845,13 +844,11 @@ function frame(t){let dt=previousFrame?t-previousFrame:16.7;previousFrame=t;if(d
  }else if(transitionStart&&workshopCamera){
   const elapsed=(t-transitionStart)*calibrationSpeed();
   const lift=slideProgress(clamp(elapsed/PRE_DISPERSAL_LIFT_MS,0,1));
-  const startHeight=preLiftOrigin?.height??heldHeight,z=stageZoom(phase);
+  const startHeight=preLiftOrigin?.height??heldHeight,z=preLiftOrigin?.zoom??stageZoom(phase);
   cameraDivisor=Math.pow(.62,phase);S=base*z*cameraDivisor;
   placeCamera(z,startHeight+(Math.max(startHeight,stageLift(phase+1))-startHeight)*lift);
  }else{
-  const activeScale=Math.pow(.62,phase),calClock=transitionStart?Math.max(0,(t-transitionStart)*calibrationSpeed()):0;
-  const expansion=transitionStart?slideProgress(clamp((calClock-FOCUS_MS)/TUNE_MS,0,1))*(1-.39*slideProgress(clamp((calClock-FOCUS_MS-TUNE_MS-SEAL_MS)/UNLOCK_MS,0,1))):0;
-  const projected=window.algarResonatorCamera?.projectedRadius((1.24+.30*expansion)*activeScale)??1.5*activeScale;
+  const activeScale=Math.pow(.62,phase);
   const z=stageZoom(phase)*zoom;
   S=base*z*activeScale;cameraDivisor=activeScale;placeCamera(z,heldHeight);
  }

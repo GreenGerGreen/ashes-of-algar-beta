@@ -284,12 +284,21 @@ void main(){
  float key=max(0.,dot(N,lampDir())),fill=max(0.,dot(N,windowDir()));
  vec4 w=texture2D(uWear,local.xy*.78+vec2(uSeed,fract(uSeed*.618)));vec3 c;float alpha=1.;
  if(m>=39.9){
-  float radius=length(local),reach=1.62+.36*fract(uSeed*6.37+local.x*.41+local.y*.29),tail=1.-smoothstep(1.20,reach,radius),crossFade=smoothstep(40.,41.,m);
-  float phase=uTime*2.35+uSeed*17.3+local.y*4.6+local.x*2.4;
-  float pulse=.35+.65*pow(.5+.5*sin(phase),2.);
-  vec3 ray=mix(vec3(.015,.55,2.4),vec3(.06,2.1,.55),.5+.5*sin(phase*.63));
-  c=ray*(1.9+3.1*crossFade)*uPower;
-  alpha=tail*crossFade*crossFade*pulse*min(1.,uPower)*.73;
+  // UV-like data in localN: longitudinal coordinate, outward height, sheet weight.
+  float u=clamp(localN.x,0.,1.),h=clamp(localN.y,0.,1.);
+  float arch=pow(max(0.,sin(3.14159265*u)),.82);
+  float phase=uSeed*31.4159;
+  float globalPulse=.87+.13*sin(uTime*2.15);
+  float drift=.72+.18*sin(uTime*1.35+phase+u*3.1)+.10*sin(uTime*.73-phase*1.31-u*6.);
+  float crest=.81+.12*sin(uTime*1.19+phase+u*4.2)+.07*sin(uTime*.68+phase*2.4);
+  float tip=1.-smoothstep(.10,max(.22,crest),h);
+  float base=exp(-h*4.7);
+  float colourPhase=.5+.5*sin(uTime*.78+phase+u*2.8-h*2.2);
+  vec3 ray=mix(vec3(.015,.42,2.1),vec3(.025,1.9,.37),colourPhase);
+  ray=mix(ray,vec3(.035,1.45,1.65),.37+.20*sin(uTime*.51+phase+u*4.1));
+  float power=max(0.,uPower)*globalPulse;
+  c=ray*(1.15+2.7*base)*power+vec3(.42,.95,.90)*base*power*.63;
+  alpha=arch*arch*tip*tip*drift*localN.z*min(1.,power)*(.36+.50*base);
  }else if(m>37.5){
  float t=clamp(local.z,0.,1.);
  float flicker=.60+.40*sin(t*24.-uTime*19.+uSeed*6.);
@@ -349,22 +358,6 @@ void main(){
   float root=exp(-h*4.);
   c=hue*(1.8+3.1*root)*strength;
   alpha=arch*arch*pow(1.-h,2.)*sweep*strength*localN.z;
- }else if(m>=19.9&&m<31.5){
-  // UV-like data in localN: longitudinal coordinate, outward height, sheet weight.
-  float u=clamp(localN.x,0.,1.),h=clamp(localN.y,0.,1.);
-  float arch=pow(max(0.,sin(3.14159265*u)),.82);
-  float phase=uSeed*31.4159;
-  float globalPulse=.87+.13*sin(uTime*2.15);
-  float drift=.72+.18*sin(uTime*1.35+phase+u*3.1)+.10*sin(uTime*.73-phase*1.31-u*6.);
-  float crest=.81+.12*sin(uTime*1.19+phase+u*4.2)+.07*sin(uTime*.68+phase*2.4);
-  float tip=1.-smoothstep(.10,max(.22,crest),h);
-  float base=exp(-h*4.7);
-  float colourPhase=.5+.5*sin(uTime*.78+phase+u*2.8-h*2.2);
-  vec3 ray=mix(vec3(.015,.42,2.1),vec3(.025,1.9,.37),colourPhase);
-  ray=mix(ray,vec3(.035,1.45,1.65),.37+.20*sin(uTime*.51+phase+u*4.1));
-  float power=max(0.,uPower)*globalPulse;
-  c=ray*(1.15+2.7*base)*power+vec3(.42,.95,.90)*base*power*.63;
-  alpha=arch*arch*tip*tip*drift*localN.z*min(1.,power*.67)*(.36+.50*base);
  }else if(m>=16.&&m<31.5){
   vec3 marker=m<16.5?vec3(.025,.55,1.):m<17.5?vec3(.31,.97,.12):vec3(1.,.09,.06);
   c=marker*(.42+.75*uPower);
@@ -745,27 +738,41 @@ function plate(c,kind,fixed){let b=builder(),m=fixed?3:0;
 
  return b.finish()}
 function socket(c){let b=builder();profile(b,c,[[.005,1.040,1],[.022,1.044,1],[.044,1.023,2],[.067,.988,4],[.098,.912,4],[.145,.765,4]]);rail(b,c,.050,1.020,.0035,5);rail(b,c,.19,.873,.003,3);return b.finish()}
-function beamMesh(c){
- let b=builder();
- for(let i=0;i<c.length;i+=Math.max(1,Math.floor(c.length/2))){
-  let d=unit(add(c[i],c[(i+1)%c.length])),x=unit(cross(d,v(0,0,1))),y=unit(cross(d,x));
-  if(Math.hypot(...x)<.1)continue;
-  for(let side of [x,y]){
-   let rows=[1.035,1.20,1.48,1.77,1.98];
-   function pt(r,f){let width=.0055+(r-1.035)*.076;return add(mul(d,r),mul(side,width*f))}
-   // Interpolate intensity continuously across the beam cross-section.
-   const widths=[-1,-.48,-.17,0,.17,.48,1],intensity=[40,40.35,40.83,41,40.83,40.35,40];
-   for(let j=0;j<rows.length-1;j++){
-    let lo=rows[j],hi=rows[j+1];
-    for(let k=0;k<widths.length-1;k++){
-     let l=widths[k],r=widths[k+1],a=intensity[k],c=intensity[k+1];
-     b.quad(pt(lo,l),pt(lo,r),pt(hi,r),pt(hi,l),[a,c,c,a],[d,d,d,d])
-    }
+const curtainCache=new WeakMap();
+function seamCurtains(slots){
+ if(curtainCache.has(slots))return curtainCache.get(slots);
+ const key=p=>p.map(x=>Math.round(x*100000)).join(',');
+ const world=(m,p)=>unit(v(m[0]*p[0]+m[3]*p[1]+m[6]*p[2],m[1]*p[0]+m[4]*p[1]+m[7]*p[2],m[2]*p[0]+m[5]*p[1]+m[8]*p[2]));
+ const edges=new Map();
+ for(let s of slots){let c=s.corners.map(p=>world(s.matrix,p));for(let i=0;i<c.length;i++){
+  let a=c[i],b=c[(i+1)%c.length],ka=key(a),kb=key(b),id=[ka,kb].sort().join('|');
+  if(!edges.has(id))edges.set(id,{a,b,count:1});else edges.get(id).count++;
+ }}
+ let curtains=[],index=0;
+ for(let {a,b,count} of edges.values()){
+  if(count!==2)throw Error('Unpaired shell seam');
+  let builder3=builder(),side=unit(cross(a,b)),seed=((index+1)*.61803398875)%1;
+  let height=.27+.43*seed,steps=24,rows=9;
+  // Three very close radial sheets give the luminous curtain a subtle
+  // thickness. Longitudinal height tapers naturally into the shared corners.
+  for(let sheet of [-1,0,1]){
+   let weight=sheet===0?.85:.22;
+   function sample(u,h){
+    let d=unit(mix(a,b,u)),arch=Math.pow(Math.max(0,Math.sin(Math.PI*u)),.84);
+    let irregular=.90+.10*Math.sin(u*6.283+seed*6.283);
+    let rise=(.018+height*arch*irregular)*h;
+    let offset=sheet*(.004+rise*.016);
+    return {p:add(mul(d,1.045+rise),mul(side,offset)),uv:v(u,h,weight)}
+   }
+   for(let i=0;i<steps;i++)for(let j=0;j<rows;j++){
+    let p=sample(i/steps,j/rows),q=sample((i+1)/steps,j/rows),r=sample((i+1)/steps,(j+1)/rows),s=sample(i/steps,(j+1)/rows);
+    builder3.quad(p.p,q.p,r.p,s.p,40,[p.uv,q.uv,r.uv,s.uv])
    }
   }
- }return b.finish()
+  curtains.push({mesh:builder3.finish(),seed});index++;
+ }
+ curtainCache.set(slots,curtains);return curtains
 }
-
 function goal(c,k){let b=builder();rail(b,c,.047,1.119,.0055,1);rail(b,c,.068,1.120,.0032,15+k);return b.finish()}
 function jewel(k){
  let b=builder(),glass=builder(),gm=9+k;
@@ -795,7 +802,7 @@ function jewel(k){
  return {metal:b.finish(),glass:glass.finish()}
 }
 const gems=[null,jewel(1),jewel(2),jewel(3)];
-let cache=new Map();function meshes(ss){let key=ss[0].shape||ss.length;if(!cache.has(key)){let c=contour(ss[0].corners);cache.set(key,{plates:[plate(c,0,false),plate(c,1,false),plate(c,2,false),plate(c,3,false),plate(c,0,true)],socket:socket(c),rays:beamMesh(ss[0].corners),goals:[null,goal(c,1),goal(c,2),goal(c,3)]})}return cache.get(key)}
+let cache=new Map();function meshes(ss){let key=ss[0].shape||ss.length;if(!cache.has(key)){let c=contour(ss[0].corners);cache.set(key,{plates:[plate(c,0,false),plate(c,1,false),plate(c,2,false),plate(c,3,false),plate(c,0,true)],socket:socket(c),goals:[null,goal(c,1),goal(c,2),goal(c,3)]})}return cache.get(key)}
 
 // A soft light ribbon lies only along the actual cast side bevel.
  const perimeterAuras=new WeakMap();
@@ -1018,7 +1025,7 @@ const foregroundQueue=[],glassQueue=[];
  foregroundQueue.length=glassQueue.length=0;
  gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uFadePass,0);blend(false);
 }
-function finalRays(l,power){if(power<.01)return;let m=meshes(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let i=0;i<l.slots.length;i++){let s=l.slots[i];draw(m.rays,s.matrix,Z,power,1,(i*.173)%1,0)}blend(false)}
+function finalRays(l,power){if(power<.01)return;let curtains=seamCurtains(l.slots);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(let ray of curtains)draw(ray.mesh,I,Z,power,1,ray.seed,0);blend(false)}
 // Inverse perspective gives an exact conservative viewport radius.
 // Compression is a presentation transform on detached metal only; the
 // physical shell, target positions, slot geometry and final docking stay
@@ -1029,7 +1036,7 @@ function individualFlight(tt,ss,elapsed,start,duration,returning,salt){
  let order=flightOrder(ss,salt),count=ss.length;
  return tt.map(t=>{
   let rank=order.indexOf(t.slot)/Math.max(1,count-1),seed=flightSeed(t.slot,salt+8);
-  let delay=rank*duration*(returning?.21:.43),span=duration*(returning?(.65+.13*seed):(.37+.17*seed));
+  let delay=rank*duration*(returning?.21:.20),span=duration*(returning?(.65+.13*seed):(.70+.09*seed));
   let f=clamp((elapsed-start-delay)/span);
   // Continuous quintic easing: acceleration and braking are gradual;
   // no second alignment stop before the plate reaches its socket.
@@ -1039,7 +1046,7 @@ function individualFlight(tt,ss,elapsed,start,duration,returning,salt){
   let travel=1.75*flight;
   let sway=returning?(.035+.026*seed)*Math.sin(seed*T)*flight*flight:Math.sin(Math.PI*flight)*(.025+.042*seed)*Math.sin(f*5.2+seed*T);
   let matrix=[0,3,6].flatMap(j=>rotateVector(t.matrix.slice(j,j+3),t.normal,sway));
-  return {...t,matrix,flight,travel,returning,flightRank:rank,arrivedFor:returning?elapsed-start-delay-span:-1,seatPulse:returning&&f>.94&&f<1?Math.sin((f-.94)/.06*Math.PI)*.65:0};
+  return {...t,matrix,flight,flightTime:f,travel,returning,flightRank:rank,arrivedFor:returning?elapsed-start-delay-span:-1,seatPulse:returning&&f>.94&&f<1?Math.sin((f-.94)/.06*Math.PI)*.65:0};
  })
 }
 function contactReactions(tt,ss){
@@ -1123,7 +1130,8 @@ function mixedFinalTiles(l,layer,plan,ms){
    normal=mat.slice(6,9)
   }
   let f=clamp((ms-entry.start)/entry.duration),flight=clamp(distance/plan.park[layer]);
-  let pose={...t,matrix:mat,normal,travel:distance/scale,flight,solidFlight:true,returning:ms>=plan.mixEnd,
+  let flightTime=ms<plan.mixEnd?(layer===2?clamp((ms-(entry.slot%5)*45)/(plan.openEnd-(entry.slot%5)*45)):1):1-f;
+  let pose={...t,matrix:mat,normal,travel:distance/scale,flight,flightTime,solidFlight:true,returning:ms>=plan.mixEnd,
    arrivedFor:ms-entry.end,seatPulse:f>.92&&f<1?Math.sin((f-.92)/.08*Math.PI)*.65:0,lift:0,extra:Z};
   let hover=layer===2?ease(clamp(ms/plan.openEnd)):1;hover*=1-ease(clamp((ms-entry.start+330)/330));return hoveringPose(pose,scale,hover)
  })
@@ -1157,7 +1165,10 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   let center=add(p,mul(t.matrix.slice(6,9),drawScale*1.065));
   let depth=dot(center,F);
   const detached=Number.isFinite(t.flight)||t.detachedPresentation>0;
-  let fadeStrength=detached?.995*ease(clamp((travel*scale-.045)/.19)):0;
+  // Only floating parts can clear the viewing window. Calibration travel
+  // is independent of the local flight clock.
+  const fadeClock=t.flightTime??(Number.isFinite(t.flight)?t.flight:1);
+  let fadeStrength=detached?.995*ease((fadeClock-.24)/.76):0;
   // No transparency on the intact active shell, or on fully seated pieces.
   const soft=fadeStrength>.001&&depth+drawScale*.85>-activeScale*.16;
   if(translucentPass&&!soft)return;
@@ -1233,7 +1244,7 @@ function calibration(ss,tt,h,progress,showCore,route,focusPart,tunePart,sealPart
  let unlock=ease(clamp((progress-focusPart-tunePart-sealPart)/Math.max(.001,1-focusPart-tunePart-sealPart)));
  // Entire guide sector and plate move together. The guide remains open
  // until the incoming plate reaches the same outer radial position.
- let expanded=(showCore?.105:.31)*tune;
+ let expanded=(showCore?.105:0)*tune;
  let travel=expanded*(1-.39*unlock);
  let clearance=ss.length===20?.46:ss[0].shape==='leaf'?.43:.42;
  let aperture=1+clearance*tune*(1-unlock);
@@ -1366,7 +1377,7 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
   shell(next,next.tiles,f>.92?next.targets:[],0,.86*(1-f),deep,null,false,'all',current)
  }
  let parent=previous.at(-1)||null;
- if(calibrationState){let charge=ease(clamp(transition.progress/transition.calibrationPart/Math.max(.01,transition.focusPart)));let shimmer=.22*charge*(1-.45*fly)*(.85+.15*Math.sin(time*.004));let tt=calibrationState.tiles;if(fly>0){let f=clamp((transition.progress-transition.calibrationPart)/(1-transition.calibrationPart));tt=individualFlight(closed({...current,hole:holeIndex}),slots,f*2900,0,2900,false,phase+3).map(t=>{let park=window.algarResonatorCamera.parkDistance(phase,t.slot,phase+1)/current.scale;let pose=hoveringPose({...t,travel:t.flight*park+calibrationState.travel*(1-t.flight),solidFlight:true},current.scale,ease(clamp((t.flight-.75)/.25)));return {...pose,detachedPresentation:ease(clamp((t.flight-.40)/.56))}});current.fly=0;}shell(current,tt,[],shimmer,0,next,reserve,fly>0,'all',parent)}else shell(current,tiles,targets,0,0,next,null,false,'all',parent);
+ if(calibrationState){let charge=ease(clamp(transition.progress/transition.calibrationPart/Math.max(.01,transition.focusPart)));let shimmer=.22*charge*(1-.45*fly)*(.85+.15*Math.sin(time*.004));let tt=calibrationState.tiles;if(fly>0){let f=clamp((transition.progress-transition.calibrationPart)/(1-transition.calibrationPart));tt=individualFlight(closed({...current,hole:holeIndex}),slots,f,0,1,false,phase+3).map(t=>{let park=window.algarResonatorCamera.parkDistance(phase,t.slot,phase+1)/current.scale;let pose=hoveringPose({...t,travel:t.flight*park+calibrationState.travel*(1-t.flight),solidFlight:true},current.scale,ease(clamp((t.flight-.75)/.25)));return {...pose,detachedPresentation:ease(clamp((t.flight-.40)/.56))}});current.fly=0;}shell(current,tt,[],shimmer,0,next,reserve,fly>0,'all',parent)}else shell(current,tiles,targets,0,0,next,null,false,'all',parent);
  if(phase===2)coreDraw(current.scale*1.10,1.10);
 
 }

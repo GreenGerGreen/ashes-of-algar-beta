@@ -190,7 +190,7 @@ if(assembly&&assembly.layers.length===3){
  for(let i=0;i<(o.opened||[]).length;i++)drawPhysical(o.opened[i],i,t=>api.parkDistance(i,t.slot,phase+f),[],true);
  let current={slots,tiles,hole:holeIndex};
  if(f>0)drawPhysical(current,phase,t=>api.parkDistance(phase,t.slot,phase+1)*f,[],true);
- else if(transitioning){let cal=clamp(o.transition.progress/o.transition.calibrationPart),tune=ease(clamp((cal-o.transition.focusPart)/o.transition.tunePart)),unlock=ease(clamp((cal-o.transition.focusPart-o.transition.tunePart-o.transition.sealPart)/Math.max(.001,1-o.transition.focusPart-o.transition.tunePart-o.transition.sealPart)));let travel=(phase===2?.105:.31)*tune*(1-.39*unlock)*Math.pow(.62,phase);if(cal>=.999)drawPhysical(current,phase,()=>travel,[],true);else layer(slots,tiles.map(t=>({...t,travel:travel/Math.pow(.62,phase)})),[],Math.pow(.62,phase),0,0,-1,1,true)}
+ else if(transitioning){let cal=clamp(o.transition.progress/o.transition.calibrationPart),tune=ease(clamp((cal-o.transition.focusPart)/o.transition.tunePart)),unlock=ease(clamp((cal-o.transition.focusPart-o.transition.tunePart-o.transition.sealPart)/Math.max(.001,1-o.transition.focusPart-o.transition.tunePart-o.transition.sealPart)));let travel=(phase===2?.105:0)*tune*(1-.39*unlock)*Math.pow(.62,phase);if(cal>=.999)drawPhysical(current,phase,()=>travel,[],true);else layer(slots,tiles.map(t=>({...t,travel:travel/Math.pow(.62,phase)})),[],Math.pow(.62,phase),0,0,-1,1,true)}
  else drawPhysical(current,phase,null,targets);
 }
 return true}};
