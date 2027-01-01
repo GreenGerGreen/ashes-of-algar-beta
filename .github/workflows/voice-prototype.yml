@@ -1,4 +1,4 @@
-name: Algar voice prototype (CPU, free runner)
+name: Algar acting transfer (OpenVoice V2)
 on:
   push:
     branches: ['test/voice-qwen']
@@ -6,61 +6,73 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
-  sample:
+  transfer:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
     env:
       OMP_NUM_THREADS: '4'
       MKL_NUM_THREADS: '4'
-      HF_HUB_DISABLE_TELEMETRY: '1'
-      PIP_NO_CACHE_DIR: '1'
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: voice-test/input.zip
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - name: Install CPU inference dependencies
-        run: |
-          python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install qwen-tts soundfile
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq sox libsox-dev libsndfile1
-          df -h
-      - name: Generate original Russian character voice samples
-        run: |
-          mkdir -p voice-samples
-          python -u - <<'PY'
-          import torch, soundfile as sf, numpy as np, json, time, hashlib
-          from pathlib import Path
-          from qwen_tts import Qwen3TTSModel
-          torch.set_num_threads(4)
-          torch.set_num_interop_threads(1)
-          model_id = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
-          model = Qwen3TTSModel.from_pretrained(model_id, device_map="cpu", dtype=torch.float32, attn_implementation="eager")
-          samples = [
-              ("irel_a", "Прекрасно… Опять всё заперто!", "A native Russian woman aged 26 with a naturally higher, bright, clear feminine speaking voice, youthful adult, expressive and emotionally spontaneous. She is genuinely annoyed by another locked door. The first word is ironic with a small rising inflection, then an audible brief pause, then a lively frustrated reaction with natural stress on 'опять'. Conversational acting, subtle breath, varied melodic pitch, authentic Russian colloquial rhythm. No announcer delivery, no sing-song or cartoon voice."),
-              ("irel_b", "Прекрасно… Опять всё заперто!", "A realistic young adult Russian female actress, naturally medium-high pitch, light and slightly airy but confident timbre, agile spontaneous intonation, vivid irritated irony. A tiny incredulous scoff in the delivery of 'Прекрасно', brief beat, then disappointed exasperation, natural falling ending. Intimate everyday speech as if reacting in real time, no formal reading, no exaggerated theatricality, no whisper."),
-              ("irel_c", "Прекрасно… Опять всё заперто!", "Native Russian woman in her mid twenties, naturally high bright resonant feminine timbre, energetic yet believable adult character. She reacts impulsively to a locked door with witty sarcasm, a touch of disbelief, a quick pitch rise and animated stress, followed by authentic frustration. Natural connected speech and subtle breath, rich variation in rhythm, warm and human, like a close-miked game dialogue actress, not a narrator, not a child.")
-          ]
-          manifest = {"model": model_id, "license": "Apache-2.0", "device": "cpu", "samples": []}
-          for i, (name, phrase, direction) in enumerate(samples):
-              torch.manual_seed(20270101 + i)
-              t = time.monotonic()
-              with torch.inference_mode():
-                  waves, sr = model.generate_voice_design(text=phrase, language="Russian", instruct=direction, max_new_tokens=192)
-              wave = np.asarray(waves[0])
-              assert wave.size and np.isfinite(wave).all() and np.max(np.abs(wave)) > 1e-4
-              path = Path("voice-samples") / (name + ".wav")
-              sf.write(path, wave, sr, subtype="PCM_16")
-              rec = {"file": path.name, "text": phrase, "direction": direction, "sample_rate": sr, "duration_seconds": round(len(wave)/sr, 2), "generation_seconds": round(time.monotonic()-t, 2), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
-              manifest["samples"].append(rec)
-              print(rec, flush=True)
-          Path("voice-samples/manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-          PY
-      - name: Save prototype WAVs and manifest
-        uses: actions/upload-artifact@v4
+          python-version: '3.10'
+      - uses: actions/download-artifact@v4
         with:
           name: algar-irel-voice-v2
-          path: voice-samples/
-          if-no-files-found: error
+          path: refs
+          run-id: 53062359715
+          github-token: ${{ github.token }}
+      - name: Install inference dependencies and model
+        run: |
+          python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'numpy==1.26.4' 'librosa==0.10.2.post1' soundfile eng_to_ipa inflect unidecode pypinyin cn2an jieba langid pydub wavmark
+          git clone --depth 1 https://github.com/myshell-ai/OpenVoice.git ov
+          python -m pip install --no-deps -e ov
+          curl --retry 3 -fL https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_v2_0417.zip -o checkpoints.zip
+          unzip -q checkpoints.zip
+      - name: Verify source and convert using independent target embeddings
+        run: |
+          python - <<'PY'
+          import zipfile, hashlib, json
+          from pathlib import Path
+          with zipfile.ZipFile('voice-test/input.zip') as z:
+              raw=z.read('acting.m4a')
+              assert hashlib.sha256(raw).hexdigest()==json.loads(z.read('manifest.json'))['acting.m4a']
+              Path('acting.m4a').write_bytes(raw)
+          PY
+          ffmpeg -hide_banner -loglevel error -i acting.m4a -ac 1 -ar 22050 acting.wav
+          mkdir -p result
+          python -u - <<'PY'
+          from pathlib import Path
+          import torch, soundfile as sf, numpy as np, json
+          from openvoice.api import ToneColorConverter
+          torch.set_num_threads(4)
+          torch.set_num_interop_threads(1)
+          torch.manual_seed(20270101)
+          config=next(Path('.').glob('**/converter/config.json'))
+          model=ToneColorConverter(str(config),device='cpu',enable_watermark=False)
+          model.load_ckpt(str(config.parent/'checkpoint.pth'))
+          source=model.extract_se('acting.wav')
+          manifest=[]
+          for label in ('a','b','c'):
+              target=model.extract_se('refs/irel_'+label+'.wav')
+              output='result/irel_acting_'+label+'.wav'
+              model.convert(audio_src_path='acting.wav',src_se=source,tgt_se=target,output_path=output,tau=0.3)
+              wav,sr=sf.read(output)
+              assert len(wav)>sr and np.isfinite(wav).all() and np.max(np.abs(wav))>0.001
+              manifest.append({'file':output,'duration':len(wav)/sr,'sample_rate':sr,'reference':label,'method':'OpenVoice V2 neural tone-color conversion'})
+              print(manifest[-1],flush=True)
+          Path('result/manifest.json').write_text(json.dumps(manifest,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: algar-irel-acting-openvoice
+          path: result/
           retention-days: 7
+          if-no-files-found: error
