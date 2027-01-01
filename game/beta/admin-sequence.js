@@ -67,7 +67,6 @@
  window.algarAdminBellCount=()=>{try{return Math.max(2,Math.min(10,Number(window.algarNativeSettings?.get('adminBellCount')??localStorage.getItem('algar.beta.adminBellCount'))||3));}catch{return 3;}};
  window.algarAdminSetBellCount=n=>{const val=Math.max(2,Math.min(10,Math.round(Number(n)||3)));try{if(window.algarNativeSettings)window.algarNativeSettings.set('adminBellCount',val);else localStorage.setItem('algar.beta.adminBellCount',String(val));}catch{}};
  const LOCKED_DOOR_ART='assets/locations/directorate-door-close.webp';
- const LOCK_PAINTED_ATLAS=new Image();LOCK_PAINTED_ATLAS.src='assets/locations/lock-painted-light.webp?v=705';
  const camera=()=>{for(const el of [bg,betaDoorLayer]){el.style.setProperty('transform-origin','0 0','important');el.style.setProperty('transform','translate(-141%,-60%) scale(2.45)','important');}};
  const clearCamera=()=>{delete betaDoorLayer.dataset.closeArt;for(const el of [bg,betaDoorLayer]){el.style.removeProperty('transform');el.style.removeProperty('transform-origin');}};
  const setBase=setScene;setScene=function(n,sourceOverride){clearCamera();return setBase(n,sourceOverride);};
@@ -86,17 +85,15 @@
   betaDoorLayer.querySelectorAll('.admin-lock-wave,.admin-lock-leaves').forEach(e=>e.remove());
   const fx=document.createElement('canvas');fx.className='admin-lock-wave';fx.width=1649;fx.height=928;fx.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:20';betaDoorLayer.append(fx);
   const ctx=fx.getContext('2d'),started=performance.now(),particles=Array.from({length:23},(_,i)=>({x:824+(Math.random()-.5)*35,y:280+Math.random()*630,vx:(Math.random()-.5)*65,vy:12+Math.random()*38,r:.6+Math.random()*1.5,delay:150+Math.random()*130}));
-  // Painted light-only atlas extracted from the approved storyboard. No procedural magic shapes.
-  function frame(now){if(!fx.isConnected)return;const t=now-started;ctx.clearRect(0,0,1649,928);ctx.globalCompositeOperation='screen';const atlas=LOCK_PAINTED_ATLAS;
-  if(atlas.complete&&atlas.naturalWidth===134){
-    const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
-    const charge=Math.min(1,t/310);
-    if(t<310){ctx.save();ctx.beginPath();ctx.moveTo(821,29);ctx.bezierCurveTo(773,43,775,111,821,145);ctx.bezierCurveTo(867,111,869,43,821,29);ctx.clip();
-    for(let i=0;i<3;i++){const u=(charge-i*.12)/(.76-i*.12);if(u<=0||u>=1)continue;const q=u*u,scale=1-.86*q,w=82*scale,h=118*scale;ctx.globalAlpha=Math.sin(Math.PI*u)*(.65+.25*q);ctx.drawImage(atlas,40,0,40,52,821-w/2,76-h/2,w,h);}
-    const k=smooth((charge-.48)/.52);ctx.globalAlpha=k;ctx.drawImage(atlas,80,0,40,52,821-17*k,76-23*k,34*k,46*k);ctx.restore();}
-    const p=(t-310)/310;
-    if(p>=0&&p<1.85){for(let j=7;j>=0;j--){const v=p-j*.065;if(v<0||v>1)continue;const age=j*.065,s=1-v*.77,w=34*s,h=112*s;ctx.globalAlpha=(1-v*.79)*Math.exp(-age*5.5)*(j===0?1:.56);ctx.save();ctx.translate(821+2*v,76+852*v);ctx.scale(1,-1);ctx.drawImage(atlas,120,0,14,52,-w/2,-h*.23,w,h);ctx.restore();}}
-  }ctx.globalAlpha=1;
+  // Continuous inward energy field, no image frames.
+  function frame(now){if(!fx.isConnected)return;const t=now-started;ctx.clearRect(0,0,1649,928);ctx.globalCompositeOperation='lighter';
+  const charge=Math.min(1,t/310),q=charge*charge;
+  function light(x,y,r,alpha){if(alpha<=0||r<=0)return;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,235,195,'+alpha+')');g.addColorStop(.24,'rgba(255,125,65,'+alpha*.8+')');g.addColorStop(.6,'rgba(255,35,25,'+alpha*.32+')');g.addColorStop(1,'rgba(255,20,10,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}
+  if(t<310){ctx.save();ctx.beginPath();ctx.moveTo(821,29);ctx.bezierCurveTo(773,43,775,111,821,145);ctx.bezierCurveTo(867,111,869,43,821,29);ctx.clip();
+  for(let i=0;i<12;i++){const a=i*Math.PI/6,phase=Math.min(1,Math.max(0,(charge-i%3*.045)/.86)),inward=1-phase*phase,x=821+Math.cos(a)*32*inward,y=76+Math.sin(a)*46*inward;light(x,y,9+8*phase,Math.sin(Math.PI*phase)*.38);}
+  light(821,76,5+17*q,q*.95);ctx.restore();}
+  const p=(t-310)/310;if(p>=0&&p<1.8){for(let j=12;j>=0;j--){const v=p-j*.04;if(v<0||v>1)continue;const s=22*Math.pow(1-v,.85)+1;light(821+2*v,76+852*v,s*(j? .65:1),Math.exp(-j*.25)*(1-v*.88)*(j?.45:1));}}
+  ctx.globalAlpha=1;
   ctx.globalCompositeOperation='source-over';for(const q of particles){const u=(t-q.delay)/1000;if(u<0||u>.65)continue;ctx.fillStyle='rgba(215,190,154,'+(.34*(1-u/.65))+')';ctx.beginPath();ctx.arc(q.x+q.vx*u,q.y+q.vy*u,q.r,0,Math.PI*2);ctx.fill();}if(t<900)requestAnimationFrame(frame);else fx.remove();}
   if(ctx)requestAnimationFrame(frame);
   if(motion){const leaves=document.createElement('div');leaves.className='admin-lock-leaves';leaves.style.cssText='position:absolute;left:32.7%;right:32.7%;top:27.5%;bottom:0;pointer-events:none;display:flex;perspective:900px;perspective-origin:50% 50%;background:#130e0c;z-index:10';for(let i=0;i<2;i++){const leaf=document.createElement('div');leaf.style.cssText='width:50%;height:100%;background-image:url("'+LOCKED_DOOR_ART+'");background-size:578.0347% 137.931%;background-position:'+(i?60.46:39.54)+'% 100%;transform-origin:'+(i?'right':'left')+' center';leaves.append(leaf);leaf.animate([{transform:'rotateY(0deg)'},{transform:'rotateY('+(i?8:-8)+'deg)',offset:.38,easing:'ease-in'},{transform:'rotateY('+(i?8:-8)+'deg)',offset:.48},{transform:'rotateY(0deg)'}],{duration:360,easing:'ease-out'});}betaDoorLayer.insertBefore(leaves,fx);setTimeout(()=>leaves.remove(),370);}
