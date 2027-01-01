@@ -170,7 +170,7 @@ window.algarStoryJump = function(target) {
     case 'hall-exit':showHall();hallLine('commonHallLine');break;
     case 'hall-admin-blocked':showHall();hallLine('adminLineBefore');break;
     case 'admin':showAdmin();break;
-    case 'admin-deputy':showAdmin();adminPlaceholder('deputy');break;
+    case 'admin-deputy':if(window.algarOpenLockedDirectorate)window.algarOpenLockedDirectorate();else{showAdmin();adminPlaceholder('deputy');}break;
     case 'admin-records':showAdmin();adminPlaceholder('records');break;
     case 'admin-registration':showAdmin();adminPlaceholder('registration');break;
     case 'katrin':showAdmin();openKatrin();break;
