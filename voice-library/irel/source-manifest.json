@@ -1,0 +1,25 @@
+{
+  "transcript": "Да вы издеваетесь? Ну конечно, кто бы сомневался, что и эта дверь заперта.",
+  "source_duration": 7.850666666666666,
+  "method": "independent clean TTS then normalized source F0 contour transfer; global timing alignment only",
+  "samples": [
+    {
+      "file": "result/irel_prosody_a.wav",
+      "duration": 7.8,
+      "strength": 0.45,
+      "median_target_hz": 235.35205999730766
+    },
+    {
+      "file": "result/irel_prosody_b.wav",
+      "duration": 7.850666666666666,
+      "strength": 0.65,
+      "median_target_hz": 247.37186595367203
+    },
+    {
+      "file": "result/irel_prosody_c.wav",
+      "duration": 7.68,
+      "strength": 0.85,
+      "median_target_hz": 297.6912822106076
+    }
+  ]
+}
