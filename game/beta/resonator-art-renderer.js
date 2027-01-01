@@ -98,7 +98,39 @@ function coreIgnition(ms,plan){
   const release=layer===2?ease((ms-delay)/(plan.openEnd-delay)):1;
   return .995*release*(1-pullback(plan,ms))*ease((depth+scale*.55)/(scale*.85));
  }
- return {pullback,finalFade,clearCore,clearanceTime,coreIgnition,divisor,flightDistance:finalFlightDistance,cloudRadius,projectedRadius,parkDistance,parking};
+ // Rotate the centre, local basis and hover offset by the same rigid transform.
+ // The close-up rotates around the sightline so the exposed core stays visible.
+ function orbitPose(t,plan,layer,ms,view){
+  const orbit=plan?.orbits?.[layer];
+  if(!orbit||ms<=orbit.start)return t;
+  const entry=plan.entries[layer][t.slot];
+  const f=clamp((ms-entry.start)/entry.duration);
+  if(f>=.72)return t;
+  const u=clamp((ms-orbit.start)/(orbit.capture-orbit.start));
+  const spin=ease(u),turn=orbit.sense*(2*Math.PI-.115)*spin;
+  const tilt=orbit.inclination*pullback(plan,ms)*Math.sin(Math.PI*spin);
+  const a=Math.cos(orbit.node),b=Math.sin(orbit.node);
+  const axis=[0,1,2].map(j=>view[j*3]*a+view[j*3+1]*b);
+  const eye=[view[2],view[5],view[8]];
+  function rotate(q,n,angle){
+   const [x,y,z]=q,[i,j,k]=n,c=Math.cos(angle),s=Math.sin(angle);
+   const d=(i*x+j*y+k*z)*(1-c);
+   return [c*x+s*(j*z-k*y)+i*d,c*y+s*(k*x-i*z)+j*d,c*z+s*(i*y-j*x)+k*d];
+  }
+  // Each casting finishes the last few degrees independently, then
+  // corrects its roll while still clear of the supporting metal.
+  const wait=clamp((ms-orbit.capture)/Math.max(1,entry.start-orbit.capture+entry.duration*.37));
+  const approach=ease(f/.46);
+  const drift=.062*ease(wait);
+  const angle=turn+orbit.sense*(drift+(.115-drift)*approach);
+  const roll=(.20+.075*Math.sin(entry.jitter))*orbit.sense*ease(u*2.7)*(1-ease(f/.72))
+    +.024*Math.sin(Math.PI*f/.72*2)*Math.sin(Math.PI*f/.72);
+  const move=q=>rotate(rotate(q,eye,angle),axis,tilt);
+  const normal=move(t.normal);
+  const matrix=[0,3,6].flatMap(j=>rotate(move(t.matrix.slice(j,j+3)),normal,roll));
+  return {...t,normal,matrix,extra:t.extra?move(t.extra):t.extra};
+ }
+ return {orbitPose,pullback,finalFade,clearCore,clearanceTime,coreIgnition,divisor,flightDistance:finalFlightDistance,cloudRadius,projectedRadius,parkDistance,parking};
 })();
 window.createAlgarSlidingRenderer=function(host){
 'use strict';
@@ -1163,11 +1195,9 @@ function mixedFinalTiles(l,layer,plan,ms){
   const f=clamp((ms-entry.start)/entry.duration),flight=clamp(distance/plan.park[layer]);
   const pose={...t,travel:distance/scale,flight,solidFlight:true,returning:ms>=entry.start,
    arrivedFor:ms-entry.end,seatPulse:f>.88&&f<1?Math.sin((f-.88)/.12*Math.PI)*.65:0,lift:0,extra:Z};
-  // The axis stays radial. Cancel free spin before reaching the socket.
-  const hover=(layer===2?ease(ms/plan.openEnd):1)*(1-ease(f/.68));
-  const tilt=.105*Math.sin(Math.PI*f)*Math.sin(entry.jitter)*(1-ease((f-.36)/.42));
-  if(tilt)pose.matrix=[0,3,6].flatMap(j=>rotateVector(t.matrix.slice(j,j+3),t.normal,tilt));
-  return api.clearCore(hoveringPose(pose,scale,hover),l.slots,scale,view,clear);
+  const hover=(layer===2?ease(ms/plan.openEnd):1)*(1-ease(f/.60));
+  const cleared=api.clearCore(hoveringPose(pose,scale,hover),l.slots,scale,view,clear);
+  return api.orbitPose(cleared,plan,layer,ms,view);
  })
 }
 function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,persistent=false,mechanical=null,pass='all',parent=null){

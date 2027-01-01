@@ -181,7 +181,7 @@ if(assembly&&assembly.layers.length===3){
  for(let i=2;i>=0;i--){
   let distance=t=>assembly.settled?0:plan?(assembly.liftProgress<1?(i===2?.105*.61*.62*.62:api.parkDistance(i,t.slot,2)):api.flightDistance(plan,plan.entries[i][t.slot],ms)):0;
   const scale=Math.pow(.62,i),amount=plan?api.clearanceTime(plan,ms,i):0;
-  const tt=closeLayer(ls[i]).map(t=>api.clearCore({...t,travel:distance(t)/scale},ls[i].slots,scale,view,amount));
+  const tt=closeLayer(ls[i]).map(t=>api.orbitPose(api.clearCore({...t,travel:distance(t)/scale},ls[i].slots,scale,view,amount),plan,i,ms,view));
   const solid=[],soft=[];
   for(const t of tt){
    const depth=dot(t.normal,front)*(1.065+t.travel)*scale;
