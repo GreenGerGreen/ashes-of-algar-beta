@@ -90,8 +90,10 @@
   function frame(now){if(!fx.isConnected)return;const t=now-started;ctx.clearRect(0,0,1649,928);ctx.globalCompositeOperation='screen';const atlas=LOCK_PAINTED_ATLAS;
   if(atlas.complete&&atlas.naturalWidth===134){
     const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
-    const charge=Math.min(1,t/310),stage=charge*2;
-    if(t<410){const i=Math.min(2,Math.floor(stage)),f=smooth(stage-i),opacity=smooth(t/95)*(1-smooth((t-310)/100));ctx.globalAlpha=opacity*(1-f);ctx.drawImage(atlas,i*40,0,40,52,747,-19,148,192);if(i<2){ctx.globalAlpha=opacity*f;ctx.drawImage(atlas,(i+1)*40,0,40,52,747,-19,148,192);}}
+    const charge=Math.min(1,t/310);
+    if(t<310){ctx.save();ctx.beginPath();ctx.moveTo(821,29);ctx.bezierCurveTo(773,43,775,111,821,145);ctx.bezierCurveTo(867,111,869,43,821,29);ctx.clip();
+    for(let i=0;i<3;i++){const u=(charge-i*.12)/(.76-i*.12);if(u<=0||u>=1)continue;const q=u*u,scale=1-.86*q,w=82*scale,h=118*scale;ctx.globalAlpha=Math.sin(Math.PI*u)*(.65+.25*q);ctx.drawImage(atlas,40,0,40,52,821-w/2,76-h/2,w,h);}
+    const k=smooth((charge-.48)/.52);ctx.globalAlpha=k;ctx.drawImage(atlas,80,0,40,52,821-17*k,76-23*k,34*k,46*k);ctx.restore();}
     const p=(t-310)/310;
     if(p>=0&&p<1.85){for(let j=7;j>=0;j--){const v=p-j*.065;if(v<0||v>1)continue;const age=j*.065,s=1-v*.77,w=34*s,h=112*s;ctx.globalAlpha=(1-v*.79)*Math.exp(-age*5.5)*(j===0?1:.56);ctx.save();ctx.translate(821+2*v,76+852*v);ctx.scale(1,-1);ctx.drawImage(atlas,120,0,14,52,-w/2,-h*.23,w,h);ctx.restore();}}
   }ctx.globalAlpha=1;
