@@ -1,4 +1,4 @@
-name: Irel clean articulation prosody experiment
+name: Prologue Alan Irel directed dialogue
 on:
   push:
     branches: ['test/voice-qwen']
@@ -9,84 +9,61 @@ permissions:
 jobs:
   sample:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 60
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
       - run: |
-          pip install numpy scipy soundfile pyworld faster-whisper
-          pip install imageio-ffmpeg
-          FFMPEG=$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')
-          unzip -p voice-test/input.zip acting.m4a > /tmp/acting.m4a
-          "$FFMPEG" -y -i /tmp/acting.m4a -ac 1 -ar 24000 /tmp/acting.wav
-      - name: Transfer timing and expression onto clean articulation
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install qwen-tts soundfile scipy
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq sox libsox-dev
+      - name: Generate directed dialogue
         run: |
           mkdir -p result
           python - <<'PY'
-          import numpy as np, soundfile as sf, pyworld as pw, re, json
+          import torch, numpy as np, soundfile as sf, json, gc
+          from qwen_tts import Qwen3TTSModel
           from scipy.signal import resample_poly
-          from scipy.ndimage import gaussian_filter1d
-          from faster_whisper import WhisperModel
-          from difflib import SequenceMatcher
-          from scipy.interpolate import PchipInterpolator
-          sr=24000
-          def read(p):
-              x,r=sf.read(p); x=x.mean(axis=1) if x.ndim>1 else x
-              return np.ascontiguousarray(resample_poly(x,sr,r),dtype=np.float64)
-          a=read('/tmp/acting.wav'); b=read('voice-library/irel/reference.wav')
-          model=WhisperModel('small',device='cpu',compute_type='int8')
-          def words(x):
-              seg,_=model.transcribe(resample_poly(x,2,3).astype('float32'),language='ru',word_timestamps=True)
-              return [w for s in seg for w in s.words]
-          aw,bw=words(a),words(b)
-          norm=lambda w:re.sub('[^а-яё]','',w.word.lower()).replace('ё','е')
-          pairs=[]
-          for i,j,n in SequenceMatcher(None,list(map(norm,aw)),list(map(norm,bw)),autojunk=False).get_matching_blocks():
-              pairs.extend((aw[i+k],bw[j+k]) for k in range(n))
-          assert len(pairs)>=8, 'Reference must contain same phrase'
-          anchors=[(0.,0.)]
-          for x,y in pairs:
-              for p,q in [(x.start,y.start),(x.end,y.end)]:
-                  if p>anchors[-1][0]+.005 and q>anchors[-1][1]+.005 and p<len(a)/sr and q<len(b)/sr: anchors.append((p,q))
-          anchors.append((len(a)/sr,len(b)/sr))
-          def analyze(x,lo,hi):
-              f,t=pw.harvest(x,sr,f0_floor=lo,f0_ceil=hi,frame_period=5.)
-              f=pw.stonemask(x,f,t,sr)
-              return f,t,pw.cheaptrick(x,f,t,sr),pw.d4c(x,f,t,sr)
-          fa,ta,_,_=analyze(a,65,500)
-          fb,tb,sp,ap=analyze(b,100,650)
-          t=np.arange(0,len(a)/sr,.005)
-          mapped=PchipInterpolator(*np.array(anchors).T)(t)
-          idx=np.clip(mapped/.005,0,len(tb)-1)
-          l=np.floor(idx).astype(int); h=np.minimum(l+1,len(tb)-1); w=idx-l
-          def warp(z): return z[l]*(1-w[:,None])+z[h]*w[:,None]
-          def contour(f,t):
-              v=f>0
-              return gaussian_filter1d(np.interp(t,t[v],np.log2(f[v]/np.median(f[v]))),2)
-          ca=contour(fa,ta); cb=contour(fb,tb)
-          voiced=fb[np.rint(idx).astype(int)]>0
-          pitch=np.median(fb[fb>0])*2**np.clip(np.interp(t,ta,ca),-.8,.8)
-          pitch[~voiced]=0
-          # Keep the clean female spectral envelope and consonants; never use source spectrum.
-          s=warp(sp); p=warp(ap)
-          def rms(x,t):
-              z=np.convolve(x*x,np.ones(480)/480,mode='same')
-              return np.sqrt(np.interp(t,np.arange(len(x))/sr,z)+1e-8)
-          gain=np.clip(rms(a,t)/(np.median(rms(a,ta))+1e-6),.15,3)
-          gain=gaussian_filter1d(gain,3)
-          for name, strength in [('full',1.),('natural',.75)]:
-              f=np.where(voiced,np.median(fb[fb>0])*2**np.clip(strength*np.interp(t,ta,ca)+(1-strength)*np.interp(mapped,tb,cb),-.8,.8),0.)
-              y=pw.synthesize(np.ascontiguousarray(f),np.ascontiguousarray(s),np.ascontiguousarray(p),sr,5.)
-              g=np.interp(np.arange(len(y))/sr,t,gain)
-              y=y*g**.35
-              y=np.pad(y,(0,max(0,len(a)-len(y))))[:len(a)]
-              sf.write('result/irel_'+name+'.wav',y/max(1,np.max(np.abs(y))/.95),sr)
-          sf.write('result/clean_reference.wav',b,sr)
-          json.dump({'source_seconds':len(a)/sr,'output_seconds':len(a)/sr,'matched_words':len(pairs),'method':'WORLD clean target spectrum, source relative pitch, word timing and partial dynamics; not phoneme alignment'},open('result/manifest.json','w'),ensure_ascii=False)
+          torch.set_num_threads(4)
+          lines=[
+          ('alan','Каор, что тебе нужно?','Casual familiar greeting, slightly wary.'),
+          ('irel','Мне бы пообщаться с задержанным.','Casual, understated request, lightly hopeful.'),
+          ('alan','Дай посмотрю, есть ли ты в списке допуска…','Distracted, checking a list, trailing off.'),
+          ('alan','Так и знал. Опять суёшь нос не в своё дело?','Dry amused reproach, knowing smile.'),
+          ('irel','Алан, ну будь душкой, ведь всё-таки я его задержала и доставила сюда.','Playful persuasion, then earnest argument.'),
+          ('alan','Ирэль, ты же помнишь о своих проблемах в Комитете?','Serious, familiar warning, not aggressive.'),
+          ('irel','Мог и не напоминать лишний раз. Я и так у вас тут как прокажённая. Так дашь войти?','Hurt pride, bitter irony, then impatient direct question.'),
+          ('alan','Нет.','Short, dry, categorical.')]
+          model=Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign',device_map='cpu',dtype=torch.float32,attn_implementation='eager')
+          for i,(who,phrase,direction) in enumerate(lines):
+              torch.manual_seed(20270103 if who=='irel' else 20270104)
+              voice='Adult young woman, natural Russian speech, clear consonants, slightly husky medium register, expressive but not childish.' if who=='irel' else 'Adult man age 28, natural Russian speech, warm medium-low register, composed and slightly dry.'
+              wav,sr=model.generate_voice_design(text=phrase,language='Russian',instruct=voice+' '+direction,max_new_tokens=512)
+              sf.write(f'result/{i+1:02d}_{who}_directed.wav',wav[0],sr)
+          del model; gc.collect()
+          model=Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-Base',device_map='cpu',dtype=torch.float32,attn_implementation='eager')
+          ref,rr=sf.read('voice-library/irel/reference.wav')
+          for i,(who,phrase,direction) in enumerate(lines):
+              if who!='irel': continue
+              torch.manual_seed(20270103+i)
+              wav,sr=model.generate_voice_clone(text=phrase,language='Russian',ref_audio=(ref,rr),ref_text='Да вы издеваетесь? Ну конечно, кто бы сомневался, что и эта дверь заперта.',max_new_tokens=512)
+              sf.write(f'result/{i+1:02d}_{who}_fixed.wav',wav[0],sr)
+          for mode in ['directed','fixed']:
+              chunks=[]
+              for i,(who,phrase,direction) in enumerate(lines):
+                  suffix='fixed' if mode=='fixed' and who=='irel' else 'directed'
+                  x,r=sf.read(f'result/{i+1:02d}_{who}_{suffix}.wav')
+                  chunks.extend([resample_poly(x,24000,r),np.zeros(int(24000*(.55 if i==6 else .32)))])
+              sf.write('result/dialogue_'+mode+'.wav',np.concatenate(chunks),24000)
+          json.dump({'lines':lines,'directed':'VoiceDesign instructions; identity may vary','fixed':'approved Irel reference clone; no explicit emotion instruction; Alan directed'},open('result/manifest.json','w'),ensure_ascii=False)
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: irel-clean-world
+          name: prologue-directed-dialogue
           path: result/
