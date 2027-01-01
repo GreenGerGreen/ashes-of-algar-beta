@@ -1,4 +1,4 @@
-name: Irel direct neural voice conversion
+name: Irel clean articulation prosody experiment
 on:
   push:
     branches: ['test/voice-qwen']
@@ -9,34 +9,83 @@ permissions:
 jobs:
   sample:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      OMP_NUM_THREADS: '4'
-      MKL_NUM_THREADS: '4'
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
-      - name: Install Seed VC
-        run: |
-          git clone --depth 1 https://github.com/Plachtaa/seed-vc.git /tmp/seed-vc
-          cd /tmp/seed-vc
-          pip install torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cpu
-          grep -viE '^(torch|torchaudio|torchvision|triton|flash.attn)([=<>~ ]|$)' requirements.txt > /tmp/requirements.txt
-          pip install -r /tmp/requirements.txt imageio-ffmpeg
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg libsndfile1
-      - name: Convert original acting directly
-        run: |
+          python-version: '3.11'
+      - run: |
+          pip install numpy scipy soundfile pyworld faster-whisper
+          sudo apt-get install -y -qq ffmpeg
           unzip -p voice-test/input.zip acting.m4a > /tmp/acting.m4a
-          ffmpeg -y -i /tmp/acting.m4a -ac 1 -ar 22050 /tmp/acting.wav
-          cp voice-library/irel/reference.wav /tmp/irel.wav
-          mkdir -p "$GITHUB_WORKSPACE/result"
-          cd /tmp/seed-vc
-          CUDA_VISIBLE_DEVICES="" python inference.py --source /tmp/acting.wav --target /tmp/irel.wav --output "$GITHUB_WORKSPACE/result" --diffusion-steps 25 --length-adjust 1.0 --inference-cfg-rate 0.7 --f0-condition False --auto-f0-adjust False --semi-tone-shift 0 --fp16 False
+          ffmpeg -y -i /tmp/acting.m4a -ac 1 -ar 24000 /tmp/acting.wav
+      - name: Transfer timing and expression onto clean articulation
+        run: |
+          mkdir -p result
+          python - <<'PY'
+          import numpy as np, soundfile as sf, pyworld as pw, re, json
+          from scipy.signal import resample_poly
+          from scipy.ndimage import gaussian_filter1d
+          from faster_whisper import WhisperModel
+          from difflib import SequenceMatcher
+          from scipy.interpolate import PchipInterpolator
+          sr=24000
+          def read(p):
+              x,r=sf.read(p); x=x.mean(axis=1) if x.ndim>1 else x
+              return np.ascontiguousarray(resample_poly(x,sr,r),dtype=np.float64)
+          a=read('/tmp/acting.wav'); b=read('voice-library/irel/reference.wav')
+          model=WhisperModel('small',device='cpu',compute_type='int8')
+          def words(x):
+              seg,_=model.transcribe(resample_poly(x,2,3).astype('float32'),language='ru',word_timestamps=True)
+              return [w for s in seg for w in s.words]
+          aw,bw=words(a),words(b)
+          norm=lambda w:re.sub('[^а-яё]','',w.word.lower()).replace('ё','е')
+          pairs=[]
+          for i,j,n in SequenceMatcher(None,list(map(norm,aw)),list(map(norm,bw)),autojunk=False).get_matching_blocks():
+              pairs.extend((aw[i+k],bw[j+k]) for k in range(n))
+          assert len(pairs)>=8, 'Reference must contain same phrase'
+          anchors=[(0.,0.)]
+          for x,y in pairs:
+              for p,q in [(x.start,y.start),(x.end,y.end)]:
+                  if p>anchors[-1][0]+.005 and q>anchors[-1][1]+.005 and p<len(a)/sr and q<len(b)/sr: anchors.append((p,q))
+          anchors.append((len(a)/sr,len(b)/sr))
+          def analyze(x,lo,hi):
+              f,t=pw.harvest(x,sr,f0_floor=lo,f0_ceil=hi,frame_period=5.)
+              f=pw.stonemask(x,f,t,sr)
+              return f,t,pw.cheaptrick(x,f,t,sr),pw.d4c(x,f,t,sr)
+          fa,ta,_,_=analyze(a,65,500)
+          fb,tb,sp,ap=analyze(b,100,650)
+          t=np.arange(0,len(a)/sr,.005)
+          mapped=PchipInterpolator(*np.array(anchors).T)(t)
+          idx=np.clip(mapped/.005,0,len(tb)-1)
+          l=np.floor(idx).astype(int); h=np.minimum(l+1,len(tb)-1); w=idx-l
+          def warp(z): return z[l]*(1-w[:,None])+z[h]*w[:,None]
+          def contour(f,t):
+              v=f>0
+              return gaussian_filter1d(np.interp(t,t[v],np.log2(f[v]/np.median(f[v]))),2)
+          ca=contour(fa,ta); cb=contour(fb,tb)
+          voiced=fb[np.rint(idx).astype(int)]>0
+          pitch=np.median(fb[fb>0])*2**np.clip(np.interp(t,ta,ca),-.8,.8)
+          pitch[~voiced]=0
+          # Keep the clean female spectral envelope and consonants; never use source spectrum.
+          s=warp(sp); p=warp(ap)
+          def rms(x,t):
+              z=np.convolve(x*x,np.ones(480)/480,mode='same')
+              return np.sqrt(np.interp(t,np.arange(len(x))/sr,z)+1e-8)
+          gain=np.clip(rms(a,t)/(np.median(rms(a,ta))+1e-6),.15,3)
+          gain=gaussian_filter1d(gain,3)
+          for name, strength in [('full',1.),('natural',.75)]:
+              f=np.where(voiced,np.median(fb[fb>0])*2**np.clip(strength*np.interp(t,ta,ca)+(1-strength)*np.interp(mapped,tb,cb),-.8,.8),0.)
+              y=pw.synthesize(np.ascontiguousarray(f),np.ascontiguousarray(s),np.ascontiguousarray(p),sr,5.)
+              g=np.interp(np.arange(len(y))/sr,t,gain)
+              y=y*g**.35
+              y=np.pad(y,(0,max(0,len(a)-len(y))))[:len(a)]
+              sf.write('result/irel_'+name+'.wav',y/max(1,np.max(np.abs(y))/.95),sr)
+          sf.write('result/clean_reference.wav',b,sr)
+          json.dump({'source_seconds':len(a)/sr,'output_seconds':len(a)/sr,'matched_words':len(pairs),'method':'WORLD clean target spectrum, source relative pitch, word timing and partial dynamics; not phoneme alignment'},open('result/manifest.json','w'),ensure_ascii=False)
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: irel-seed-direct
+          name: irel-clean-world
           path: result/
-          if-no-files-found: error
