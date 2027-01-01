@@ -31,15 +31,7 @@ jobs:
           from qwen_tts import Qwen3TTSModel
           from scipy.signal import resample_poly
           torch.set_num_threads(4)
-          lines=[
-          ('alan','Каор, что тебе нужно?','Casual familiar greeting, slightly wary.'),
-          ('irel','Мне бы пообщаться с задержанным.','Casual, understated request, lightly hopeful.'),
-          ('alan','Дай посмотрю, есть ли ты в списке допуска…','Distracted, checking a list, trailing off.'),
-          ('alan','Так и знал. Опять суёшь нос не в своё дело?','Dry amused reproach, knowing smile.'),
-          ('irel','Алан, ну будь душкой, ведь всё-таки я его задержала и доставила сюда.','Playful persuasion, then earnest argument.'),
-          ('alan','Ирэль, ты же помнишь о своих проблемах в Комитете?','Serious, familiar warning, not aggressive.'),
-          ('irel','Мог и не напоминать лишний раз. Я и так у вас тут как прокажённая. Так дашь войти?','Hurt pride, bitter irony, then impatient direct question.'),
-          ('alan','Нет.','Short, dry, categorical.')]
+          lines=[["irel","Алан, друууужище! Приветствую тебя! Как твои дела?!","Exuberant playful greeting, deliberately stretched word, smiling."],["alan","Привет, Каор, у меня всё хорошо. Надеюсь у тебя так же..","Friendly but restrained, slightly suspicious."],["irel","Слуууушай… я пока  регистрировала своего задержанного у мадам Восс, его уже увели в комнату допроса к тебе, я пройду с ним пообщаюсь? Откроешь дверь?","Conspiratorial friendly request, gradually more direct."],["alan","Мне кажется, дело отдали другому следователю…  у тебя точно есть допуск?","Hesitant, professional concern."],["irel","Допуск? Конечно есть… Это же я задержала этого нарушителя и привела в Комитет.","Feigning surprise, confident justification."],["alan","И всё же, дай мне пару мигов я все проверю.","Calm, firm, checking access."],["alan","Так и знал - тебя нет в списке, это дело назначено на следователя Брайк. Ирэль, ты опять суёшь свой нос не в своё дело?","Knowing reproach, dry irony."],["irel","Я думаю, в административном корпусе что-то перепутали с разрешениями. А́лан, ну будь душкой, разреши пожалуйста пройти.","Persuasive, sweetly pleading, not childish."],["alan","Ирэль, ты же знаешь наши порядки и помнишь о своих проблемах в Комитете? ","Serious familiar warning."],["irel","Мог и не напоминать лишний раз. Я и так у вас тут как прокажённая. Значит, не дашь мне войти?","Hurt pride, bitter irony, impatient question."],["alan","К сожалению, нет, не пропущу!","Regretful but firm refusal."]]
           model=Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign',device_map='cpu',dtype=torch.float32,attn_implementation='eager')
           for i,(who,phrase,direction) in enumerate(lines):
               torch.manual_seed(20270103 if who=='irel' else 20270104)
@@ -61,6 +53,7 @@ jobs:
                   x,r=sf.read(f'result/{i+1:02d}_{who}_{suffix}.wav')
                   chunks.extend([resample_poly(x,24000,r),np.zeros(int(24000*(.55 if i==6 else .32)))])
               sf.write('result/dialogue_'+mode+'.wav',np.concatenate(chunks),24000)
+          json.dump([{'speaker':who,'text':phrase,'thought':False,'file':f'assets/voices/{i+1:02d}_{who}_directed.wav'} for i,(who,phrase,direction) in enumerate(lines)],open('result/voice-manifest.json','w'),ensure_ascii=False)
           json.dump({'lines':lines,'directed':'VoiceDesign instructions; identity may vary','fixed':'approved Irel reference clone; no explicit emotion instruction; Alan directed'},open('result/manifest.json','w'),ensure_ascii=False)
           PY
       - uses: actions/upload-artifact@v4
