@@ -177,10 +177,12 @@ function closeLayer(l){let s=l.slots[l.hole];return [...l.tiles,{matrix:s.matrix
 function drawPhysical(l,i,travelFn,targets=[],detached=false){if(!l)return;let scale=Math.pow(.62,i),tt=(travelFn?closeLayer(l):l.tiles).map(t=>({...t,travel:travelFn?travelFn(t)/scale:0}));layer(l.slots,tt,targets,scale,0,0,-1,1,detached,1,0)}
 if(assembly&&assembly.layers.length===3){
  const ls=assembly.layers,plan=assembly.plan,ms=assembly.elapsed||0;
- core(.62*.62,.95);
+ core(.62*.62,plan?api.coreIgnition(ms,plan).light:.95);
  for(let i=2;i>=0;i--){
   let distance=t=>assembly.settled?0:plan?(assembly.liftProgress<1?(i===2?.105*.61*.62*.62:api.parkDistance(i,t.slot,2)):api.flightDistance(plan,plan.entries[i][t.slot],ms)):0;
-  drawPhysical(ls[i],i,distance,[],true);
+  const scale=Math.pow(.62,i),amount=plan?api.clearanceTime(plan,ms,i):0;
+  const tt=closeLayer(ls[i]).map(t=>api.clearCore({...t,travel:distance(t)/scale},ls[i].slots,scale,view,amount));
+  layer(ls[i].slots,tt,[],scale,0,0,-1,1,true);
  }
 }else{
  let f=phase<2?opening:0;

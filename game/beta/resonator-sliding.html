@@ -160,7 +160,7 @@ header,footer{z-index:3}
 <audio id="resonatorMusic" src="assets/music/hall.mp3" preload="auto" loop></audio><header><button id="close" aria-label="Закрыть">←</button><div class="heading"><h1><i class="title-gem"></i>РЕЗОНАТОР<i class="title-gem"></i></h1><small>Сферический магико-механический замок</small></div><button id="sound" aria-label="Звук" aria-pressed="true">♪</button></header>
 <main id="scene"><div id="depthAtmosphere" aria-hidden="true"><div class="depth-cloud a"></div><div class="depth-cloud b"></div><div class="depth-cloud c"></div><div class="depth-shafts"></div><div class="ritual-lights"></div></div><canvas id="mistBack" class="air-mist air-mist-back" aria-hidden="true"></canvas><svg id="mistArt" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="softFog" x="-35%" y="-70%" width="170%" height="240%"><feGaussianBlur stdDeviation="17"/></filter><linearGradient id="fogColor"><stop stop-color="#0b5967" stop-opacity="0"/><stop offset=".42" stop-color="#287d83" stop-opacity=".65"/><stop offset=".8" stop-color="#0e424e" stop-opacity=".35"/><stop offset="1" stop-color="#0a3038" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#fogColor)" filter="url(#softFog)"><path d="M-70 390Q95 260 195 405T405 452" stroke-width="31"/><path d="M620 457Q820 515 914 342T1090 380" stroke-width="28"/><path d="M-80 530Q190 465 355 552T680 550T1100 477" stroke-width="33"/></g></svg><svg id="atmosphere" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="halo"><stop offset="0" stop-color="#66dace" stop-opacity=".13"/><stop offset=".68" stop-color="#52aebc" stop-opacity=".05"/><stop offset="1" stop-color="#52aebc" stop-opacity="0"/></radialGradient><radialGradient id="ground"><stop offset="0" stop-color="#62e7d0" stop-opacity=".28"/><stop offset=".45" stop-color="#218c87" stop-opacity=".12"/><stop offset="1" stop-color="#62e7d0" stop-opacity="0"/></radialGradient></defs><circle cx="500" cy="325" r="290" fill="url(#halo)"/><circle class="orbit" cx="500" cy="325" r="257"/><circle class="cold" cx="500" cy="325" r="270" stroke-dasharray="2 12"/><circle class="orbit" cx="500" cy="325" r="279" stroke-dasharray="60 15 2 15"/><path class="orbit" d="M500 40V67M500 583V610M215 325H242M758 325H785"/><g class="node"><path d="M500 60l4 5-4 5-4-5z"/><path d="M500 580l4 5-4 5-4-5z"/><path d="M238 325l5-4 5 4-5 4z"/><path d="M752 325l5-4 5 4-5 4z"/></g><ellipse cx="500" cy="566" rx="300" ry="55" fill="url(#ground)"/><ellipse class="orbit" cx="500" cy="566" rx="253" ry="37"/><ellipse cx="500" cy="566" rx="229" ry="33" fill="none" stroke="#52d8d2" stroke-opacity=".72" stroke-width="1.4"/><ellipse cx="500" cy="566" rx="188" ry="24" fill="none" stroke="#80ece0" stroke-opacity=".28"/><ellipse cx="500" cy="566" rx="280" ry="46" fill="none" stroke="#d6b070" stroke-opacity=".25"/><path d="M500 530V600M251 566H749M315 542L685 590M315 590L685 542" fill="none" stroke="#ae9668" stroke-opacity=".18" stroke-width=".8"/><ellipse class="cold" cx="500" cy="566" rx="210" ry="29"/><ellipse class="orbit" cx="500" cy="566" rx="273" ry="44" stroke-dasharray="12 6 2 6"/></svg><canvas id="orb" aria-label="Вращайте сферу перетаскиванием, нажмите на соседнюю с пустым гнездом пластину, чтобы сдвинуть её."></canvas><canvas id="mistFront" class="air-mist air-mist-front" aria-hidden="true"></canvas><div id="guide"><svg class="guide-ornament" viewBox="0 0 180 16" aria-hidden="true"><path d="M5 8H69L79 2 90 8 101 2 111 8H175M69 8L79 14 90 8 101 14 111 8" fill="none" stroke="#ad8955" stroke-width=".75"/><path d="M90 3l5 5-5 5-5-5z" fill="#6ba6a2" stroke="#d3b47a" stroke-width=".6"/></svg><div id="phase"></div><div id="hint"></div></div><div id="legend"><span><i class="swatch"></i> Кристалл</span><span><i class="swatch goal"></i> Целевое гнездо</span><span><i class="swatch hole"></i> Свободная ячейка</span><span id="greenLegend" hidden><i class="swatch green"></i> Второй кристалл</span><span id="amberLegend" hidden><i class="swatch amber"></i> Последний кристалл</span><span id="fixedLegend" hidden><i class="swatch fixed"></i> Закреплено</span></div><div id="thought" role="status" hidden></div><div id="status" role="status" aria-live="polite"></div></main>
 <footer><span id="moves">Ходы: 0</span><button id="undo">↶ Отменить ход</button><button id="view">Повернуть к цели</button><button id="reset">↻ Сброс</button><button id="next" hidden>Раскрыть оболочку</button><div id="devPreview" hidden role="group" aria-label="Тестирование анимаций"><span class="dev-label">ТЕСТ АНИМАЦИЙ</span><button id="devStage1" type="button" aria-pressed="false">Собрать I</button><button id="devStage2" type="button" aria-pressed="false">Собрать II</button><button id="devStage3" type="button" aria-pressed="false">Собрать III · ядро</button><span id="devState" hidden>Без сохранения прогресса</span></div></footer><div id="toast" hidden><article><h2>Резонатор запущен</h2><p>Три оболочки соединены. Магический поток восстановлен.</p><button id="again">Начать заново</button><button id="done">Завершить</button></article></div>
-<svg id="frameArt" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true"><defs><g id="orn"><path d="M8 47V8H58M12 38Q13 13 40 12M8 20Q24 20 24 8M15 15L33 33M13 46Q22 26 44 14M15 15L21 8M15 15L8 21" fill="none" stroke="currentColor" stroke-width=".8" opacity=".8"/><path d="M13 13l4-3 3 3-3 4z" fill="#6ba6a2" stroke="currentColor" stroke-width=".6"/></g></defs><use href="#orn"/><use href="#orn" transform="translate(1000 0) scale(-1 1)"/><use href="#orn" transform="translate(0 650) scale(1 -1)"/><use href="#orn" transform="translate(1000 650) scale(-1 -1)"/></svg><script src="resonator-sliding-renderer.js?v=677"></script><script>window.createAlgarSlidingFallback=window.createAlgarSlidingRenderer;</script><script src="resonator-art-renderer.js?v=678"></script>
+<svg id="frameArt" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true"><defs><g id="orn"><path d="M8 47V8H58M12 38Q13 13 40 12M8 20Q24 20 24 8M15 15L33 33M13 46Q22 26 44 14M15 15L21 8M15 15L8 21" fill="none" stroke="currentColor" stroke-width=".8" opacity=".8"/><path d="M13 13l4-3 3 3-3 4z" fill="#6ba6a2" stroke="currentColor" stroke-width=".6"/></g></defs><use href="#orn"/><use href="#orn" transform="translate(1000 0) scale(-1 1)"/><use href="#orn" transform="translate(0 650) scale(1 -1)"/><use href="#orn" transform="translate(1000 650) scale(-1 -1)"/></svg><script src="resonator-sliding-renderer.js?v=679"></script><script>window.createAlgarSlidingFallback=window.createAlgarSlidingRenderer;</script><script src="resonator-art-renderer.js?v=679"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('orb'),ctx=canvas.getContext('2d'),TAU=Math.PI*2,PHI=(1+Math.sqrt(5))/2;
@@ -288,15 +288,19 @@ function framingFit(base,w,h,projected){
 function finalFraming(c,base,w,h,assembly){
  const api=window.algarResonatorCamera,plan=assembly.plan,ms=assembly.elapsed,lift=slideProgress(assembly.liftProgress??1);
  const startHeight=finalLiftOrigin?.height??heldHeight??0,raised=Math.max(startHeight,stageLift(3));
- const projected=api.projectedRadius(api.cloudRadius(plan,ms)),wideProjected=api.projectedRadius(api.cloudRadius(plan,plan.openEnd));
- const zWide=Math.min(1,framingFit(base,w,h,wideProjected));
+ const projected=api.projectedRadius(api.cloudRadius(plan,ms));
+ const zWide=Math.min(1,framingFit(base,w,h,api.projectedRadius(api.cloudRadius(plan,plan.openEnd))));
  const zClose=Math.min(1.13,framingFit(base,w,h,api.projectedRadius(1.24)));
- const restore=slideProgress(clamp((ms-plan.mixEnd)/Math.max(1,plan.finish-plan.mixEnd),0,1));
  const startZ=finalLiftOrigin?.zoom??stageZoom(2);
- const z=lift<1?startZ+(zWide-startZ)*lift:Math.min(zWide+(zClose-zWide)*restore,framingFit(base,w,h,projected));
+ const pull=slideProgress(clamp((ms-plan.pullStart)/(plan.wideAt-plan.pullStart),0,1));
+ const restore=slideProgress(clamp((ms-plan.finish+365)/1590,0,1));
+ // The core stays in close-up through its last pulse. Follow the
+ // shrinking cloud only after all parts have been seen together.
+ const z=ms<plan.mixEnd?startZ+(zWide-startZ)*pull:
+  Math.min(zWide+(zClose-zWide)*restore,framingFit(base,w,h,projected));
  return {z,height:startHeight+(raised-startHeight)*lift,projected,lift,restore};
 }
-const FINAL_LIFT_MS=1050,FINAL_DESCENT_MS=1100,ART_RESERVE=1.31,PRE_DISPERSAL_LIFT_MS=1350;
+const FINAL_LIFT_MS=240,FINAL_DESCENT_MS=1100,ART_RESERVE=1.31,PRE_DISPERSAL_LIFT_MS=1350;
 let revealFromZoom=1,heldHeight=1.44,preLiftOrigin=null,finalLiftOrigin=null,lastModelZoom=1,lastLiftHeight=1.44;
 // Clearance in model-space: larger than the maximum radius of every
 // released shell, including metal, jitter and clearance margin.
@@ -489,6 +493,42 @@ function fallbackCalibration(o){
  }
  return list;
 }
+// Use the same physical centres, clearance and arrival schedule without WebGL.
+function fallbackAssembly(assembly){
+ const api=window.algarResonatorCamera,{plan,elapsed:ms,layers}=assembly;
+ const unitPx=S/cameraDivisor,parts=[{depth:0,core:true}];
+ function screen(p){
+  const [x,y,z]=apply(view,p),k=unitPx*3.9/(3.9-z);
+  return [CX+x*k,CY-y*k,z];
+ }
+ layers.forEach((l,i)=>{
+  const scale=Math.pow(.62,i),spare=l.slots[l.hole],clear=api.clearanceTime(plan,ms,i);
+  for(const tile of [...l.tiles,{...spare,slot:l.hole,kind:0}]){
+   const travel=api.flightDistance(plan,plan.entries[i][tile.slot],ms)/scale;
+   const t=api.clearCore({...tile,travel},l.slots,scale,view,clear);
+   const center=screen(mul(t.normal,(1.08+travel)*scale));
+   const points=l.slots[t.slot].corners.map(c=>screen(mul(add(apply(t.matrix,
+    mul(unit(add(mul(c,.95),V(0,0,.05))),1.08)),mul(t.normal,travel)),scale)));
+   parts.push({depth:center[2],center,points,t,scale});
+  }
+ });
+ for(const part of parts.sort((a,b)=>a.depth-b.depth)){
+  if(part.core){
+   const pulse=api.coreIgnition(ms,plan),r=unitPx*.214;
+   const g=ctx.createRadialGradient(CX-r*.20,CY-r*.18,0,CX,CY,r);
+   g.addColorStop(0,'#e3ffff');g.addColorStop(.47,'#39dabe');g.addColorStop(1,'#0c496e');
+   ctx.save();ctx.fillStyle=g;ctx.shadowColor='#44ffdf';ctx.shadowBlur=r*(.14+pulse.shake*.82);
+   ctx.beginPath();for(let j=0;j<9;j++){const a=j*TAU/9,d=r*(.92+.08*Math.sin(j*13));ctx.lineTo(CX+d*Math.cos(a),CY+d*Math.sin(a))}
+   ctx.closePath();ctx.fill();ctx.restore();continue
+  }
+  const {points,center,t,scale,depth}=part;
+  ctx.beginPath();for(const [x,y] of points)ctx.lineTo(x,y);ctx.closePath();
+  const g=ctx.createLinearGradient(...points[0].slice(0,2),...points[2].slice(0,2));
+  g.addColorStop(0,depth>0?'#dca672':'#5f493e');g.addColorStop(1,depth>0?'#694332':'#272729');
+  ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#352920';ctx.lineWidth=1;ctx.stroke();
+  if(depth>0&&t.kind){ctx.fillStyle=colors[t.kind];ctx.beginPath();ctx.arc(center[0],center[1],unitPx*scale*.063,0,TAU);ctx.fill()}
+ }
+}
 function fallback(tileList){let g=ctx.createRadialGradient(CX-S*.3,CY-S*.3,0,CX,CY,S*1.14);g.addColorStop(0,'#727060');g.addColorStop(.6,'#323a3b');g.addColorStop(1,'#0e171c');ctx.beginPath();ctx.arc(CX,CY,S*1.12,0,TAU);ctx.fillStyle=g;ctx.fill();let all=tileList.filter(t=>apply(view,t.normal)[2]>.1).sort((a,b)=>apply(view,a.normal)[2]-apply(view,b.normal)[2]);for(let t of all){let p=slots[0].corners.map(c=>add(apply(t.matrix,mul(unit(add(mul(c,.94),V(0,0,.06))),1.08)),mul(t.normal,t.lift||0)));pathPoints(p);ctx.fillStyle=t.fixed?'#664329':'#a66a42';ctx.fill();ctx.strokeStyle=t.fixed?'#b18a57':'#ad9369';ctx.lineWidth=2;ctx.stroke();if(t.kind){let c=project(mul(t.normal,1.10+(t.lift||0))),r=S*.068;ctx.beginPath();ctx.moveTo(c[0],c[1]-r);ctx.lineTo(c[0]+r*.64,c[1]);ctx.lineTo(c[0],c[1]+r);ctx.lineTo(c[0]-r*.64,c[1]);ctx.closePath();ctx.fillStyle=colors[t.kind];ctx.shadowColor=colors[t.kind];ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0}}}
 function glowAt(p,r,color){let q=project(p),g=ctx.createRadialGradient(q[0],q[1],0,q[0],q[1],r);g.addColorStop(0,color);g.addColorStop(1,'#00000000');ctx.fillStyle=g;ctx.fillRect(q[0]-r,q[1]-r,2*r,2*r)}
 function releaseLight(t){
@@ -591,7 +631,7 @@ function draw(t){
   if(detail.dispose)detail.dispose();else detail.canvas?.remove();
   detail=makeLegacyRenderer();if(devEnabled){$('devState').hidden=false;$('devState').textContent='Резервная графика · основной рендерер не запустился'}
  }
- if(!ok){ctx.save();if(assemblyAt&&savedLayers[0]){let prev=slots,oldS=S;slots=savedLayers[0].slots;S=workshopBase*Math.min(1.13,lastModelZoom);let l=savedLayers[0],s=l.slots[l.hole];fallback([...l.tiles,{matrix:s.matrix,normal:s.normal,slot:l.hole,id:99,kind:0,fixed:false}]);S=oldS;slots=prev}else fallback(args.calibratedTiles());ctx.restore()}
+ if(!ok){ctx.save();if(args.assembly?.plan&&window.algarResonatorCamera)fallbackAssembly(args.assembly);else fallback(args.calibratedTiles());ctx.restore()}
  if((!ok||!detail.rays)&&assemblyAt&&savedLayers[0]&&(assembled||assemblyElapsed(t)>=surgeTime()))finalResonanceGlow(t);
  else if(!introAt&&!zoomAt&&!assemblyAt&&!transitionStart)overlay(t);
 }
@@ -743,7 +783,7 @@ window.addEventListener?.('pagehide',stopSound);
 function note(s){notice=s;noticeUntil=performance.now()+2400}
 function thought(s){$('thought').textContent=s;$('thought').hidden=false;thoughtUntil=performance.now()+3600}
 function jamPlate(i){if(i<0||!slots[i])return;renderDirty=true;let axis=unit(cross(slots[i].normal,slots[hole()].normal));if(Math.hypot(...axis)<.1)axis=slots[i].matrix.slice(0,3);jams.set(i,{axis,start:performance.now()});beep('fixed',slots[i].normal);thought(secured.has(i)?'Кристалл закрепился. Этот сегмент больше не сдвинуть.':thoughtLines[thoughtIndex++%thoughtLines.length])}
-function updateUI(t,force=false){let solved=complete()&&!move,ts=targets(),count=ts.filter(x=>x.done).length,vis=visible(hole()),sig=[!!introAt,phase,assembled,!!assemblyAt,assemblyAt&&t-assemblyAt>=FINAL_LIFT_MS,assemblyAt&&assemblyElapsed(t)>=(assemblyPlan?.openEnd??1900),assemblyAt&&assemblyElapsed(t)>=(assemblyPlan?.mixEnd??3100),finalActive,secured.size,moveCount,historyMoves.length,!!cam?.lock,!!zoomAt,solved,count,vis,win,!!move,noticeUntil>t,ts.map(x=>visible(x.slot)).join(',')].join('|');if(!force&&sig===ui)return;ui=sig;$('phase').textContent=levels[phase].title;$('hint').textContent=phase===2&&finalActive?'Доставь красный кристалл к красной рамке. Два проводника закреплены. Не сближай кристаллы.':levels[phase].hint;$('moves').textContent='Ходы: '+moveCount;$('greenLegend').hidden=phase===0;$('amberLegend').hidden=!(phase===2&&finalActive);$('fixedLegend').hidden=!levels[phase].fixed.length;$('undo').disabled=!historyMoves.length||!!move||win||!!cam?.lock||!!zoomAt;$('next').hidden=true;$('next').textContent=phase===2?'Запустить резонатор':'Раскрыть оболочку';$('status').textContent=win?(assembled?'Резонатор запущен':assemblyAt?(t-assemblyAt<FINAL_LIFT_MS?'Резонатор поднимается над платформой…':assemblyElapsed(t)<(assemblyPlan?.openEnd??1900)?'Ядро резонатора пробуждается…':assemblyElapsed(t)<(assemblyPlan?.mixEnd??3100)?'Пластины движутся в магическом поле…':'Оболочки возвращаются на свои места…'):opening>.03?'Оболочка раскрывается…':'Пластины калибруются…'):move?'Пластина скользит по направляющим…':solved?(phase===2?'Все проводники установлены. Ядро пробуждается…':'Кристаллы установлены. Начинается калибровка…'):noticeUntil>t?notice:!vis?'Свободная ячейка на другой стороне. Поверни сферу.':phase>0?'Установлено '+count+' из '+(phase===2?3:2)+' · нажимай на подсвеченные соседние пластины':'Перетаскивай сферу для осмотра · нажимай на подсвеченную соседнюю пластину'}
+function updateUI(t,force=false){let solved=complete()&&!move,ts=targets(),count=ts.filter(x=>x.done).length,vis=visible(hole()),sig=[!!introAt,phase,assembled,!!assemblyAt,assemblyAt&&t-assemblyAt>=FINAL_LIFT_MS,assemblyAt&&assemblyElapsed(t)>=(assemblyPlan?.openEnd??1900),assemblyAt&&assemblyElapsed(t)>=assemblyPlan.pullStart,assemblyAt&&assemblyElapsed(t)>=assemblyPlan.mixEnd,finalActive,secured.size,moveCount,historyMoves.length,!!cam?.lock,!!zoomAt,solved,count,vis,win,!!move,noticeUntil>t,ts.map(x=>visible(x.slot)).join(',')].join('|');if(!force&&sig===ui)return;ui=sig;$('phase').textContent=levels[phase].title;$('hint').textContent=phase===2&&finalActive?'Доставь красный кристалл к красной рамке. Два проводника закреплены. Не сближай кристаллы.':levels[phase].hint;$('moves').textContent='Ходы: '+moveCount;$('greenLegend').hidden=phase===0;$('amberLegend').hidden=!(phase===2&&finalActive);$('fixedLegend').hidden=!levels[phase].fixed.length;$('undo').disabled=!historyMoves.length||!!move||win||!!cam?.lock||!!zoomAt;$('next').hidden=true;$('next').textContent=phase===2?'Запустить резонатор':'Раскрыть оболочку';$('status').textContent=win?(assembled?'Резонатор запущен':assemblyAt?(t-assemblyAt<FINAL_LIFT_MS?'Калибровка завершена':assemblyElapsed(t)<assemblyPlan.openEnd?'Последняя оболочка раскрывается…':assemblyElapsed(t)<assemblyPlan.pullStart?'Ядро настраивается…':assemblyElapsed(t)<assemblyPlan.mixEnd?'Резонанс охватывает пластины…':'Ядро притягивает пластины…'):opening>.03?'Оболочка раскрывается…':'Пластины калибруются…'):move?'Пластина скользит по направляющим…':solved?(phase===2?'Все проводники установлены. Ядро пробуждается…':'Кристаллы установлены. Начинается калибровка…'):noticeUntil>t?notice:!vis?'Свободная ячейка на другой стороне. Поверни сферу.':phase>0?'Установлено '+count+' из '+(phase===2?3:2)+' · нажимай на подсвеченные соседние пластины':'Перетаскивай сферу для осмотра · нажимай на подсвеченную соседнюю пластину'}
 function targetView(i,exact=false){return exact?transpose(slots[i].matrix):mm(axisRotation(V(0,1,0),-.20),mm(axisRotation(V(1,0,0),.13),transpose(slots[i].matrix)))}
 function load(i){endIntro();if(i===0){heldHeight=stageLift(0);lastLiftHeight=heldHeight;}else{heldHeight=Math.max(heldHeight,stageLift(i));lastLiftHeight=heldHeight;}preLiftOrigin=finalLiftOrigin=null;document.body.classList.remove('resonator-complete');resonanceWaves=[];spinVelocity=[0,0];calibrationTremor=0;sequenceCues.clear();renderDirty=true;phase=i;calibrationShot=null;shotSide=0;runeBorn=new Map();lastSeated=-1;seatAt=0;pendingAwaken=false;conflict=null;finalActive=false;finalGoal=null;assemblyAt=0;assemblyPlan=null;assembled=false;savedLayers=savedLayers.slice(0,i);secured=new Set();jams=new Map();thoughtUntil=0;$('thought').hidden=true;zoomAt=0;transitionStart=0;slots=levels[i].geometry.slots;adjacent=levels[i].geometry.adjacent;orientations=slots.map(s=>s.matrix);board=buildBoard(levels[i].pos);historyMoves=[];moveCount=0;move=null;gesture=null;cam=null;view=targetView(levels[i].targets[0]);noticeUntil=0;win=false;opening=openTarget=0;celebrateAt=0;ui='';updateUI(performance.now(),true)}
 // The menu preview is separate from story launches. Once a preview button is
@@ -784,27 +824,50 @@ function undo(){if(win||move||gesture||cam?.lock||zoomAt||!historyMoves.length)r
 function snapshotLayer(){return {slots,tiles:tiles(performance.now()).map(t=>({...t,runeFresh:1,seatPulse:0,rejectPulse:0,wavePower:0,waveKind:0,matrix:t.matrix.slice(),normal:t.normal.slice()})),targets:targets().map(t=>({...t})),hole:hole(),reserve:reserveRoute()}}
 const FOCUS_MS=900,TUNE_MS=1050,SEAL_MS=1200,UNLOCK_MS=550,CALIBRATION_MS=FOCUS_MS+TUNE_MS+SEAL_MS+UNLOCK_MS,DISPERSAL_MS=3800,SETTLE_MS=320,ASSEMBLY_MS=7900;
 function assemblyElapsed(t){return Math.max(0,t-assemblyAt-FINAL_LIFT_MS);}
-function makeAssemblyPlan(layers,seed){
+function makeAssemblyPlan(layers,seed,eye=null){
  let state=seed>>>0;
  const rnd=()=>{state=(1664525*state+1013904223)>>>0;return state/4294967296};
- const openEnd=1850,mixEnd=3550,park=[1.79,1.26,.74],entries=[[],[],[]],axes=[];
- const cap=s=>Math.acos(clamp(Math.min(...s.corners.map(c=>c[2])),-1,1))+.035;
+ const openEnd=1850,beats=[2200,2790,3370],pullStart=3920,wideAt=5660,mixEnd=6220;
+ const park=[1.79,1.26,.74],entries=[[],[],[]];
+ // Test the actual spherical polygons against the supporting shell.
+ // Each oriented great-circle edge bounds the interior half-sphere.
+ const faces=layers.map(l=>l.slots.map(s=>{
+  const points=s.corners.map(c=>unit(apply(s.matrix,c)));
+  const planes=points.map((a,i)=>{
+   const n=unit(cross(a,points[(i+1)%points.length]));
+   return dot(n,s.normal)<0?mul(n,-1):n;
+  });
+  return {points,planes};
+ }));
+ const outside=(a,b)=>a.planes.some(n=>b.points.every(p=>dot(p,n)<-.012));
+ const overlaps=(a,b)=>!outside(a,b)&&!outside(b,a);
+ // The attraction starts in one region and spreads across the sphere.
+ // A local support must have landed before the next plate can approach.
+ const candidates=layers[0].slots.map((s,i)=>i).filter(i=>!eye||Math.abs(dot(eye,layers[0].slots[i].normal))<.65);
+ const first=candidates[Math.floor(rnd()*candidates.length)],origin=layers[0].slots[first].normal;
+ const supports=faces[1].map(s=>overlaps(faces[0][first],s));
+ const anchor=layers[1].slots.reduce((best,s,i)=>dot(s.normal,origin)>dot(layers[1].slots[best].normal,origin)?i:best,0);
+ const roots=faces[2].map(s=>faces[1].some((m,i)=>supports[i]&&overlaps(m,s)));
  for(let layer=2;layer>=0;layer--){
-  let ss=layers[layer].slots,order=ss.map((s,slot)=>({slot,key:rnd()})).sort((a,b)=>a.key-b.key);
-  axes[layer]=unit(V((rnd()-.5)*1.25,layer===1?-1:1,(rnd()-.5)*1.25));
-  for(let rank=0;rank<order.length;rank++){
-   let slot=order[rank].slot,s=ss[slot],deps=[];
-   for(let inner=layer+1;inner<3;inner++)for(let q of entries[inner]){
-    let other=layers[inner].slots[q.slot],angle=Math.acos(clamp(dot(s.normal,other.normal),-1,1));
-    if(angle<=cap(s)+cap(other)+.018)deps.push({layer:inner,slot:q.slot,end:q.end});
+  layers[layer].slots.forEach((s,slot)=>{
+   const deps=[];
+   if(layer<2)for(const q of entries[layer+1]){
+    if(overlaps(faces[layer][slot],faces[layer+1][q.slot]))
+     deps.push({layer:q.layer,slot:q.slot,end:q.end});
    }
-   let start=Math.max(mixEnd+rank*34+rnd()*150,...deps.map(d=>d.end+65));
-   let duration=920+(2-layer)*115+rnd()*265;
+   if(layer<2&&!deps.length)throw Error('Missing resonator support');
+   const wave=(1-dot(origin,s.normal))*.5;
+   // Pull the first connected patch together, then propagate to the far side.
+   const delay=layer===2?(overlaps(faces[1][anchor],faces[2][slot])?wave*290:
+    roots[slot]?950+wave*530:1390+wave*1320):
+    layer===1?(supports[slot]?0:1730+wave*3180):0;
+   const start=Math.max(mixEnd+delay+rnd()*125,...deps.map(d=>d.end+65+rnd()*85));
+   const duration=730+(2-layer)*104+rnd()*164;
    entries[layer][slot]={slot,layer,start,duration,end:start+duration,deps,jitter:rnd()*TAU};
-  }
+  });
  }
- let arrivals=entries.flat().sort((a,b)=>a.end-b.end),finish=arrivals.at(-1).end,finalStart=finish+190;
- return {seed,openEnd,mixEnd,park,axes,entries,finish,finalStart,end:finalStart+820,lastOuter:entries[0].reduce((a,b)=>a.end>b.end?a:b).slot,
+ let arrivals=entries.flat().sort((a,b)=>a.end-b.end),finish=arrivals.at(-1).end,finalStart=finish+390;
+ return {seed,openEnd,beats,pullStart,wideAt,mixEnd,park,entries,finish,finalStart,end:finalStart+820,lastOuter:entries[0].reduce((a,b)=>a.end>b.end?a:b).slot,
   arrivals:arrivals.map(a=>({at:a.end,slot:a.slot,layer:a.layer,normal:layers[a.layer].slots[a.slot].normal}))}
 }
 let assemblyPlan=null;
@@ -846,8 +909,8 @@ function frame(t){let dt=previousFrame?t-previousFrame:16.7;previousFrame=t;if(d
  updateMechanicalField(t);
  let desiredMusic=assembled?.23:assemblyAt?.18:transitionStart?.16:[.21,.23,.25][phase];musicLevel+=(desiredMusic-musicLevel)*(1-Math.exp(-Math.min(50,Math.max(0,dt))/950));if(music)try{music.volume=musicLevel}catch{}
  if(pendingAwaken&&!cam&&!move&&!win){pendingAwaken=false;awakenFinal()}
- if(win&&transitionStart){let elapsed=(t-transitionStart)*calibrationSpeed()-PRE_DISPERSAL_LIFT_MS;if(elapsed>=FOCUS_MS)sequenceSound('cal','calibrate');if(elapsed>=FOCUS_MS+TUNE_MS)sequenceSound('feed','move');if(elapsed>=FOCUS_MS+TUNE_MS+SEAL_MS-45)sequenceSound('seal','seal');if(elapsed>=CALIBRATION_MS)sequenceSound('disperse',phase<2?'disperse':'reveal');if(phase<2)opening=slideProgress(clamp((elapsed-CALIBRATION_MS)/DISPERSAL_MS,0,1));else if(elapsed>=CALIBRATION_MS){finalLiftOrigin={height:Math.max(lastLiftHeight,stageLift(3)),zoom:lastModelZoom};assemblyAt=t;assemblyPlan=makeAssemblyPlan(savedLayers,(Math.random()*4294967296)>>>0);assemblyArrivals=returnArrivals();lastHeavySeat=-Infinity;transitionStart=0;opening=0;celebrateAt=t+FINAL_LIFT_MS+assemblyPlan.end+FINAL_DESCENT_MS;cam=null;beep('lock')}}
- if(assemblyAt){let ms=assemblyElapsed(t);for(let i=0;i<3;i++){let at=[1770,2290,2780][i];if(ms>=at&&!sequenceCues.has('coreBeat'+i)){sequenceCues.add('coreBeat'+i);beep('coreBeat',null,i+1)}}
+ if(win&&transitionStart){let elapsed=(t-transitionStart)*calibrationSpeed()-PRE_DISPERSAL_LIFT_MS;if(elapsed>=FOCUS_MS)sequenceSound('cal','calibrate');if(elapsed>=FOCUS_MS+TUNE_MS)sequenceSound('feed','move');if(elapsed>=FOCUS_MS+TUNE_MS+SEAL_MS-45)sequenceSound('seal','seal');if(elapsed>=CALIBRATION_MS)sequenceSound('disperse',phase<2?'disperse':'reveal');if(phase<2)opening=slideProgress(clamp((elapsed-CALIBRATION_MS)/DISPERSAL_MS,0,1));else if(elapsed>=CALIBRATION_MS){finalLiftOrigin={height:Math.max(lastLiftHeight,stageLift(3)),zoom:lastModelZoom};assemblyAt=t;assemblyPlan=makeAssemblyPlan(savedLayers,(Math.random()*4294967296)>>>0,[view[2],view[5],view[8]]);assemblyArrivals=returnArrivals();lastHeavySeat=-Infinity;transitionStart=0;opening=0;celebrateAt=t+FINAL_LIFT_MS+assemblyPlan.end+FINAL_DESCENT_MS;cam=null;beep('lock')}}
+ if(assemblyAt){let ms=assemblyElapsed(t);for(let i=0;i<3;i++){let at=assemblyPlan.beats[i];if(ms>=at&&!sequenceCues.has('coreBeat'+i)){sequenceCues.add('coreBeat'+i);beep('coreBeat',null,i+1)}}
  if(ms>=(assemblyPlan?.mixEnd??3130))sequenceSound('assemble','assemble');if(ms>=surgeTime())sequenceSound('finalSurge','calibrate');
  while(assemblyArrivals.length&&ms>=assemblyArrivals[0].at){let a=assemblyArrivals.shift();if(ms-a.at<180&&ms-lastHeavySeat>=110){lastHeavySeat=ms;beep('heavySeat',a.normal,a.layer)}}
  }let base=workshopBase,zoom=1;

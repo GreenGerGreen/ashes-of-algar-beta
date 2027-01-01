@@ -17,8 +17,10 @@ window.algarResonatorCamera=(()=>{
   return initial+(parked-initial)*ease(f)
  }
  if(ms<=entry.start)return parked;
- let f=clamp((ms-entry.start)/entry.duration),q=f-.20*Math.sin(Math.PI*f)*f*(1-f);
- let e=q*q*q*(10+q*(-15+6*q));return parked*(1-e)
+ // Gentle initial drift, accelerating pull, then a short cushioned stop.
+ let f=clamp((ms-entry.start)/entry.duration);
+ let pull=f*f*f*f*(5-4*f);
+ return parked*(1-pull)
 }
 
  function cloudRadius(plan,ms){
@@ -38,10 +40,53 @@ window.algarResonatorCamera=(()=>{
   for(let entry of plan.entries.flat())radius=Math.max(radius,finalFlightDistance(plan,entry,ms)+1.24*Math.pow(.62,entry.layer));
   let projected=3.9*radius/Math.sqrt(Math.max(.5,3.9*3.9-radius*radius));
   let fit=Math.max(1,projected*S/Math.max(1,Math.min(W,H)*.43));
-  if(ms<plan.openEnd)return activeScale+(fit-activeScale)*ease(ms/plan.openEnd);
+  if(ms<plan.wideAt)return activeScale+(fit-activeScale)*ease((ms-plan.pullStart)/(plan.wideAt-plan.pullStart));
   return 1+(fit-1)*(1-ease((ms-plan.finish)/190));
  }
- return {divisor,flightDistance:finalFlightDistance,cloudRadius,projectedRadius,parkDistance,parking};
+function clearCore(t,ss,scale,view,amount){
+ const activeScale=.62*.62;
+ const X=[view[0],view[3],view[6]],Y=[view[1],view[4],view[7]],F=[view[2],view[5],view[8]];
+ const v=(x,y,z)=>[x,y,z],Z=[0,0,0],pole=[0,0,1];
+ const add=(a,b)=>a.map((x,i)=>x+b[i]),mul=(a,n)=>a.map(x=>x*n);
+ const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),unit=a=>mul(a,1/(Math.hypot(...a)||1));
+ const cross=(a,b)=>v(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]);
+ const mix=(a,b,f)=>add(mul(a,1-f),mul(b,f));
+ function rotateVector(p,n,a){let c=Math.cos(a),s=Math.sin(a);return add(add(mul(p,c),mul(cross(n,p),s)),mul(n,dot(n,p)*(1-c)))}
+ if(amount<=.00001)return t;
+ let n=t.normal,front=dot(n,F);
+ if(front<=.08)return t;
+ let x=dot(n,X),y=dot(n,Y),r=Math.hypot(x,y),az=t.slot*2.399963;
+ let side=r>.0001?unit(add(mul(X,x),mul(Y,y))):add(mul(X,Math.cos(az)),mul(Y,Math.sin(az)));
+ let axis=unit(cross(n,side));
+ if(Math.hypot(...axis)<.5)return t;
+ let offset=mul(add(mul(n,(t.travel||0)+(t.lift||0)),t.extra||Z),scale);
+ let corners=ss[t.slot].corners;
+ let points=[pole,...corners,...corners.map((p,i)=>unit(mix(p,corners[(i+1)%corners.length],.5)))].flatMap(p=>[.952,1.145].map(radius=>{
+  let q=add(add(mul(t.matrix.slice(0,3),p[0]),mul(t.matrix.slice(3,6),p[1])),mul(t.matrix.slice(6,9),p[2]));
+  return add(mul(q,scale*radius),offset)
+ }));
+ function innerEdge(angle){let nearest=Infinity;for(let p of points){let q=rotateVector(p,axis,angle);nearest=Math.min(nearest,3.9*dot(q,side)/Math.max(.12,3.9-dot(q,F)))}return nearest}
+ const target=activeScale*.90;
+ if(innerEdge(0)>=target)return t;
+ let lo=0,hi=Math.min(1.38,Math.max(0,Math.PI*.52-Math.acos(clamp(front))));
+ if(hi<=.00001)return t;
+ for(let j=0;j<9;j++){let mid=(lo+hi)*.5;if(innerEdge(mid)<target)lo=mid;else hi=mid}
+ let turn=hi*amount;
+ if(turn<.00001)return t;
+ return {...t,normal:rotateVector(n,axis,turn),matrix:[0,3,6].flatMap(j=>rotateVector(t.matrix.slice(j,j+3),axis,turn)),extra:rotateVector(t.extra||Z,axis,turn),foregroundTurn:turn}
+}
+function coreIgnition(ms,plan){
+ let pulse=(center,width)=>Math.exp(-Math.pow((ms-center)/width,2));
+ let rise=ease((ms-plan.openEnd)/1480);
+ let beats=plan.beats.reduce((a,t,i)=>a+(.87+i*.48)*pulse(t,125+i*26),0);
+ let sustained=ease((ms-plan.beats[2])/390)*(1-.45*ease((ms-plan.pullStart)/1150));
+ return {light:1.04+rise*.64+beats+sustained*1.35,shake:Math.min(1,beats*.62+rise*.18),flare:Math.min(1,beats*.45+sustained*.50)};
+}
+ function clearanceTime(plan,ms,layer){
+  const opening=layer===2?ease((ms-180)/1300):1;
+  return opening*(1-ease((ms-plan.pullStart)/(plan.wideAt-plan.pullStart)));
+ }
+ return {clearCore,clearanceTime,coreIgnition,divisor,flightDistance:finalFlightDistance,cloudRadius,projectedRadius,parkDistance,parking};
 })();
 window.createAlgarSlidingRenderer=function(host){
 'use strict';
@@ -1090,57 +1135,28 @@ function hoveringPose(t,scale,amount=1){
  let lift=(t.lift||0)+amount*.008/scale*Math.sin(a);
  return {...t,matrix:mat,extra,lift,solidFlight:true}
 }
-function foregroundClearance(t,ss,scale,activeScale,amount=1){
- if(amount<=.00001)return t;
- let n=t.normal,front=dot(n,F);
- if(front<=.08)return t;
- let x=dot(n,X),y=dot(n,Y),r=Math.hypot(x,y),az=flightSeed(t.slot,53)*T;
- let side=r>.0001?unit(add(mul(X,x),mul(Y,y))):add(mul(X,Math.cos(az)),mul(Y,Math.sin(az)));
- let axis=unit(cross(n,side));
- if(Math.hypot(...axis)<.5)return t;
- let offset=mul(add(mul(n,(t.travel||0)+(t.lift||0)),t.extra||Z),scale);
- let corners=ss[t.slot].corners;
- let points=[pole,...corners,...corners.map((p,i)=>unit(mix(p,corners[(i+1)%corners.length],.5)))].flatMap(p=>[.952,1.145].map(radius=>{
-  let q=add(add(mul(t.matrix.slice(0,3),p[0]),mul(t.matrix.slice(3,6),p[1])),mul(t.matrix.slice(6,9),p[2]));
-  return add(mul(q,scale*radius),offset)
- }));
- function innerEdge(angle){let nearest=Infinity;for(let p of points){let q=rotateVector(p,axis,angle);nearest=Math.min(nearest,3.9*dot(q,side)/Math.max(.12,3.9-dot(q,F)))}return nearest}
- const target=activeScale*.80;
- if(innerEdge(0)>=target)return t;
- let lo=0,hi=Math.min(1.38,Math.max(0,Math.PI*.52-Math.acos(clamp(front))));
- if(hi<=.00001)return t;
- for(let j=0;j<9;j++){let mid=(lo+hi)*.5;if(innerEdge(mid)<target)lo=mid;else hi=mid}
- let turn=hi*amount;
- if(turn<.00001)return t;
- return {...t,normal:rotateVector(n,axis,turn),matrix:[0,3,6].flatMap(j=>rotateVector(t.matrix.slice(j,j+3),axis,turn)),extra:rotateVector(t.extra||Z,axis,turn),foregroundTurn:turn}
-}
-function parkedTiles(l,layer,activeScale,guide=1,depth=phase){return closed(l).map(t=>({...hoveringPose({...t,travel:window.algarResonatorCamera.parkDistance(layer,t.slot,depth)/l.scale},l.scale),detachedPresentation:1}))}
-function mixedFinalTiles(l,layer,plan,ms){
- let scale=Math.pow(.62,layer),orbit=clamp((ms-plan.openEnd)/(plan.mixEnd-plan.openEnd)),env=Math.sin(Math.PI*orbit);
- let groupAxis=plan.axes[layer],groupAngle=(layer===1?-1:1)*(1.02+layer*.17)*env;
- let secondAxis=unit(v(.75,.16,layer===1?-.61:.61)),secondAngle=.29*Math.sin(orbit*T)*env;
+function parkedTiles(l,layer,activeScale,guide=1,depth=phase){
+ const api=window.algarResonatorCamera;
+ const amount=assembly?1:phase===2&&transition?ease((transition.progress-.36)/.56):0;
  return closed(l).map(t=>{
-  let entry=plan.entries[layer][t.slot],distance=finalFlightDistance(plan,entry,ms);
-  if(ms>plan.openEnd&&ms<plan.mixEnd)distance+=.012*env*Math.sin(entry.jitter+orbit*T*1.5);
-  let mat=t.matrix.slice(),normal=t.normal.slice();
-  if(env>.00001&&ms<plan.mixEnd){
-   let jitter=.025*Math.sin(entry.jitter+orbit*T)*env,axis=mat.slice(0,3),twist=.26*Math.sin(entry.jitter+orbit*T*1.2)*env;
-   mat=[0,3,6].flatMap(j=>rotateVector(rotateVector(mat.slice(j,j+3),t.normal,twist),axis,jitter));
-   mat=[0,3,6].flatMap(j=>rotateVector(rotateVector(mat.slice(j,j+3),groupAxis,groupAngle),secondAxis,secondAngle));
-   normal=mat.slice(6,9)
-  }
-  let f=clamp((ms-entry.start)/entry.duration),flight=clamp(distance/plan.park[layer]);
-  let pose={...t,matrix:mat,normal,travel:distance/scale,flight,solidFlight:true,returning:ms>=plan.mixEnd,
-   arrivedFor:ms-entry.end,seatPulse:f>.92&&f<1?Math.sin((f-.92)/.08*Math.PI)*.65:0,lift:0,extra:Z};
-  let hover=layer===2?ease(clamp(ms/plan.openEnd)):1;hover*=1-ease(clamp((ms-entry.start+330)/330));return hoveringPose(pose,scale,hover)
+  const pose=hoveringPose({...t,travel:api.parkDistance(layer,t.slot,depth)/l.scale},l.scale);
+  return {...api.clearCore(pose,l.slots,l.scale,view,amount),detachedPresentation:1}
  })
 }
-function coreIgnition(ms){
- let pulse=(center,width)=>Math.exp(-Math.pow((ms-center)/width,2));
- let rise=ease(clamp((ms-1650)/1550));
- let beats=.42*pulse(1770,130)+.75*pulse(2290,145)+1.15*pulse(2780,155)+1.60*pulse(3130,170);
- let sustained=ease(clamp((ms-2940)/310))*(1-.45*ease(clamp((ms-3500)/1150)));
- return {light:1.04+rise*.64+beats+sustained*1.35,shake:Math.min(1,beats*.62+rise*.18),flare:Math.min(1,beats*.45+sustained*.50)};
+function mixedFinalTiles(l,layer,plan,ms){
+ const scale=l.scale,api=window.algarResonatorCamera;
+ const clear=api.clearanceTime(plan,ms,layer);
+ return closed(l).map(t=>{
+  const entry=plan.entries[layer][t.slot],distance=finalFlightDistance(plan,entry,ms);
+  const f=clamp((ms-entry.start)/entry.duration),flight=clamp(distance/plan.park[layer]);
+  const pose={...t,travel:distance/scale,flight,solidFlight:true,returning:ms>=entry.start,
+   arrivedFor:ms-entry.end,seatPulse:f>.88&&f<1?Math.sin((f-.88)/.12*Math.PI)*.65:0,lift:0,extra:Z};
+  // The axis stays radial. Cancel free spin before reaching the socket.
+  const hover=(layer===2?ease(ms/plan.openEnd):1)*(1-ease(f/.68));
+  const tilt=.105*Math.sin(Math.PI*f)*Math.sin(entry.jitter)*(1-ease((f-.36)/.42));
+  if(tilt)pose.matrix=[0,3,6].flatMap(j=>rotateVector(t.matrix.slice(j,j+3),t.normal,tilt));
+  return api.clearCore(hoveringPose(pose,scale,hover),l.slots,scale,view,clear);
+ })
 }
 function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity=0,under=null,route=null,persistent=false,mechanical=null,pass='all',parent=null){
  let individual=tt.some(t=>Number.isFinite(t.flight));
@@ -1328,7 +1344,7 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
   shell(l0,closingWave(l0,waveTime,plan.lastOuter),[],pulse*activation,0,l1);flushForeground();finalRays(l0,activation*2.7);return true
  }
  l2.mechanical={travel:0,edgePower:.80};l1.mechanical={travel:0,edgePower:.88};l0.mechanical={travel:0,edgePower:.96};
- let ignition=coreIgnition(ms);
+ let ignition=window.algarResonatorCamera.coreIgnition(ms,plan);
  let mixed=[l0,l1,l2].map((l,i)=>contactReactions(mixedFinalTiles(l,i,plan,ms),l.slots));
  shell(l2,mixed[2],[],0,0,null,null,true,'all',l1);
  coreDraw(l2.scale*1.10,ignition.light,ignition.shake);
@@ -1357,7 +1373,7 @@ if(assembly&&assembly.layers.length===3&&assembly.plan){
  l2.mechanical={travel:0,edgePower:.80};
  l1.mechanical={travel:0,edgePower:.88};
  l0.mechanical={travel:0,edgePower:.96};
- let ignition=coreIgnition(ms);
+ let ignition=window.algarResonatorCamera.coreIgnition(ms,{openEnd:1650,beats:[1770,2290,2780],pullStart:3500});
  shell(l2,contactReactions(tt,l2.slots),[],0,0,null,null,true,'all',l1);
  coreDraw(l2.scale*1.10,ignition.light,ignition.shake);
  shell(l1,contactReactions(t1,l1.slots),[],0,0,l2,null,true,'all',l0);
