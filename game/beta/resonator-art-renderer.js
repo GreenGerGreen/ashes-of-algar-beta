@@ -53,7 +53,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity,uMist,uFrontFade,uAuraKind,uSidePower,uCoreTremor,uContactLight,uInnerLight,uShellTone,uInset,uRearShade,uFadeStart,uFadeSpan,uFadePass,uFadeRadius;uniform vec2 uMaskExtent;uniform vec4 uAperture;
+varying vec3 p,n,local,tangent,localEye,localN;varying float m;uniform mat3 uView,uModel;uniform sampler2D uWear,uCoreArt;uniform float uCoreArtReady;uniform float uSeed,uTime,uPower,uAlpha,uCavity,uMist,uFrontFade,uAuraKind,uSidePower,uCoreTremor,uContactLight,uInnerLight,uShellTone,uInset,uRearShade,uFadePass;uniform vec2 uMaskExtent;uniform vec4 uAperture;
 // Workshop illumination: near warm lantern at left, broad blue window at right.
 vec3 lampDir(){return normalize(vec3(-2.8,.85,1.65)-p);}
 vec3 windowDir(){return normalize(vec3(3.8,2.1,2.2)-p);}
@@ -276,7 +276,7 @@ void main(){
  // Smooth union of horizontal and vertical margins gives no hard corners.
  vec2 rimFade=smoothstep(vec2(.68),vec2(1.16),screenN);
  float edge=1.-(1.-rimFade.x)*(1.-rimFade.y);
- float frontVisibility=1.-uFrontFade*smoothstep(uFadeStart,uFadeStart+max(.01,uFadeSpan),p.z)*(1.-.60*edge);
+ float frontVisibility=1.-uFrontFade*(1.-.60*edge);
  if(frontVisibility<.002)discard;
  if(uFadePass>.5&&uFadePass<1.5&&frontVisibility<.995)discard;
  if(uFadePass>1.5&&frontVisibility>=.995)discard;
@@ -668,7 +668,7 @@ void main(){
  gl_FragColor=vec4(colour,alpha*uAlpha*frontVisibility);
 }`;
 function compile(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,VS));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uCoreArt','uCoreArtReady','uSeed','uTime','uPower','uAlpha','uCavity','uAperture','uMist','uFrontFade','uAuraKind','uSidePower','uCoreTremor','uContactLight','uInnerLight','uShellTone','uInset','uRearShade','uFadeStart','uFadeSpan','uFadePass','uFadeRadius','uMaskExtent'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
+const A={},U={};['aP','aN','aM'].forEach(k=>A[k]=gl.getAttribLocation(program,k));['uView','uModel','uOffset','uSize','uCenter','uScale','uWear','uCoreArt','uCoreArtReady','uSeed','uTime','uPower','uAlpha','uCavity','uAperture','uMist','uFrontFade','uAuraKind','uSidePower','uCoreTremor','uContactLight','uInnerLight','uShellTone','uInset','uRearShade','uFadePass','uMaskExtent'].forEach(k=>U[k]=gl.getUniformLocation(program,k));
 const T=Math.PI*2,I=[1,0,0,0,1,0,0,0,1],Z=[0,0,0],v=(x,y,z)=>[x,y,z],add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,n)=>a.map(x=>x*n),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>v(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]),unit=a=>mul(a,1/(Math.hypot(...a)||1)),mix=(a,b,f)=>add(mul(a,1-f),mul(b,f)),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
 function bake(){const N=512,L=N*N,tone=new Float32Array(L);const grain=atob('YmiAMnpEUJhKPoBQdHRWMsh6DqR6AAI4mKo4CHRKpJhQvD6Abj6Aekp0UJKAaCDImA62hiAIFIbsbgh0XIzgRKRoephQXIBEmFCYklZcjLYmmLwmLABu/qpESmiM/ow4mICeelxcRJJiesI4nmiGMozmOEoAFOD+YiaAUPLaJmikYoZ6PjiSXHS2aKSkJmhc/0p6FACq8qQsVj62+EQ+nm5iej4OkpJiwoZ08hQ4sOCwXHoAPv/mRCBQgPiGFICMdJ5KAFywVtSqaOBKCMLC4FC2CADa/qoIaD7U4BQ+qmKwnhQIznSkmKS8eg6YtryMqmIAaP//Sjhihv5oGoCSaM5WAKqeeqRo2pIsevhc4HS8AAj+/84aaFDm2hQ4tmiqpABW1IBodPKqDnrmhryqnlAAhv//OCBQhv5iAoCYgOYaGtqqSlza5j4atraG4HS2AA7y/pgAUGLO1Ag4tmLItgiq5oAmvPhEJoyqULxWwiAAnrzaGj6YdPh0AJKAmOBuhvK2Dp7sXBp6noZ0enR6ADi8tno4koy85kQstnrOmIDa4CZW7JIIYrxWqoxEtgAA5nTURIykev6qAJKMtqposNRcGtS8FFaqjJK2dIBuAIywvJ5Wnm7C8j4gtpi8YpikkhS2+GgsnrCAyM5iqggy5oD4VpKSdPKwAIC2pG50tpIySuC2MnSqdLbgpGKMANrCkqpisGi2/zgyvMJoSryGpCaqwko+toaA4OBKjAgC8oC2kpKSgP+kAJ7UhjKYtoy2jMiMJpJ0gLbstg7sALy2Vsh0yFzC/xoyzs5KYtR6sJK8tm5igICqzvI4kp4A/5iktqp6bviSAKTUmFa2nqS8VrCAjGJ0zqryyAD/AHTajOySkj6q5hpizsJimLCAvJhEkoxWXLCGyPg+aKoA/4yYsHQ4evh0GrzOknS2Ypi2blyYaDh6sIDUqgD+AHT/brY+VmLa7CZuyKqGnpJ6qqp6mIw+aIx6pM4gStQA/7CkmBSAjP9oILywkrZ0sIyqnoy8aFBimHS8qgD4AET/gLZEVqrsyAJiwozIjIa2gMKGhsIgYlCSmOBKYv8A+PiGhiyqvP9KDrCApMJWwpKYsGiSsAA+enTUyBr+PgD/nqo+aNTyvBR0qnrIaGLCXLaASrCYGm56ev96RP8Anv96qhSw1PJKILaAsLA4npJ0tlxWwoaMkkrg/xryngD/zp4+YuDOqghipIbOVlC8Vp6MRICwaKpubv+qIP8ARP90gAjCtuZEIKR0vJgmeoxopGJQqoCGbiyq/wC8mAD/wnQyaJK2vABWmHrIRCaSOJKSMpJ0gIw4FNSGAP8AAv9EbiB6es4+AIB6vJgOSmI4mFBEgHSGOA==');let seed=7911;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};for(let y=0;y<N;y++)for(let x=0;x<N;x++){let gx=(x+Math.floor(y*.39))%64,gy=y%64;gx=gx>31?63-gx:gx;gy=gy>31?63-gy:gy;let detail=(grain.charCodeAt(gy*32+gx)-128)/255;tone[y*N+x]=.57+(rand()-.5)*.03+detail*.18+Math.sin(y*.82+Math.sin(x*.035)*.6)*.014};function stamp(x,y,r,z){let k=Math.ceil(r);for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++){let q=(a*a+b*b)/(r*r);if(q<1)tone[((Math.round(y)+b+N)%N)*N+(Math.round(x)+a+N)%N]+=z*(1-q)*(1-q)}}for(let k=0;k<110;k++){let x=rand()*N,y=rand()*N,l=5+rand()*65,a=(rand()-.5)*1.3;for(let j=0;j<l;j++){let f=Math.sin(Math.PI*j/l);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j,1.3,-.26*f);stamp(x+Math.cos(a)*j,y+Math.sin(a)*j+1.5,1.0,.15*f)}}for(let k=0;k<25;k++){let x=rand()*N,y=rand()*N,r=3+rand()*10;stamp(x,y,r,-.14);stamp(x-r*.4,y-r*.4,r*.5,.17)}for(let k=0;k<34;k++){let x=rand()*N,y=rand()*N,r=6+rand()*19;stamp(x,y,r,-.035-rand()*.035);stamp(x-r*.28,y-r*.18,r*.53,.045)}let bytes=new Uint8Array(L*4);for(let i=0;i<L;i++){bytes[i*4]=Math.round(clamp(tone[i])*255);let x=i%N,y=Math.floor(i/N),dx=tone[y*N+(x+1)%N]-tone[y*N+(x+N-1)%N],dy=tone[((y+1)%N)*N+x]-tone[((y+N-1)%N)*N+x];bytes[i*4+1]=Math.round(clamp(.5-dx*1.6)*255);bytes[i*4+2]=Math.round(clamp(.5-dy*1.6)*255);bytes[i*4+3]=Math.round(clamp(.7+(tone[i]-.57)*.8)*255)}let t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D);return t}const tex=bake();gl.uniform1i(U.uWear,0);
 // Load the embedded reference-derived texture independently of the metal atlas.
@@ -1018,7 +1018,7 @@ return {canvas,dispose,rays:true,edgeFlashes:true,pistons:true,render(o){if(lost
 gl.uniform1f(U.uScale,S/zoomScale);gl.uniform1f(U.uTime,time*.001);gl.uniform1f(U.uCoreArtReady,artReady?1:0);if(phase<2&&!assembly)coreBasis=null;let X=v(view[0],view[3],view[6]),Y=v(view[1],view[4],view[7]),F=v(view[2],view[5],view[8]),hn=slots[holeIndex]?.normal||slots[0].normal,ap=v(dot(hn,X),dot(hn,Y),dot(hn,F));gl.uniform4f(U.uAperture,...ap,clamp(dot(ap,v(-.45,.64,.62)))*(.3+.7*Math.pow(.5+.5*Math.sin(time*.00085),2)));
 function blend(on){if(on){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}else{gl.disable(gl.BLEND);gl.depthMask(true)}}
 const foregroundQueue=[],glassQueue=[];
- gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uFadePass,0);gl.uniform1f(U.uFadeStart,-activeScale*.16);gl.uniform1f(U.uFadeSpan,activeScale*.38);gl.uniform1f(U.uFadeRadius,1);gl.uniform2f(U.uMaskExtent,W/(2*S/zoomScale),H/(2*S/zoomScale));
+ gl.uniform1f(U.uFrontFade,0);gl.uniform1f(U.uFadePass,0);gl.uniform2f(U.uMaskExtent,W/(2*S/zoomScale),H/(2*S/zoomScale));
  function flushForeground(){
  let queue=[...foregroundQueue,...glassQueue].sort((a,b)=>a.depth-b.depth);
  for(let item of queue)item.draw();
@@ -1168,13 +1168,14 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   // is independent of the local flight clock.
   const fadeClock=t.flightTime??(Number.isFinite(t.flight)?t.flight:1);
   // The viewing window is for playing the inner shells only.
-  const fadeStrength = detached && !assembly ? .995*ease((fadeClock-.24)/.76) : 0;
+  // One depth weight for the entire casting, including its insert.
+  const frontWeight=ease((depth+drawScale*.55)/(drawScale*.85));
+  const fadeStrength = detached && !assembly ? .995*frontWeight*ease((fadeClock-.24)/.76) : 0;
   // No transparency on the intact active shell, or on fully seated pieces.
-  const soft=fadeStrength>.001&&depth+drawScale*.85>-activeScale*.16;
+  const soft=fadeStrength>.001;
   if(translucentPass&&!soft)return;
   if(soft&&!translucentPass)foregroundQueue.push({depth,draw:()=>tile(t,true)});
   gl.uniform1f(U.uFrontFade,soft?fadeStrength:0);
-  gl.uniform1f(U.uFadeSpan,Math.max(.065,activeScale*.38));
   gl.uniform1f(U.uFadePass,soft?(translucentPass?2:1):0);
   if(!translucentPass&&o.shadowSamples&&cavity<.15&&alpha>.08){
    o.shadowSamples.push({x:dot(center,X)*S/zoomScale,y:dot(center,Y)*S/zoomScale,z:dot(center,F)*S/zoomScale,radius:drawScale*.32*S/zoomScale,alpha:alpha*(1-fadeStrength*.35)});
@@ -1188,9 +1189,12 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   gl.uniform1f(U.uInnerLight,Math.min(1.15,energy*.40+Math.min(1,travel*2.3)*(.36+.16*Math.sin(time*.003+seed*T)))*(1-cavity));
   gl.uniform1f(U.uAuraKind,wave>.20?(t.waveKind||0):0);gl.uniform1f(U.uSidePower,0);gl.uniform1f(U.uContactLight,Math.min(1.5,energy*.49+(t.contactPower||0)*1.12+(individual?Math.sin(Math.PI*clamp(t.flight||0))*.54:0))*(1-cavity));
   if(translucentPass){blend(true)}else if(alpha>=.995){gl.disable(gl.BLEND);gl.depthMask(true)}else{blend(true);gl.depthMask(false)}
- if(alpha<.995&&(fly>0||individual)){
+ // Resolve the nearest surface before blending. Otherwise the inside
+ // remains visible through the outside and the two alphas accumulate.
+ if(translucentPass || (alpha<.995&&(fly>0||individual))){
   gl.colorMask(false,false,false,false);gl.depthMask(true);
   draw(plateMesh,mat,p,power,1,seed,cavity);
+  if(translucentPass&&k)draw(gems[k].metal,mat,p,0,1,seed,cavity);
   gl.colorMask(true,true,true,true);gl.depthMask(false);
  }
  if(!translucentPass&&o.debugStats){o.debugStats.plates??=[];o.debugStats.plates.push({scale,slot:t.slot,alpha,pass,travel,foregroundTurn:t.foregroundTurn||0,fadeStrength:soft?fadeStrength:0,center})}
@@ -1201,7 +1205,6 @@ function layer(ss,tt,gg,scale,fly=0,power=0,seal=-1,alpha=1,compact=false,cavity
   draw(pistons.head,mat,add(p,mul(t.normal,-stroke*drawScale)),0,alpha,seed,cavity)
  }if(k){let g=gems[k],light=Math.max(t.resonant?2.16+.50*(1-(t.runeFresh??1))+1.16*(t.seatPulse||0):.54+.38*(t.near||0),.54+2.10*(t.rejectPulse||0))*(1-cavity);draw(g.metal,mat,p,0,alpha,seed,cavity);let args=[mat,p,light,alpha,seed,cavity];if(!translucentPass)glassQueue.push({depth:depth+drawScale*.025,draw:()=>{
   gl.uniform1f(U.uFrontFade,soft?fadeStrength:0);gl.uniform1f(U.uFadePass,0);
-  gl.uniform1f(U.uFadeSpan,Math.max(.065,activeScale*.38));
   gl.uniform1f(U.uRearShade,pass==='rear'?1:0);
   gl.uniform1f(U.uShellTone,shellTone);
   blend(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
