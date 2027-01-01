@@ -1,4 +1,4 @@
-name: Irel acting alignment test
+name: Irel continuous acting test
 on:
   push:
     branches: ['test/voice-qwen']
@@ -62,28 +62,46 @@ jobs:
           st=sp.xs()[sv]; sc=np.log2(sh[sv]/np.median(sh[sv]))
           tp=parselmouth.Sound(y,sampling_frequency=r).to_pitch(time_step=.01,pitch_floor=100,pitch_ceiling=650)
           th=tp.selected_array['frequency']; median=np.median(th[th>0])
-          out=np.zeros(round(len(source)/sr*r))
+          # Continuous waveform time warp with monotonic word anchors; no word cuts.
+          from scipy.interpolate import PchipInterpolator
+          from scipy.ndimage import gaussian_filter1d
+          anchors=[(0.,0.)]
           for a,b in pairs:
-              start,end=round(a.start*r),round(a.end*r)
-              chunk=y[round(b.start*r):round(b.end*r)]
-              if len(chunk)<100 or end-start<100: continue
-              snd=parselmouth.Sound(chunk,sampling_frequency=r)
-              m=call(snd,'To Manipulation',.01,100,650)
-              tier=call(m,'Extract pitch tier'); call(tier,'Remove points between',0,snd.duration)
-              for t in np.arange(.005,snd.duration,.01):
-                  u=a.start+t/snd.duration*(a.end-a.start)
-                  call(tier,'Add point',float(t),float(median*2**np.clip(np.interp(u,st,sc),-1,1)))
-              call([tier,m],'Replace pitch tier')
-              dt=call(m,'Extract duration tier'); call(dt,'Add point',snd.duration/2,float((end-start)/len(chunk))); call([dt,m],'Replace duration tier')
-              z=call(m,'Get resynthesis (overlap-add)').values[0]
-              z=np.pad(z,(0,max(0,end-start-len(z))))[:end-start]
-              n=min(round(.008*r),len(z)//2)
-              if n: z[:n]*=np.linspace(0,1,n); z[-n:]*=np.linspace(1,0,n)
-              out[start:end]=z[:len(out[start:end])]
-          sf.write('result/irel_acting_100.wav',out,r)
-          Path('result/manifest.json').write_text(json.dumps({'phrase':phrase,'matched_words':len(pairs),'source_words':len(sw),'method':'word timing and relative pitch transfer; not exact phoneme or dynamics transfer'},ensure_ascii=False))
+              for x,v in [(b.start,a.start),(b.end,a.end)]:
+                  if x>anchors[-1][0]+.015 and v>anchors[-1][1]+.015 and x<len(y)/r-.015 and v<len(source)/sr-.015: anchors.append((x,v))
+          anchors.append((len(y)/r,len(source)/sr))
+          ax,ay=np.array(anchors).T
+          snd=parselmouth.Sound(y,sampling_frequency=r)
+          m=call(snd,'To Manipulation',.01,100,650)
+          dt=call(m,'Extract duration tier')
+          call(dt,'Remove points between',0,snd.duration)
+          for i in range(len(ax)-1):
+              ratio=float(np.clip((ay[i+1]-ay[i])/(ax[i+1]-ax[i]),.45,2.2))
+              call(dt,'Add point',float((ax[i]+ax[i+1])/2),ratio)
+          call([dt,m],'Replace duration tier')
+          # Preserve the native pitch microstructure, add smooth source contour.
+          tier=call(m,'Extract pitch tier')
+          call(tier,'Remove points between',0,snd.duration)
+          tx=tp.xs()[th>0]; base=th[th>0]
+          mapped=np.interp(tx,ax,ay)
+          offset=np.interp(mapped,st,sc)
+          offset=gaussian_filter1d(offset,2)
+          native=np.log2(base/median)
+          smooth=gaussian_filter1d(native,8)
+          target=median*2**np.clip(offset+native-smooth,-.7,.7)
+          for t,h in zip(tx,target): call(tier,'Add point',float(t),float(h))
+          call([tier,m],'Replace pitch tier')
+          out=call(m,'Get resynthesis (overlap-add)').values[0]
+          assert np.isfinite(out).all() and np.max(np.abs(out))>.001
+          sf.write('result/irel_continuous.wav',out,r)
+          # Timing-only control retains the original synthetic pitch.
+          original=call(snd,'To Manipulation',.01,100,650)
+          call([dt,original],'Replace duration tier')
+          control=call(original,'Get resynthesis (overlap-add)').values[0]
+          sf.write('result/irel_timing_only.wav',control,r)
+          Path('result/manifest.json').write_text(json.dumps({'phrase':phrase,'matched_words':len(pairs),'source_words':len(sw),'method':'continuous PSOLA, smoothed relative pitch and bounded timing; no word slicing; dynamics not transferred'},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: irel-acting-100
+          name: irel-continuous
           path: result/
