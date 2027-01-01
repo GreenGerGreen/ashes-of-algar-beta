@@ -1,0 +1,39 @@
+name: Install current dialogue voices
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/install-voice-dialogue.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: prologue-directed-dialogue
+          run-id: 53166599915
+          github-token: ${{ github.token }}
+          path: voice-result
+      - run: |
+          mkdir -p game/beta/assets/voices
+          cp voice-result/*_directed.wav game/beta/assets/voices/
+          cp voice-result/*_fixed.wav game/beta/assets/voices/
+          cp voice-result/voice-manifest.json game/beta/assets/voices/manifest.json
+          python - <<'PY'
+          import json,pathlib,wave
+          root=pathlib.Path('game/beta')
+          rows=json.loads((root/'assets/voices/manifest.json').read_text())
+          assert len(rows)==11
+          for row in rows:
+              with wave.open(str(root/row['file'])) as w: assert w.getnframes()>0
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add game/beta/assets/voices
+          git commit -m 'Install eleven current guard dialogue voices'
+          git pull --rebase origin main
+          git push origin main
