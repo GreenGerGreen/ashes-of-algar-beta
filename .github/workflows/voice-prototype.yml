@@ -1,0 +1,65 @@
+name: Algar voice prototype (CPU, free runner)
+on:
+  push:
+    branches: ['test/voice-qwen']
+    paths: ['.github/workflows/voice-prototype.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      PIP_NO_CACHE_DIR: '1'
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU inference dependencies
+        run: |
+          python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install qwen-tts soundfile
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq sox libsox-dev libsndfile1
+          df -h
+      - name: Generate original Russian character voice samples
+        run: |
+          mkdir -p voice-samples
+          python -u - <<'PY'
+          import torch, soundfile as sf, numpy as np, json, time, hashlib
+          from pathlib import Path
+          from qwen_tts import Qwen3TTSModel
+          torch.set_num_threads(4)
+          torch.set_num_interop_threads(1)
+          model_id = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
+          model = Qwen3TTSModel.from_pretrained(model_id, device_map="cpu", dtype=torch.float32, attn_implementation="eager")
+          samples = [
+              ("irel", "Прекрасно. Опять всё заперто.", "Native Russian female voice, age 26, low-medium warm pitch, clear articulation, restrained dry sarcasm, realistic conversational acting, not a narrator."),
+              ("alan", "Подождите. Я проверю допуск.", "Native Russian male voice, age 28, medium-low warm resonant pitch, calm, firm and professional, natural conversational acting, not a narrator.")
+          ]
+          manifest = {"model": model_id, "license": "Apache-2.0", "device": "cpu", "samples": []}
+          for i, (name, phrase, direction) in enumerate(samples):
+              torch.manual_seed(20270101 + i)
+              t = time.monotonic()
+              with torch.inference_mode():
+                  waves, sr = model.generate_voice_design(text=phrase, language="Russian", instruct=direction, max_new_tokens=192)
+              wave = np.asarray(waves[0])
+              assert wave.size and np.isfinite(wave).all() and np.max(np.abs(wave)) > 1e-4
+              path = Path("voice-samples") / (name + ".wav")
+              sf.write(path, wave, sr, subtype="PCM_16")
+              rec = {"file": path.name, "text": phrase, "direction": direction, "sample_rate": sr, "duration_seconds": round(len(wave)/sr, 2), "generation_seconds": round(time.monotonic()-t, 2), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+              manifest["samples"].append(rec)
+              print(rec, flush=True)
+          Path("voice-samples/manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+          PY
+      - name: Save prototype WAVs and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: algar-voice-prototype
+          path: voice-samples/
+          if-no-files-found: error
+          retention-days: 1
