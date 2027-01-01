@@ -1,0 +1,43 @@
+name: Irel and Alan voice casting
+on:
+  push:
+    branches: ['test/voice-qwen']
+    paths: ['.github/workflows/voice-casting.yml']
+  workflow_dispatch:
+jobs:
+  casting:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install qwen-tts soundfile
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq sox libsox-dev
+      - run: |
+          mkdir -p result
+          python - <<'PY'
+          import torch,soundfile as sf,numpy as np,json
+          from qwen_tts import Qwen3TTSModel
+          torch.set_num_threads(4)
+          m=Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice',device_map='cpu',dtype=torch.float32,attn_implementation='eager')
+          groups={'irel':['Vivian','Serena','Sohee'],'alan':['Ryan','Aiden','Dylan']}
+          phrases={'irel':['Алан, друууужище! Приветствую тебя! Как твои дела?!','Мог и не напоминать лишний раз. Значит, не дашь мне войти?'],'alan':['Привет, Каор, у меня всё хорошо. Надеюсь у тебя так же.','К сожалению, нет, не пропущу!']}
+          for who,names in groups.items():
+              for i,name in enumerate(names,1):
+                  chunks=[]
+                  for j,phrase in enumerate(phrases[who]):
+                      torch.manual_seed(20270103+j)
+                      w,sr=m.generate_custom_voice(text=phrase,language='Russian',speaker=name,instruct=['Natural conversational Russian, friendly, adult, clear pronunciation.','Natural conversational Russian, restrained disappointment or firm refusal, adult, clear pronunciation.'][j],max_new_tokens=512)
+                      chunks.extend([w[0],np.zeros(int(sr*.65))])
+                  sf.write(f'result/{who}_{i}.wav',np.concatenate(chunks),sr)
+          json.dump(groups,open('result/manifest.json','w'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-casting
+          path: result/
