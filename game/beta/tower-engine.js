@@ -72,7 +72,7 @@ window.TowerEngine=(function TowerEngine(){
  function canAct(S,u){return S.phase==="play"&&u.side===S.turn&&(S.element==="void"||group(u)===S.element)}
  function attackCost(S,u,v){
   if(!canAct(S,u)||S.element==="void"||v.side===u.side||!step(u,u.pos,v.pos))return Infinity;
-  return 2+(group(v)==="land"&&S.units.some(w=>w.side===v.side&&w!==v&&adj[v.pos].includes(w.pos))?1:0)+(map[v.pos].level>map[u.pos].level?1:0);
+  return Math.max(1,2-(S.power&&['arvek','kel','kos','om'].includes(u.id)?1:0)+(group(v)==="land"&&S.units.some(w=>w.side===v.side&&w!==v&&adj[v.pos].includes(w.pos))?1:0)+(map[v.pos].level>map[u.pos].level?1:0));
  }
  function attack(S,u,v){
   let cost=attackCost(S,u,v);if(cost>S.ap)return false;
@@ -82,9 +82,9 @@ window.TowerEngine=(function TowerEngine(){
     return score(j)-score(i)||i.localeCompare(j);
   });
   if(choices.length)v.pos=choices[0];else{S.units=S.units.filter(w=>w!==v);S.reserve[v.side].push(v.id)}
-  u.pos=old;S.ap-=cost;return true;
+  u.pos=old;S.ap-=cost;if(S.power&&['arvek','kel','kos','om'].includes(u.id))S.power=0;return true;
  }
- function move(S,u,i){if(!canAct(S,u))return false;const m=routes(S,u)[i];if(!m)return false;u.pos=i;S.ap-=m.cost;return true}
+ function move(S,u,i){if(!canAct(S,u))return false;const m=routes(S,u)[i];if(!m)return false;u.pos=i;S.ap-=m.cost;if(S.power&&['nok','ser','ven','mount','sai','plir','ice'].includes(u.id)){S.ap++;S.power=0;}return true}
  const count=(S,side)=>S.units.filter(u=>u.side===side&&rings[opposite(side)].includes(u.pos)).length;
  const deployCells=(S,side)=>rings[side].filter(i=>free(S,i)&&map[i].level===0);
  function deploy(S,unitId,i){if(S.phase!=="play"||S.element==="void"||types[unitId]?.[1]!==S.element||S.ap<2||!S.reserve[S.turn].includes(unitId)||!deployCells(S,S.turn).includes(i))return false;
@@ -93,8 +93,8 @@ window.TowerEngine=(function TowerEngine(){
  function reset(seed=Math.floor(Math.random()*4294967296)){makeTerrain(seed);const S={seed,turn:"p",round:1,phase:"roll",element:null,ap:0,rolled:0,units:[],reserve:{p:[],e:[]},serial:0,claim:{p:false,e:false},winner:null};
   for(const side of ["p","e"]){let ring=rings[side].slice().sort((a,b)=>map[a].y-map[b].y||map[a].x-map[b].x);if(side==="e")ring.reverse();startIds.forEach((unitId,i)=>S.units.push({id:unitId,side,pos:ring[i],key:side+"-"+S.serial++}));S.reserve[side]=Object.keys(types).filter(i=>!startIds.includes(i))}
   return S}
- function roll(S,rand=Math.random){if(S.phase!=="roll")return false;S.element=["land","water","air","magic","void"][Math.floor(rand()*5)];S.ap=S.rolled=1+Math.floor(rand()*5);S.phase="play";return true}
- function end(S){if(S.phase!=="play")return false;S.claim[S.turn]=count(S,S.turn)>=4;S.turn=opposite(S.turn);if(S.claim[S.turn]&&count(S,S.turn)>=4){S.winner=S.turn;S.phase="over";return true}S.claim[S.turn]=false;S.phase="roll";S.ap=0;if(S.turn==="p")S.round++;return true}
+ function roll(S,rand=Math.random){if(S.phase!=="roll")return false;S.element=["land","water","air","magic","void"][Math.floor(rand()*5)];S.ap=S.rolled=1+Math.floor(rand()*6);S.magicRoll=1+Math.floor(rand()*8);S.power=S.magicRoll>=5?1:0;S.phase="play";return true}
+ function end(S){if(S.phase!=="play")return false;S.claim[S.turn]=count(S,S.turn)>=4;S.turn=opposite(S.turn);if(S.claim[S.turn]&&count(S,S.turn)>=4){S.winner=S.turn;S.phase="over";return true}S.claim[S.turn]=false;S.phase="roll";S.ap=0;S.power=0;S.magicRoll=0;if(S.turn==="p")S.round++;return true}
  function ai(S){
   if(S.phase!=="play")return null;
   let candidates=[],side=S.turn,enemy=opposite(side);
