@@ -40,9 +40,9 @@ jobs:
           out=pathlib.Path('game/beta/assets/voices/takes')/q['id'];out.mkdir(parents=True,exist_ok=True)
           for i in range(n):
               torch.manual_seed(20270103+i)
-              wav,sr=model.generate_custom_voice(text=q['text'],language='Russian',speaker={'irel':'Vivian','alan':'Ryan'}[q['speaker']],instruct=str(q['direction'])[:2000],max_new_tokens=1024)
+              wav,sr=model.generate_custom_voice(text=q['text'],language='Russian',speaker={'irel':'Sohee','alan':'Ryan'}[q['speaker']],instruct=str(q['direction'])[:2000],max_new_tokens=1024)
               sf.write(out/f'{i+1}.wav',wav[0],sr)
-          (out/'manifest.json').write_text(json.dumps({'speaker':q['speaker'],'text':q['text'],'takes':n,'voice':'experimental fixed CustomVoice'},ensure_ascii=False))
+          (out/'manifest.json').write_text(json.dumps({'speaker':q['speaker'],'text':q['text'],'takes':n,'voice':'author-approved fixed CustomVoice'},ensure_ascii=False))
           PY
           git config user.name github-actions
           git config user.email github-actions@github.com
