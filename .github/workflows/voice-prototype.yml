@@ -58,7 +58,7 @@ jobs:
           torch.set_num_interop_threads(1)
           torch.manual_seed(20270101)
           config=next(Path('.').glob('**/converter/config.json'))
-          model=ToneColorConverter(str(config),device='cpu',enable_watermark=False)
+          model=ToneColorConverter(str(config),device='cpu')
           model.load_ckpt(str(config.parent/'checkpoint.pth'))
           source=model.extract_se(['acting.wav'])
           manifest=[]
