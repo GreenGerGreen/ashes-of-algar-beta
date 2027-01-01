@@ -17,9 +17,10 @@ jobs:
           python-version: '3.11'
       - run: |
           pip install numpy scipy soundfile pyworld faster-whisper
-          sudo apt-get install -y -qq ffmpeg
+          pip install imageio-ffmpeg
+          FFMPEG=$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')
           unzip -p voice-test/input.zip acting.m4a > /tmp/acting.m4a
-          ffmpeg -y -i /tmp/acting.m4a -ac 1 -ar 24000 /tmp/acting.wav
+          "$FFMPEG" -y -i /tmp/acting.m4a -ac 1 -ar 24000 /tmp/acting.wav
       - name: Transfer timing and expression onto clean articulation
         run: |
           mkdir -p result
