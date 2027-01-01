@@ -1,96 +1,36 @@
-name: Irel clean speech and acting prosody
+name: Preserve canonical Irel voice
 on:
   push:
     branches: ['test/voice-qwen']
     paths: ['.github/workflows/voice-prototype.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
-  sample:
+  preserve:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    env:
-      OMP_NUM_THREADS: '4'
-      MKL_NUM_THREADS: '4'
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: voice-test/input.zip
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install
-        run: |
-          python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install qwen-tts soundfile faster-whisper praat-parselmouth scipy imageio-ffmpeg
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq sox libsox-dev libsndfile1
-      - name: Extract acting features and resynthesize clean speech
-        run: |
-          mkdir -p result
-          python -u - <<'PY'
-          import zipfile, subprocess, json, hashlib
-          from pathlib import Path
-          import numpy as np, torch, soundfile as sf, parselmouth, imageio_ffmpeg
-          from parselmouth.praat import call
-          from faster_whisper import WhisperModel
-          from qwen_tts import Qwen3TTSModel
-          torch.set_num_threads(4)
-          with zipfile.ZipFile('voice-test/input.zip') as z:
-              raw=z.read('acting.m4a')
-              assert hashlib.sha256(raw).hexdigest()==json.loads(z.read('manifest.json'))['acting.m4a']
-              Path('acting.m4a').write_bytes(raw)
-          subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-y','-i','acting.m4a','-ac','1','-ar','24000','acting.wav'],check=True)
-          from scipy.signal import resample_poly
-          audio,rate=sf.read('acting.wav',dtype='float32')
-          audio=resample_poly(audio,2,3).astype(np.float32)
-          segments,_=WhisperModel('small',device='cpu',compute_type='int8',cpu_threads=4).transcribe(audio,language='ru',word_timestamps=True,beam_size=5)
-          segments=list(segments)
-          phrase=' '.join(s.text.strip() for s in segments).strip()
-          assert phrase
-          print('Transcript:',phrase,flush=True)
-          source=parselmouth.Sound('acting.wav')
-          pitch=source.to_pitch(time_step=.01,pitch_floor=65,pitch_ceiling=500)
-          hz=pitch.selected_array['frequency']; valid=hz>0
-          assert valid.sum()>5
-          times=pitch.xs()[valid]; contour=np.log2(hz[valid]); contour-=np.median(contour)
-          duration=source.duration
-          model=Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign',device_map='cpu',dtype=torch.float32,attn_implementation='eager')
-          manifest={'transcript':phrase,'source_duration':duration,'method':'independent clean TTS then normalized source F0 contour transfer; global timing alignment only','samples':[]}
-          for i,(name,style,strength) in enumerate([('a','warm, confident, medium register',.45),('b','clear, slightly husky, medium register',.65),('c','resonant, agile, medium register',.85)]):
-              torch.manual_seed(20270102+i)
-              direction=f'Native Russian adult woman in her mid twenties, {style}. Mature natural feminine voice, never childish, correct standard Russian articulation including clear rolled R, no speech impediment. Expressive believable game actress, spontaneous conversational delivery, emotional nuance, no announcer voice. Aim for approximately {duration:.1f} seconds including natural pauses.'
-              with torch.inference_mode():
-                  waves,sr=model.generate_voice_design(text=phrase,language='Russian',instruct=direction,max_new_tokens=384)
-              wave=np.asarray(waves[0]); sf.write(f'result/irel_clean_{name}.wav',wave,sr)
-              snd=parselmouth.Sound(wave,sampling_frequency=sr)
-              p=snd.to_pitch(time_step=.01,pitch_floor=100,pitch_ceiling=650)
-              h=p.selected_array['frequency']; v=h>0
-              assert v.sum()>5
-              median=np.median(h[v])
-              manipulation=call(snd,'To Manipulation',.01,100,650)
-              tier=call(manipulation,'Extract pitch tier')
-              call(tier,'Remove points between',0,snd.duration)
-              for t,base in zip(p.xs()[v],h[v]):
-                  offset=np.interp(t/snd.duration*duration,times,contour)
-                  target=median*2**np.clip((1-strength)*np.log2(base/median)+strength*offset,-.65,.65)
-                  call(tier,'Add point',float(t),float(target))
-              call([tier,manipulation],'Replace pitch tier')
-              dt=call(manipulation,'Extract duration tier')
-              call(dt,'Add point',snd.duration/2,float(np.clip(duration/snd.duration,.65,1.5)))
-              call([dt,manipulation],'Replace duration tier')
-              out=call(manipulation,'Get resynthesis (overlap-add)')
-              file=f'result/irel_prosody_{name}.wav'
-              out.save(file,'WAV')
-              y,rate=sf.read(file); assert np.isfinite(y).all() and np.max(np.abs(y))>.001
-              manifest['samples'].append({'file':file,'duration':len(y)/rate,'strength':strength,'median_target_hz':float(median)})
-          Path('result/manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
-          PY
-      - uses: actions/upload-artifact@v4
+          ref: test/voice-qwen
+      - uses: actions/download-artifact@v4
         with:
           name: algar-irel-clean-prosody
-          path: result/
-          retention-days: 7
-          if-no-files-found: error
+          run-id: 53149749174
+          github-token: ${{ github.token }}
+          path: approved
+      - name: Preserve exact approved samples
+        run: |
+          mkdir -p voice-library/irel
+          cp approved/irel_prosody_b.wav voice-library/irel/approved.wav
+          cp approved/irel_clean_b.wav voice-library/irel/reference.wav
+          cp approved/manifest.json voice-library/irel/source-manifest.json
+          cd voice-library/irel
+          sha256sum *.wav > SHA256SUMS
+          cd ../..
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add voice-library/irel
+          git diff --cached --quiet || git commit -m 'Preserve author-approved Irel voice B'
+          git push origin HEAD:test/voice-qwen
