@@ -38,8 +38,9 @@ jobs:
           model_id = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
           model = Qwen3TTSModel.from_pretrained(model_id, device_map="cpu", dtype=torch.float32, attn_implementation="eager")
           samples = [
-              ("irel", "Прекрасно. Опять всё заперто.", "Native Russian female voice, age 26, low-medium warm pitch, clear articulation, restrained dry sarcasm, realistic conversational acting, not a narrator."),
-              ("alan", "Подождите. Я проверю допуск.", "Native Russian male voice, age 28, medium-low warm resonant pitch, calm, firm and professional, natural conversational acting, not a narrator.")
+              ("irel_a", "Прекрасно… Опять всё заперто!", "A native Russian woman aged 26 with a naturally higher, bright, clear feminine speaking voice, youthful adult, expressive and emotionally spontaneous. She is genuinely annoyed by another locked door. The first word is ironic with a small rising inflection, then an audible brief pause, then a lively frustrated reaction with natural stress on 'опять'. Conversational acting, subtle breath, varied melodic pitch, authentic Russian colloquial rhythm. No announcer delivery, no sing-song or cartoon voice."),
+              ("irel_b", "Прекрасно… Опять всё заперто!", "A realistic young adult Russian female actress, naturally medium-high pitch, light and slightly airy but confident timbre, agile spontaneous intonation, vivid irritated irony. A tiny incredulous scoff in the delivery of 'Прекрасно', brief beat, then disappointed exasperation, natural falling ending. Intimate everyday speech as if reacting in real time, no formal reading, no exaggerated theatricality, no whisper."),
+              ("irel_c", "Прекрасно… Опять всё заперто!", "Native Russian woman in her mid twenties, naturally high bright resonant feminine timbre, energetic yet believable adult character. She reacts impulsively to a locked door with witty sarcasm, a touch of disbelief, a quick pitch rise and animated stress, followed by authentic frustration. Natural connected speech and subtle breath, rich variation in rhythm, warm and human, like a close-miked game dialogue actress, not a narrator, not a child.")
           ]
           manifest = {"model": model_id, "license": "Apache-2.0", "device": "cpu", "samples": []}
           for i, (name, phrase, direction) in enumerate(samples):
@@ -59,7 +60,7 @@ jobs:
       - name: Save prototype WAVs and manifest
         uses: actions/upload-artifact@v4
         with:
-          name: algar-voice-prototype
+          name: algar-irel-voice-v2
           path: voice-samples/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
