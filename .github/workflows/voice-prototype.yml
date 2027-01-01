@@ -34,7 +34,7 @@ jobs:
           cp voice-library/irel/reference.wav /tmp/irel.wav
           mkdir -p "$GITHUB_WORKSPACE/result"
           cd /tmp/seed-vc
-          CUDA_VISIBLE_DEVICES="" python inference.py --source /tmp/acting.wav --target /tmp/irel.wav --output "$GITHUB_WORKSPACE/result" --diffusion-steps 25 --length-adjust 1.0 --inference-cfg-rate 0.7 --f0-condition False --auto-f0-condition False --semi-tone-shift 0
+          CUDA_VISIBLE_DEVICES="" python inference.py --source /tmp/acting.wav --target /tmp/irel.wav --output "$GITHUB_WORKSPACE/result" --diffusion-steps 25 --length-adjust 1.0 --inference-cfg-rate 0.7 --f0-condition False --auto-f0-adjust False --semi-tone-shift 0 --fp16 False
       - uses: actions/upload-artifact@v4
         with:
           name: irel-seed-direct
