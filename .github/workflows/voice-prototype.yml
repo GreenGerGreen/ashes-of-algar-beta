@@ -1,4 +1,4 @@
-name: Irel continuous acting test
+name: Irel direct neural voice conversion
 on:
   push:
     branches: ['test/voice-qwen']
@@ -9,99 +9,34 @@ permissions:
 jobs:
   sample:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - run: |
-          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install qwen-tts faster-whisper praat-parselmouth scipy soundfile imageio-ffmpeg
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq sox libsox-dev libsndfile1
-      - name: Align clean canonical voice to acting word timing
+          python-version: '3.10'
+      - name: Install Seed VC
         run: |
-          mkdir -p result
-          python -u - <<'PY'
-          import zipfile, subprocess, numpy as np, soundfile as sf, parselmouth, imageio_ffmpeg, torch, json
-          from pathlib import Path
-          from scipy.signal import resample_poly
-          from parselmouth.praat import call
-          from faster_whisper import WhisperModel
-          from qwen_tts import Qwen3TTSModel
-          torch.set_num_threads(4)
-          with zipfile.ZipFile('voice-test/input.zip') as z: Path('acting.m4a').write_bytes(z.read('acting.m4a'))
-          subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-y','-i','acting.m4a','-ac','1','-ar','24000','acting.wav'],check=True)
-          source,sr=sf.read('acting.wav',dtype='float32')
-          ref,rr=sf.read('voice-library/irel/reference.wav',dtype='float32')
-          whisper=WhisperModel('small',device='cpu',compute_type='int8',cpu_threads=4)
-          def words(y,r):
-              from math import gcd
-              g=gcd(r,16000)
-              a=resample_poly(y,16000//g,r//g).astype(np.float32)
-              seg,_=whisper.transcribe(a,language='ru',word_timestamps=True,beam_size=5)
-              return [w for s in seg for w in s.words]
-          sw=words(source,sr); phrase=''.join(w.word for w in sw).strip()
-          reftext=''.join(w.word for w in words(ref,rr)).strip()
-          print(phrase,reftext,flush=True)
-          model=Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-Base',device_map='cpu',dtype=torch.float32,attn_implementation='eager')
-          with torch.inference_mode():
-              waves,r=model.generate_voice_clone(text=phrase,language='Russian',ref_audio=(ref,rr),ref_text=reftext,max_new_tokens=512)
-          y=np.asarray(waves[0]); sf.write('result/clean.wav',y,r)
-          tw=words(y,r)
-          import re
-          norm=lambda w:re.sub(r'[^а-яё]','',w.word.lower()).replace('ё','е')
-          from difflib import SequenceMatcher
-          pairs=[]
-          for b in SequenceMatcher(None,[norm(w) for w in sw],[norm(w) for w in tw],autojunk=False).get_matching_blocks():
-              pairs.extend((sw[b.a+i],tw[b.b+i]) for i in range(b.size))
-          assert len(pairs)>=max(1,len(sw)*.7), 'Insufficient word alignment'
-          sp=parselmouth.Sound(source,sampling_frequency=sr).to_pitch(time_step=.01,pitch_floor=65,pitch_ceiling=500)
-          sh=sp.selected_array['frequency']; sv=sh>0
-          st=sp.xs()[sv]; sc=np.log2(sh[sv]/np.median(sh[sv]))
-          tp=parselmouth.Sound(y,sampling_frequency=r).to_pitch(time_step=.01,pitch_floor=100,pitch_ceiling=650)
-          th=tp.selected_array['frequency']; median=np.median(th[th>0])
-          # Continuous waveform time warp with monotonic word anchors; no word cuts.
-          from scipy.interpolate import PchipInterpolator
-          from scipy.ndimage import gaussian_filter1d
-          anchors=[(0.,0.)]
-          for a,b in pairs:
-              for x,v in [(b.start,a.start),(b.end,a.end)]:
-                  if x>anchors[-1][0]+.015 and v>anchors[-1][1]+.015 and x<len(y)/r-.015 and v<len(source)/sr-.015: anchors.append((x,v))
-          anchors.append((len(y)/r,len(source)/sr))
-          ax,ay=np.array(anchors).T
-          snd=parselmouth.Sound(y,sampling_frequency=r)
-          m=call(snd,'To Manipulation',.01,100,650)
-          dt=call(m,'Extract duration tier')
-          call(dt,'Remove points between',0,snd.duration)
-          for i in range(len(ax)-1):
-              ratio=float(np.clip((ay[i+1]-ay[i])/(ax[i+1]-ax[i]),.45,2.2))
-              call(dt,'Add point',float((ax[i]+ax[i+1])/2),ratio)
-          call([dt,m],'Replace duration tier')
-          # Preserve the native pitch microstructure, add smooth source contour.
-          tier=call(m,'Extract pitch tier')
-          call(tier,'Remove points between',0,snd.duration)
-          tx=tp.xs()[th>0]; base=th[th>0]
-          mapped=np.interp(tx,ax,ay)
-          offset=np.interp(mapped,st,sc)
-          offset=gaussian_filter1d(offset,2)
-          native=np.log2(base/median)
-          smooth=gaussian_filter1d(native,8)
-          target=median*2**np.clip(offset+native-smooth,-.7,.7)
-          for t,h in zip(tx,target): call(tier,'Add point',float(t),float(h))
-          call([tier,m],'Replace pitch tier')
-          out=call(m,'Get resynthesis (overlap-add)').values[0]
-          assert np.isfinite(out).all() and np.max(np.abs(out))>.001
-          sf.write('result/irel_continuous.wav',out,r)
-          # Timing-only control retains the original synthetic pitch.
-          original=call(snd,'To Manipulation',.01,100,650)
-          call([dt,original],'Replace duration tier')
-          control=call(original,'Get resynthesis (overlap-add)').values[0]
-          sf.write('result/irel_timing_only.wav',control,r)
-          Path('result/manifest.json').write_text(json.dumps({'phrase':phrase,'matched_words':len(pairs),'source_words':len(sw),'method':'continuous PSOLA, smoothed relative pitch and bounded timing; no word slicing; dynamics not transferred'},ensure_ascii=False))
-          PY
+          git clone --depth 1 https://github.com/Plachtaa/seed-vc.git /tmp/seed-vc
+          cd /tmp/seed-vc
+          pip install torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+          grep -viE '^(torch|torchaudio|torchvision|triton|flash.attn)([=<>~ ]|$)' requirements.txt > /tmp/requirements.txt
+          pip install -r /tmp/requirements.txt imageio-ffmpeg
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libsndfile1
+      - name: Convert original acting directly
+        run: |
+          unzip -p voice-test/input.zip acting.m4a > /tmp/acting.m4a
+          ffmpeg -y -i /tmp/acting.m4a -ac 1 -ar 22050 /tmp/acting.wav
+          cp voice-library/irel/reference.wav /tmp/irel.wav
+          mkdir -p "$GITHUB_WORKSPACE/result"
+          cd /tmp/seed-vc
+          CUDA_VISIBLE_DEVICES="" python inference.py --source /tmp/acting.wav --target /tmp/irel.wav --output "$GITHUB_WORKSPACE/result" --diffusion-steps 25 --length-adjust 1.0 --inference-cfg-rate 0.7 --f0-condition False --auto-f0-condition False --semi-tone-shift 0
       - uses: actions/upload-artifact@v4
         with:
-          name: irel-continuous
+          name: irel-seed-direct
           path: result/
+          if-no-files-found: error
