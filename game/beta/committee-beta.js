@@ -374,7 +374,7 @@ function editorSetImage(actor,row,session){
 function editorMakeActor(session,id){
  const node=document.createElement('div'),art=document.createElement('div'),image=document.createElement('img');node.className='ae-dialogue-person';node.dataset.speaker=id;node.style.cssText='position:absolute;overflow:hidden;pointer-events:none;transform-origin:center bottom;';
  art.style.cssText='position:absolute;inset:0;transform-origin:center bottom;pointer-events:none;';
- image.alt='';image.decoding='async';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;';art.append(image);node.append(art);editorActor.append(node);const a={node,art,image,src:'',row:null};session.actors.set(id,a);return a;
+ image.alt='';image.decoding='sync';image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;';art.append(image);node.append(art);editorActor.append(node);const a={node,art,image,src:'',row:null};session.actors.set(id,a);return a;
 }
 const editorActorDuration=320;
 function editorMotionEnabled(){return motion&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;}
@@ -406,13 +406,13 @@ function flushActorExits(s){
 }
 function prepareNextPortrait(s){
  if(s.layout||s.guardChoiceWaiting)return;
- const row=s.rows[s.index+1];
- if(!row||row.stageEffect||row.rowType==='choices'||row.nativeRemote)return;
- const url=editorPose(row,s)[0]?.url;
- if(!url||url===s.preload?.getAttribute('src'))return;
- const image=s.preload=new Image();
- image.decoding='async';image.src=url;
- image.decode?.().catch(()=>{});
+ const row=s.rows[s.index+1];if(!row||row.stageEffect||row.rowType==='choices'||row.nativeRemote)return;
+ const url=editorPose(row,s)[0]?.url;if(!url)return;
+ const cache=s.readyPortraits??=new Map();if(cache.has(url))return;
+ const img=new Image();img.decoding='async';const entry={img,ready:false};cache.set(url,entry);img.src=url;
+ entry.promise=(img.decode?img.decode():new Promise((resolve,reject)=>{if(img.complete){img.naturalWidth?resolve():reject();}else{img.onload=resolve;img.onerror=reject;}})).catch(()=>{}).then(()=>{entry.ready=true;});
+ // Keep only nearby decoded portraits, avoiding unbounded memory use.
+ if(cache.size>6)for(const key of cache.keys()){if(key!==url&&cache.get(key).ready){cache.delete(key);break;}}
 }
 function fixedCallPortrait(s,row){
  if(row.rowType==='call'||row.nativeCall)return true;
@@ -1023,6 +1023,15 @@ function editorDialogueLine(){
    s.stageTimer=setTimeout(()=>{if(editorDialogue===s&&s.rows[s.index]===row)editorAdvanceDialogue();},duration*1000);
   }
   return;
+ }
+ // Gate the text and actor entrance on the same decoded portrait.
+ if(!s.layout&&row.rowType!=='narration'&&!row.nativeRemote){
+  const url=editorPose(row,s)[0]?.url;
+  if(url){const cache=s.readyPortraits??=new Map();let entry=cache.get(url);
+   if(!entry){const img=new Image();img.decoding='async';entry={img,ready:false};cache.set(url,entry);img.src=url;
+    entry.promise=(img.decode?img.decode():new Promise((resolve,reject)=>{if(img.complete){img.naturalWidth?resolve():reject();}else{img.onload=resolve;img.onerror=reject;}})).catch(()=>{}).then(()=>{entry.ready=true;});}
+   if(!entry.ready){dialog.hidden=true;next.disabled=true;if(s.waitingPortrait!==entry){s.waitingPortrait=entry;entry.promise.then(()=>{if(editorDialogue!==s||s.finishing||s.waitingPortrait!==entry)return;s.waitingPortrait=null;editorDialogueLine();});}return;}
+  }
  }
  dialog.hidden=false;
  dialog.classList.toggle('ae-narration',row.rowType==='narration');
