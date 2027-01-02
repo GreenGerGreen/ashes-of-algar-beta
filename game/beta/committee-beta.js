@@ -264,7 +264,9 @@ function editorPosition(row,session,common=false){
    adjusted.actorX=centers[i];}
  }
  const frame=m?.dialogueFrame(adjusted,r.width,r.height,row.thought?session.target:null,100,100)||{size:110,w:68.75,left:(row.side==='left'?25:75)-34.375,top:-10,floor:100,flip:row.side==='right'};
- return editorGroupFrame(frame,session.scale,session.x,session.y);
+ const fitted=editorGroupFrame(frame,session.scale,session.x,session.y);
+ if(!session.layout&&row.rowType!=='call'&&row.rowType!=='overheard'&&fitted.top<2){const center=fitted.left+fitted.w/2;const size=Math.max(10,Math.min(fitted.size,fitted.floor-2));fitted.w*=size/fitted.size;fitted.size=size;fitted.left=center-fitted.w/2;fitted.top=Math.max(2,fitted.floor-size);}
+ return fitted;
 }
 function editorAlignArt(actor,row,loaded=false){
  const m=window.algarCharacterManager,f=actor.frame;if(!m||!f||!actor.loadedSrc)return;
@@ -407,6 +409,8 @@ function flushActorExits(s){
  for(const actor of s.pendingExits)editorDismissActor(s,actor);
  s.pendingExits.clear();
 }
+const earlyPortraits=new Map();
+window.algarWarmDialoguePortraits=rows=>{const chars=new Map((window.algarBetaEditorBridge?.characters()||[]).map(c=>[c.id,c]));for(const row of rows.slice(0,2)){const url=editorPose(row,{chars})[0]?.url;if(!url||earlyPortraits.has(url))continue;const img=new Image();img.decoding='async';const entry={img,ready:false};earlyPortraits.set(url,entry);img.src=url;entry.promise=Promise.resolve(img.decode?.()).catch(()=>{}).then(()=>{entry.ready=true;});if(earlyPortraits.size>8)earlyPortraits.delete(earlyPortraits.keys().next().value);}};
 function prepareNextPortrait(s){
  if(s.layout||s.guardChoiceWaiting)return;
  const row=s.rows[s.index+1];if(!row||row.stageEffect||row.rowType==='choices'||row.nativeRemote)return;
@@ -1030,7 +1034,7 @@ function editorDialogueLine(){
  // Gate the text and actor entrance on the same decoded portrait.
  if(!s.layout&&row.rowType!=='narration'&&!row.nativeRemote){
   const url=editorPose(row,s)[0]?.url;
-  if(url){const cache=s.readyPortraits??=new Map();let entry=cache.get(url);
+  if(url){const cache=s.readyPortraits??=new Map();let entry=cache.get(url)||earlyPortraits.get(url);if(entry)cache.set(url,entry);
    if(!entry){const img=new Image();img.decoding='async';entry={img,ready:false};cache.set(url,entry);img.src=url;
     entry.promise=(img.decode?img.decode():new Promise((resolve,reject)=>{if(img.complete){img.naturalWidth?resolve():reject();}else{img.onload=resolve;img.onerror=reject;}})).catch(()=>{}).then(()=>{entry.ready=true;});}
    if(!entry.ready){dialog.hidden=true;next.disabled=true;if(s.waitingPortrait!==entry){s.waitingPortrait=entry;entry.promise.then(()=>{if(editorDialogue!==s||s.finishing||s.waitingPortrait!==entry)return;s.waitingPortrait=null;editorDialogueLine();});}return;}
