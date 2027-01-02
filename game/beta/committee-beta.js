@@ -247,7 +247,10 @@ function editorGroupFrame(f,scale=100,x=0,y=0){
 function editorPosition(row,session,common=false){
  const r=betaRoot.getBoundingClientRect(),m=window.algarCharacterManager;
  let adjusted={...row};
- if(m&&row.actorX==null){
+ // Standard thought framing matches the unanchored arrival monologue.
+ const standardThought=row.thought&&row.actorX==null&&row.actorSize==null&&row.actorY==null&&row.actorFloor==null&&row.actorOffsetY==null;
+ if(standardThought){adjusted.actorX=row.side==='left'?25:75;adjusted.actorSize=110;adjusted.actorOffsetY=0;}
+ if(m&&adjusted.actorX==null){
   const side=row.side==='left'?'left':'right',group=session.groups[side],i=group.findIndex(x=>x.speaker===row.speaker);
   if(group.length>1&&i>=0){const widths=group.map(x=>editorPoseWidth(x,r,m,session));
    const centers=editorGroupCenters(widths,side);
