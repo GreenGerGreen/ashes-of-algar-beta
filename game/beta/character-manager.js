@@ -236,6 +236,7 @@ const canonicalCards=new Set(["registrar","clerk","duty","bruno","dario","livia"
 const styledCards=new Set(["kelt","gideon","adro","matthew","remi","tom",...canonicalCards]);
 const portraitCards=new Set(["agata", "bruno", "clerk", "dario", "duty", "edgar", "evelin", "felix", "gideon", "greta", "gustav", "kassian", "kelt", "livia", "loran", "mira", "naya", "ofelia", "oswald", "registrar", "runa", "severin", "silas", "timon"]);
 function loadCanon(img,id,view=canonicalCards.has(id)?'sheet':'portrait',link=null,onView=null){
+ if(id==='edmond'){const path='assets/canon/cards-v7/edmond.webp?v=728';img.onerror=null;if(link)link.href=path;img.src=path;onView?.('sheet');return;}
  if(id==='el'){
   const path='assets/canon/el.jpeg?v=611';img.onerror=null;if(link)link.href=path;img.src=path;onView?.('source');return;
  }

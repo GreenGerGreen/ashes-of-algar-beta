@@ -35,7 +35,7 @@
  const narrationStyle=document.createElement('style');narrationStyle.textContent='#p-dialogue.ae-narration{border:1px solid #c5b18a!important;border-radius:3px!important;background:linear-gradient(105deg,#17191cfa,#30302ce8,#17191cfa)!important;box-shadow:0 0 0 3px #201d16,0 0 0 4px #9c8b66,0 1cqw 3cqw #0008!important;text-align:center!important}#p-dialogue.ae-narration #p-name{display:none!important}#p-dialogue.ae-narration #p-text{font-style:italic;color:#eee3cf}#p-dialogue.ae-narration .dialogue-aura{display:none!important}#p-dialogue.ae-overheard{border-color:#879eae!important;background:#202632f2!important}#algar-inventory-panel[hidden]{display:none!important}#beta-access-door[data-close-art=true][data-lit=true] #beta-door-crystal{background:radial-gradient(ellipse,#d8fff1dc,#48e2bea0 35%,#287abe40 68%,transparent 100%)}#beta-access-door[data-close-art=true][data-lit=true] #beta-door-halo{background:radial-gradient(ellipse,#57e6c982,transparent 65%)}#beta-access-door[data-close-art=true] #beta-door-portal{display:none!important}';document.head.append(narrationStyle);
  const voiceDefs=[
  ['unknown-1','Неизвестный 1','loran',1,54],
- ['unknown-2','Неизвестный 2',window.algarCast?.characters?.some?.(c=>c.id==='edmond')?'edmond':'gideon',1,86],
+ ['unknown-2','Неизвестный 2',window.algarCast?.characters?.some?.(c=>c.id==='edmond'&&c.poses?.length)?'edmond':'gideon',1,86],
  ['unknown-f1','Неизвестная 1','mira',1,70],
  ['unknown-f2','Неизвестная 2','duty',1,70]
  ];
