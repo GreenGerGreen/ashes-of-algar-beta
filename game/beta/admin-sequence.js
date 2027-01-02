@@ -81,6 +81,10 @@
  window.algarAdminBellCount=()=>{try{return Math.max(2,Math.min(10,Number(window.algarNativeSettings?.get('adminBellCount')??localStorage.getItem('algar.beta.adminBellCount'))||3));}catch{return 3;}};
  window.algarAdminSetBellCount=n=>{const val=Math.max(2,Math.min(10,Math.round(Number(n)||3)));try{if(window.algarNativeSettings)window.algarNativeSettings.set('adminBellCount',val);else localStorage.setItem('algar.beta.adminBellCount',String(val));}catch{}};
  const LOCKED_DOOR_ART='assets/locations/directorate-door-close.webp';
+ // Recolour original gemstone pixels only, using the source art's own shading.
+ const accessGem=document.createElement('canvas');accessGem.width=1649;accessGem.height=928;
+ const accessGemImage=new Image();accessGemImage.onload=()=>{const c=accessGem.getContext('2d');c.drawImage(accessGemImage,0,0,1649,928);const im=c.getImageData(0,0,1649,928),d=im.data;for(let y=0;y<928;y++)for(let x=0;x<1649;x++){const i=(y*1649+x)*4,r=d[i],g=d[i+1],b=d[i+2];const ellipse=((x-822)/47)**2+((y-90)/59)**2;const red=r-Math.max(g,b);if(ellipse>1.12||red<7||g>b*1.35){d[i+3]=0;continue;}const weight=Math.min(1,red/20)*Math.min(1,Math.max(0,(1.12-ellipse)*15));const lum=.2126*r+.7152*g+.0722*b;const hi=Math.max(r,g,b),q=Math.min(1,Math.max(0,(y-35)/110));d[i]=Math.min(255,lum*.55+hi*.12);d[i+1]=Math.min(255,hi*(.83+.15*q)+lum*.18);d[i+2]=Math.min(255,hi*(1.04-.18*q)+lum*.12);d[i+3]=Math.round(255*weight);}c.putImageData(im,0,0);document.getElementById('beta-door-crystal')?.replaceChildren(accessGem);};accessGemImage.src=LOCKED_DOOR_ART;
+
  const camera=()=>{for(const el of [bg,betaDoorLayer]){el.style.setProperty('transform-origin','0 0','important');el.style.setProperty('transform','translate(-141%,-60%) scale(2.45)','important');}};
  const clearCamera=()=>{delete betaDoorLayer.dataset.closeArt;for(const el of [bg,betaDoorLayer]){el.style.removeProperty('transform');el.style.removeProperty('transform-origin');}};
  const setBase=setScene;setScene=function(n,sourceOverride){clearCamera();return setBase(n,sourceOverride);};
@@ -94,8 +98,9 @@
 
  function listenAction(){const listen=action('admin-eavesdrop',betaL('Подслушать','Listen at the door','Escuchar detrás de la puerta'),59,56,eavesdrop);listen.querySelector('.look-diamond').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 9a6 6 0 1 1 12 0c0 3-2 4-4 6-1 1-1 4-4 4-2 0-3-1-3-3m2-7a3 3 0 1 1 6 0c0 2-2 3-3 4"/></svg>';}
  const doorStyle=document.createElement('style');doorStyle.textContent=`
- #beta-access-door[data-close-art=true] #beta-door-crystal{left:47%;top:3.125%;width:5.6%;height:12.5%;background:none!important;opacity:0;clip-path:polygon(50% 0,78% 12%,98% 38%,91% 65%,73% 84%,50% 100%,27% 84%,9% 65%,2% 38%,22% 12%);}
- #beta-access-door[data-close-art=true][data-lit=true] #beta-door-crystal{background:none!important;backdrop-filter:hue-rotate(165deg) saturate(1.35);-webkit-backdrop-filter:hue-rotate(165deg) saturate(1.35);mix-blend-mode:normal;filter:none;opacity:1;transition:opacity .65s ease}
+ #beta-access-door[data-close-art=true] #beta-door-crystal{inset:0!important;width:100%!important;height:100%!important;transform:none!important;background:none!important;opacity:0;clip-path:none;pointer-events:none;filter:none!important;transition:opacity .65s ease;z-index:9}
+ #beta-access-door[data-close-art=true][data-lit=true] #beta-door-crystal{background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mix-blend-mode:normal;opacity:1}
+ #beta-door-crystal canvas{display:block;width:100%;height:100%}
  #beta-access-door[data-close-art=true] #beta-door-halo{display:none!important}
  #beta-access-door[data-close-art=true][data-open=true] #beta-door-portal{display:none!important}
  `;document.head.append(doorStyle);
